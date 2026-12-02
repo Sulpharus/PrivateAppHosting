@@ -14,15 +14,18 @@ import {
 import {
   connectGoogle,
   disconnectGoogle,
+  GOOGLE_CONNECT_FAILED,
   GOOGLE_CONNECTED,
   type GoogleProvider,
   type GoogleServices,
+  googleHandOverDone,
   googleIdentity,
   googleProvider,
   googleSection,
   googleServices,
   grantedForOtherUser,
   grantGoogleServices,
+  lastHandOverError,
   revokeGoogleServices,
 } from '../auth/google.ts';
 import {
@@ -256,9 +259,20 @@ export function GoogleCard({
     void googleProvider().then(setProvider);
     void reload();
     const refresh = () => void reload();
+    const failed = () => {
+      const reason = lastHandOverError();
+      if (reason)
+        feedback.fail(`Die Freigabe für Gmail und Kalender wurde nicht gespeichert: ${reason}`);
+    };
     window.addEventListener(GOOGLE_CONNECTED, refresh);
-    return () => window.removeEventListener(GOOGLE_CONNECTED, refresh);
-  }, [reload]);
+    window.addEventListener(GOOGLE_CONNECT_FAILED, failed);
+    // a hand-over that failed before this page was open
+    failed();
+    return () => {
+      window.removeEventListener(GOOGLE_CONNECTED, refresh);
+      window.removeEventListener(GOOGLE_CONNECT_FAILED, failed);
+    };
+  }, [reload, feedback]);
 
   useEffect(() => {
     if (!linked || !identity || !profile) return;
@@ -266,7 +280,21 @@ export function GoogleCard({
       feedback.fail(
         'Achtung: Du bist jetzt mit einem anderen MiniNode-Konto angemeldet, weil du bei Google ein anderes Konto gewählt hast.',
       );
-    else feedback.ok('Google-Konto verbunden.');
+    else {
+      feedback.ok('Google-Konto verbunden.');
+      // back from "Freigeben": Google must have handed over a lasting grant, or say so
+      void googleHandOverDone().then(async () => {
+        // the hand-over may start a moment after this page: give it time before judging
+        await new Promise((done) => setTimeout(done, 3000));
+        await googleHandOverDone();
+        const now = await googleServices().catch(() => null);
+        setServices(now);
+        if (now?.available && !now.connected && !lastHandOverError())
+          feedback.fail(
+            'Google hat keinen Dauerzugang geschickt. Unter myaccount.google.com → Sicherheit → Drittanbieter-Apps den Zugriff von MiniNode entfernen und dann noch einmal „Freigeben“ tippen.',
+          );
+      });
+    }
     onLinkedShown();
   }, [linked, identity, feedback, onLinkedShown, profile]);
 

@@ -36,6 +36,28 @@ export class SyncError extends Error {
   }
 }
 
+/**
+ * The stored sync error is `code` or `code|detail`: the detail (the provider's or database's own
+ * message, never a credential) shows in the Kalender, so a failure can be told apart without logs.
+ */
+export function errorText(code: string, err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err);
+  const detail = message === code ? '' : message.replace(/\s+/g, ' ').trim().slice(0, 240);
+  return detail ? `${code}|${detail}` : code;
+}
+
+/** Splits a stored sync error into its code and detail. */
+export function splitError(text: string | null | undefined): {
+  error: string | null;
+  errorDetail: string | null;
+} {
+  if (!text) return { error: null, errorDetail: null };
+  const at = text.indexOf('|');
+  return at < 0
+    ? { error: text, errorDetail: null }
+    : { error: text.slice(0, at), errorDetail: text.slice(at + 1) || null };
+}
+
 export async function rpc<T>(
   budget: Budget,
   db: Db,
@@ -76,6 +98,7 @@ export async function runSync(
   }).catch(() => null);
   if (!state) return { ran: false };
   let error: string | null = null;
+  let detail: unknown = null;
   let paused = false;
   try {
     await work(budget, db, state);
@@ -90,6 +113,7 @@ export async function runSync(
           : err && typeof err === 'object' && 'code' in err && typeof err.code === 'string'
             ? err.code
             : 'sync_failed';
+      detail = err;
       log(`${provider === 'google' ? 'gcal' : 'acal'}_sync_failed`, {
         user: userId,
         error: String(err),
@@ -98,7 +122,7 @@ export async function runSync(
   }
   const { error: finishError } = await db.schema('platform').rpc('gcal_finish', {
     p_user: userId,
-    p_error: error,
+    p_error: error && detail !== null ? errorText(error, detail) : error,
     p_paused: paused,
     p_provider: provider,
   });

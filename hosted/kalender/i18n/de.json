@@ -278,6 +278,7 @@
   "sync.on": "Abgleich an",
   "sync.off": "Aus",
   "sync.error": "Fehler beim letzten Abgleich",
+  "sync.detail": "Grund: {detail}",
   "sync.ariaOn": "Kalender abgleichen: an",
   "sync.ariaOff": "Kalender abgleichen: aus",
   "sync.ariaError": "Kalender abgleichen: Fehler",

@@ -147,6 +147,12 @@ let handOver: Promise<void> = Promise.resolve();
 /** Fired on window once the grant is stored, so "Dein Konto" can refresh its status. */
 export const GOOGLE_CONNECTED = 'mn:google-connected';
 
+/** Fired on window when the API refused the grant; `lastHandOverError()` says why. */
+export const GOOGLE_CONNECT_FAILED = 'mn:google-connect-failed';
+let handOverError: string | null = null;
+/** Why the last hand-over failed (the API's message and code), or null. */
+export const lastHandOverError = () => handOverError;
+
 /** Resolves once a running hand-over is finished; navigate away only after it. */
 export const googleHandOverDone = () => handOver;
 
@@ -180,9 +186,16 @@ export function handOverGoogleGrant(session: Session): Promise<void> {
     await scrubProviderTokens(session);
     try {
       await api('/google/connect', { method: 'POST', body: { refreshToken } });
+      handOverError = null;
       window.dispatchEvent(new Event(GOOGLE_CONNECTED));
     } catch (err) {
+      // shown in "Dein Konto": a silent failure left "Noch nicht freigegeben" without a reason
+      handOverError =
+        err instanceof Error && 'code' in err
+          ? `${err.message} (${String(err.code)})`
+          : String(err);
       console.warn('Google services not connected', err);
+      window.dispatchEvent(new Event(GOOGLE_CONNECT_FAILED));
     }
   })();
   return handOver;

@@ -1,9 +1,11 @@
 import type { Session } from '@supabase/supabase-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  GOOGLE_CONNECT_FAILED,
   googleErrorFromUrl,
   googleHandOverDone,
   handOverGoogleGrant,
+  lastHandOverError,
   returnUrl,
 } from './google.ts';
 
@@ -70,7 +72,10 @@ vi.mock('../lib/supabase.ts', () => ({
 vi.mock('../lib/api.ts', () => ({
   api: async (path: string) => {
     calls.push(`api ${path}`);
-    if (connectFails) throw new Error('offline');
+    if (connectFails)
+      throw Object.assign(new Error('Google hat den Zugang nicht bestätigt.'), {
+        code: 'google_token_invalid',
+      });
   },
 }));
 
@@ -99,6 +104,22 @@ describe('handOverGoogleGrant', () => {
     void handOverGoogleGrant(googleSession('g2'));
     await googleHandOverDone();
     expect(calls).toEqual(['refresh', 'api /google/connect']);
+  });
+
+  it('says why the API refused the grant, and forgets it after a success', async () => {
+    connectFails = true;
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const failed = vi.fn();
+    window.addEventListener(GOOGLE_CONNECT_FAILED, failed);
+    await handOverGoogleGrant(googleSession('g5'));
+    window.removeEventListener(GOOGLE_CONNECT_FAILED, failed);
+    expect(failed).toHaveBeenCalledOnce();
+    expect(lastHandOverError()).toBe(
+      'Google hat den Zugang nicht bestätigt. (google_token_invalid)',
+    );
+    connectFails = false;
+    await handOverGoogleGrant(googleSession('g6'));
+    expect(lastHandOverError()).toBeNull();
   });
 
   it('falls back to a session without provider tokens when refreshing fails', async () => {

@@ -24,6 +24,7 @@ import {
   runSync,
   SOURCE_ID,
   SyncError,
+  splitError,
 } from '../lib/calsync.ts';
 import { type ApplyItem, DEFAULT_TZ, type PlanRecord, paletteColor } from '../lib/gcal.ts';
 import { seal, unseal } from '../lib/google.ts';
@@ -486,7 +487,7 @@ acal.get('/calendar', requireUser(), async (c) => {
     enabled: state.data?.enabled ?? false,
     pushSources: state.data?.push_sources ?? [],
     status: state.data?.status ?? 'idle',
-    error: state.data?.error ?? null,
+    ...splitError(state.data?.error),
     lastSyncAt: state.data?.last_sync_at ?? null,
     calendars: (calendars.data ?? []).map((cal) => ({
       id: cal.google_id,

@@ -31,6 +31,8 @@ export interface AppleCalendarSyncState {
   pushSources: string[];
   status: 'idle' | 'running' | 'paused' | 'error';
   error: string | null;
+  /** The provider's own message for the last failure (shown under the error), if any. */
+  errorDetail?: string | null;
   lastSyncAt: string | null;
   calendars: {
     id: string;

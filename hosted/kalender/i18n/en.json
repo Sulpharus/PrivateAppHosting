@@ -278,6 +278,7 @@
   "sync.on": "Sync on",
   "sync.off": "Off",
   "sync.error": "The last sync failed",
+  "sync.detail": "Reason: {detail}",
   "sync.ariaOn": "Sync calendars: on",
   "sync.ariaOff": "Sync calendars: off",
   "sync.ariaError": "Sync calendars: error",
