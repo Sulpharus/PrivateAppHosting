@@ -194,6 +194,17 @@ test('calendar: own events, series, sources and a shared calendar', async ({ bro
     await lena.screenshot({ path: `${shots}/kalender-phone-detail.png` });
   }
 
+  // Phones: no view is wider than the screen (the header row and the sheets once were).
+  await lena.setViewportSize({ width: 360, height: 800 });
+  for (const view of ['month', 'week', 'day', 'list']) {
+    await lena.goto(`${APP}/?view=${view}&date=${WEEK}`);
+    await expect(lena.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(await lena.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
+  }
+  await lena.setViewportSize({ width: 1280, height: 720 });
+
   const tom = await signedIn(browser, people.tom.email, `/?view=week&date=${WEEK}`);
   const oma = tom.getByRole('button', { name: /^Oma besuchen/ });
   await expect(oma).toBeVisible();

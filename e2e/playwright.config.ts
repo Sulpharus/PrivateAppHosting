@@ -64,6 +64,7 @@ function appServers() {
       ['cad', 8808],
       ['typetrainer', 8809],
       ['rechnungen', 8810],
+      ['data-transport', 8811],
     ]
       // An app that was uninstalled (its removal pull request) has no folder any more: no server.
       .filter(([slug]) => existsSync(`hosted/${slug}/mininode.json`))

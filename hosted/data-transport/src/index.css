@@ -1,0 +1,265 @@
+/* App-specific layout helpers built strictly from MiniNode App Kit tokens. */
+
+.dt-stack {
+  display: grid;
+  gap: var(--mn-s4);
+  align-content: start;
+}
+
+.dt-stack--lg {
+  display: grid;
+  gap: var(--mn-s6);
+  align-content: start;
+}
+
+.dt-dropzone {
+  background: var(--mn-surface);
+  border: 2px dashed var(--mn-line-strong);
+  border-radius: var(--mn-r-xl);
+  padding: var(--mn-s6) var(--mn-s4);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: var(--mn-s3);
+  transition:
+    transform 0.15s var(--mn-ease),
+    opacity 0.15s var(--mn-ease);
+}
+
+.dt-dropzone--active {
+  background: var(--mn-accent-soft);
+  border-color: var(--mn-accent);
+  border-style: solid;
+}
+
+.dt-dropzone-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--mn-r-lg);
+  background: var(--mn-accent-soft);
+  color: var(--mn-accent-text);
+  display: grid;
+  place-items: center;
+}
+
+.dt-dropzone-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.dt-dropzone h2 {
+  margin: 0;
+  font-size: var(--mn-fs-xl);
+  line-height: 1.15;
+}
+
+.dt-dropzone p {
+  margin: 0;
+  color: var(--mn-muted);
+  font-size: var(--mn-fs-sm);
+  max-width: 36ch;
+}
+
+.dt-code-box {
+  background: var(--mn-surface-2);
+  border-radius: var(--mn-r-lg);
+  padding: var(--mn-s4);
+  text-align: center;
+  display: grid;
+  gap: var(--mn-s2);
+}
+
+.dt-code-label {
+  font-size: var(--mn-fs-xs);
+  font-weight: 600;
+  color: var(--mn-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dt-code-value {
+  font-family: var(--mn-font-mono);
+  font-size: var(--mn-fs-2xl);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  color: var(--mn-ink);
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+.dt-code-input {
+  font-family: var(--mn-font-mono);
+  font-size: var(--mn-fs-xl);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mn-s2);
+  align-items: center;
+}
+
+.dt-actions > .mn-btn {
+  flex: 1 1 auto;
+}
+
+.dt-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mn-s2);
+  align-items: center;
+}
+
+.dt-progress-block {
+  display: grid;
+  gap: var(--mn-s2);
+}
+
+.dt-progress-top {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mn-s3);
+  align-items: baseline;
+  font-size: var(--mn-fs-sm);
+}
+
+.dt-progress-top b {
+  font-weight: 600;
+  color: var(--mn-ink);
+}
+
+.dt-progress-top span {
+  color: var(--mn-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dt-file-meter {
+  margin-top: var(--mn-s2);
+  max-width: 240px;
+}
+
+.dt-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dt-thumb-ext {
+  font-family: var(--mn-font-mono);
+  font-size: var(--mn-fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.dt-virtual-viewport {
+  max-height: 520px;
+  overflow-y: auto;
+  position: relative;
+}
+
+.dt-virtual-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 76px;
+}
+
+.dt-how-body {
+  display: grid;
+  gap: var(--mn-s3);
+  font-size: var(--mn-fs-sm);
+  color: var(--mn-muted);
+}
+
+.dt-how-body p {
+  margin: 0;
+}
+
+.dt-skeleton-card {
+  display: grid;
+  gap: var(--mn-s3);
+}
+
+.dt-sk-lg {
+  height: 72px;
+}
+
+.dt-sk-md {
+  height: 48px;
+}
+
+.dt-sk-sm {
+  height: 20px;
+  width: 60%;
+}
+
+.dt-banner-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--mn-s2);
+}
+
+.dt-banner-body p {
+  margin: 0;
+  font-size: var(--mn-fs-sm);
+}
+
+.dt-file-input-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.dt-sect-tight {
+  margin-top: var(--mn-s4);
+}
+
+.dt-disk-box {
+  background: var(--mn-surface-2);
+  border-radius: var(--mn-r-md);
+  padding: var(--mn-s3);
+  display: grid;
+  gap: var(--mn-s2);
+}
+
+.dt-disk-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mn-s3);
+  flex-wrap: wrap;
+}
+
+.dt-disk-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dt-disk-text b {
+  font-size: var(--mn-fs-sm);
+  font-weight: 600;
+  color: var(--mn-ink);
+}
+
+.dt-disk-text span {
+  font-size: var(--mn-fs-xs);
+  color: var(--mn-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-dropzone {
+    transition: none;
+  }
+}

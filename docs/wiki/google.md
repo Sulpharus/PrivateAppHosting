@@ -8,8 +8,8 @@ summary: Mit Google anmelden, Gmail und Kalender in Apps, und der Sync des Kalen
 ## Mit Google anmelden (optional)
 
 **Stand 02.12.2026:** Der Code ist fertig und geprüft (Anmelden, Gmail und Kalender in Apps, Kalender-Sync in beide Richtungen, auch
-frei/belegt). Auf {{domain}} fehlen noch die Zugangsdaten: die GitHub-Umgebung `production` hat weder `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`
-noch `GOOGLE_TOKEN_KEY`, darum überspringt der Deploy Google.
+frei/belegt). `GOOGLE_CLIENT_ID` und `GOOGLE_CLIENT_SECRET` sind eingetragen; der Deploy entfernt Leerzeichen und Zeilenumbrüche aus
+beiden und prüft ihr Format, bevor er Google einschaltet. Der Kalender-Sync braucht zusätzlich `GOOGLE_TOKEN_KEY` (siehe unten).
 Solange Google aus ist, zeigt *Dein Konto* dem Admin eine Karte mit den Schritten; alle anderen sehen keinen Google-Bereich.
 
 Für den Zustimmungsbildschirm (*Branding*) gibt es: Logo `https://{{domain}}/logo-120.png` (120 × 120 px), Startseite `https://{{domain}}/`,
@@ -80,6 +80,7 @@ Wiederholungen mit einzeln verschobenen Terminen bleiben in iCloud erhalten; Min
 | „Apple hat die Anmeldung abgelehnt“ beim Verbinden | Apple-ID (E-Mail) und das **app-spezifische** Passwort prüfen, nicht das Apple-Passwort |
 | Status „Apple hat das Passwort abgelehnt“ | Das Passwort wurde widerrufen oder das Apple-Passwort geändert: unter *Dein Konto* neu verbinden |
 | Status „Fehler“ | API-Logs: `acal_sync_failed` nennt den Grund; nach einer Stunde neuer Versuch |
+| Verbinden klappt, aber kein Abgleich in beide Richtungen (bis 02.12.) | iCloud lehnte die Änderungsabfrage ab (`sync 400`), weil MiniNode sie mit `Depth: 1` statt `Depth: 0` schickte; jeder Lauf brach beim ersten Kalender ab, noch vor dem Senden. Behoben; nach dem Deploy im Kalender *Apple Kalender* öffnen und *Speichern* tippen, um sofort abzugleichen |
 | Ein iCloud-Termin fehlt | API-Logs: `acal_apply_failed` |
 
 *Dein Konto → Apple Kalender → Trennen* löscht das Passwort und schaltet den Sync aus; „MiniNode“ bleibt in iCloud stehen, die iCloud-Kalender

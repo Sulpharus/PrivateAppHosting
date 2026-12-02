@@ -99,10 +99,13 @@ jobs:
           curl -fsS "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/config/auth" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             | jq -e --arg d "$MININODE_DOMAIN" '.passkey_enabled == true and .webauthn_rp_id == $d' > /dev/null
-      - name: Google sign-in (production only, when the OAuth client is configured)
+      - name: Check the Google sign-in secrets (production only, when the OAuth client is configured)
         if: env.DEPLOY_ENV == 'production'
         # Sign-ups stay off, so Google only signs in accounts that already exist (same email) or
         # that linked Google under "Dein Konto". Without the secrets the provider stays as it is.
+        # Pasted secrets often carry a trailing space or newline; Supabase stores the client ID
+        # trimmed, so the read-back below failed on 2026-12-02. ci-clean-secret.sh strips it and
+        # checks the format; the cleaned values reach the next step through $GITHUB_ENV.
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
@@ -111,6 +114,13 @@ jobs:
             echo "::notice::GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET not set; skipping Google sign-in."
             exit 0
           fi
+          scripts/ci-clean-secret.sh GOOGLE_CLIENT_ID '^[0-9]+-[A-Za-z0-9_]+\.apps\.googleusercontent\.com$' \
+            'Expected the client ID from Google Cloud → APIs & Services → Credentials (…apps.googleusercontent.com).'
+          scripts/ci-clean-secret.sh GOOGLE_CLIENT_SECRET '^[A-Za-z0-9_-]{20,}$' \
+            'Expected the client secret of the same OAuth client (usually GOCSPX-…).'
+      - name: Apply Google sign-in
+        if: env.DEPLOY_ENV == 'production' && env.GOOGLE_CLIENT_ID != ''
+        run: |
           # jq reads the values from the environment, so they never appear on a command line.
           jq -n '{external_google_enabled: true, external_google_client_id: env.GOOGLE_CLIENT_ID, external_google_secret: env.GOOGLE_CLIENT_SECRET}' \
             | curl -fsS -X PATCH "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/config/auth" \
@@ -119,7 +129,8 @@ jobs:
               --data-binary @- -o /dev/null
           curl -fsS "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/config/auth" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
-            | jq -e '.external_google_enabled == true and .external_google_client_id == env.GOOGLE_CLIENT_ID' > /dev/null
+            | jq -e '.external_google_enabled == true and .external_google_client_id == env.GOOGLE_CLIENT_ID' > /dev/null \
+            || { echo "::error::Supabase did not take the Google provider (enabled flag or client ID differ after the update)"; exit 1; }
 
   platform:
     name: Platform Workers
@@ -176,7 +187,13 @@ jobs:
           upload() { # worker-dir NAME...
             local dir=$1 args=() name
             shift
-            for name in "$@"; do args+=(--arg "$name" "${!name}"); done
+            # Leading/trailing whitespace from pasting would break OAuth client IDs and keys.
+            for name in "$@"; do
+              local value=${!name}
+              value=${value#"${value%%[![:space:]]*}"}
+              value=${value%"${value##*[![:space:]]}"}
+              args+=(--arg "$name" "$value")
+            done
             local json
             json=$(jq -n "${args[@]}" '$ARGS.named | with_entries(select(.value != ""))')
             if [ "$json" != "{}" ]; then
