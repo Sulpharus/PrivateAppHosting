@@ -1,6 +1,6 @@
 -- Calendar sync for Google and Apple side by side (ADR 0033).
 begin;
-select plan(12);
+select plan(13);
 select tests.reset();
 
 select tests.create_user('mia@example.com', 'Mia') as mia_id \gset
@@ -37,6 +37,21 @@ select platform.gcal_apply(:'mia_id', '/cal/home/', 'pull', '[
 select is((select source_app from platform.records where title = 'Yoga'), 'apple',
   'pulled records come from apple');
 select id as yoga from platform.records where title = 'Yoga' \gset
+
+-- A series whose changed occurrence iCloud dropped: the single event goes too.
+select platform.gcal_apply(:'mia_id', '/cal/home/', 'pull', '[
+  {"event_id": "/cal/home/s.ics", "etag": "s1", "occurrences": ["/cal/home/s.ics#2026-12-10T19:00"],
+   "fields": {"title": "Kurs", "starts_at": "2026-12-03T18:00:00Z", "ends_at": "2026-12-03T19:00:00Z",
+   "data": {"recurrence": {"rrule": "FREQ=WEEKLY", "exdates": ["2026-12-10T19:00"]}}}},
+  {"event_id": "/cal/home/s.ics#2026-12-10T19:00", "etag": "s1", "master_event_id": "/cal/home/s.ics",
+   "exdate_key": "2026-12-10T19:00", "fields": {"title": "Kurs (später)", "starts_at": "2026-12-10T19:00:00Z",
+   "ends_at": "2026-12-10T20:00:00Z", "data": {}}}]', null, null, null, 'apple');
+select platform.gcal_apply(:'mia_id', '/cal/home/', 'pull', '[
+  {"event_id": "/cal/home/s.ics", "etag": "s2", "occurrences": [], "updated": "2030-01-01T00:00:00Z",
+   "fields": {"title": "Kurs", "starts_at": "2026-12-03T18:00:00Z", "ends_at": "2026-12-03T19:00:00Z",
+   "data": {"recurrence": {"rrule": "FREQ=WEEKLY"}}}}]', null, null, null, 'apple');
+select is((select count(*)::int from platform.records where title = 'Kurs (später)' and deleted_at is null), 0,
+  'a dropped occurrence does not stay twice');
 
 -- The same record can be linked in Google and Apple.
 select platform.gcal_save_links(:'mia_id', jsonb_build_array(jsonb_build_object('record_id', :'yoga',

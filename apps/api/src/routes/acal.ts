@@ -14,7 +14,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import type { ApiEnv } from '../env.ts';
 import { type AppContext, problem, requireUser } from '../lib/auth.ts';
-import { CalDav, CalDavError } from '../lib/caldav.ts';
+import { CalDav, CalDavError, sameEtag } from '../lib/caldav.ts';
 import {
   type Budget,
   type Db,
@@ -160,8 +160,10 @@ async function pull(
     const got = await a.dav.multiget(url, batch);
     const items: ApplyItem[] = [];
     for (const r of got) {
-      if (r.data === null) items.push({ event_id: r.href, deleted: true });
-      else items.push(...applyItems(r.href, r.etag, r.data, DEFAULT_TZ));
+      if (r.status === 404 || r.status === 410) items.push({ event_id: r.href, deleted: true });
+      else if (r.data !== null) items.push(...applyItems(r.href, r.etag, r.data, DEFAULT_TZ));
+      // anything else (a passing 403/5xx, data missing) is no deletion: stop, the rest waits
+      else throw new CalDavError('apple_error', `resource unreadable (${r.status})`, r.status);
     }
     page = { next: page.next, hrefs: page.hrefs.slice(BATCH) };
     await apply(items, null, page.hrefs.length === 0, page);
@@ -220,7 +222,7 @@ async function push(budget: Budget, db: Db, a: Account, userId: string, target: 
         // a changed occurrence deleted here: the series skips that date in iCloud too
         const existing = await a.dav.get(at(href));
         const next = existing ? cancelOccurrence(existing.data, key, DEFAULT_TZ) : null;
-        if (existing && next) await a.dav.put(at(href), next, existing.etag || null);
+        if (existing && next) await a.dav.put(at(href), next, existing.etag || '');
       } else await a.dav.remove(at(href));
       removed.push(d.record_id);
     }
@@ -237,11 +239,11 @@ async function push(budget: Budget, db: Db, a: Account, userId: string, target: 
         if (existing) {
           const ics = recordIcs(r, { ...options, existing: existing.data, key: known.key });
           // only over the version we fetched; iCloud changed since our last pull: it decides first
-          if (op.etag && existing.etag && existing.etag !== op.etag) {
+          if (op.etag && existing.etag && !sameEtag(existing.etag, op.etag)) {
             link(r, calendar, op.event_id ?? known.href, null, -1, op.kind);
             continue;
           }
-          const result = await a.dav.put(at(known.href), ics, existing.etag || null);
+          const result = await a.dav.put(at(known.href), ics, existing.etag || '');
           if (result === 'conflict') {
             link(r, calendar, op.event_id ?? known.href, null, -1, op.kind);
             continue;

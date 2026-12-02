@@ -78,17 +78,68 @@ function merge(intervals) {
   return out;
 }
 
-/** The member's available windows in [from, to) from weekly hours (local minutes). */
+const viewerZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+const zoneParts = new Map();
+/** The instant of a wall-clock time (minutes after midnight) on a date in a time zone. */
+function zonedInstant(y, m, d, minutes, tz) {
+  let f = zoneParts.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      hourCycle: 'h23',
+    });
+    zoneParts.set(tz, f);
+  }
+  const offset = (t) => {
+    const p = Object.fromEntries(
+      f.formatToParts(new Date(t)).map((x) => [x.type, Number(x.value)]),
+    );
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - t;
+  };
+  const wall = Date.UTC(y, m, d, 0, minutes);
+  let t = wall - offset(wall);
+  t = wall - offset(t);
+  return t;
+}
+const validZone = (tz) => {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * The member's available windows in [from, to) from weekly hours (minutes in the member's own
+ * time zone `tz`; the viewer's zone when it is the same or missing).
+ */
 export function availableWindows(hours, { from, to }) {
   const list = hours?.length ? hours : DEFAULT_HOURS;
   const out = [];
-  for (let d = dayStart(from); d < to; d = addDays(d, 1)) {
-    const wd = weekdayOf(d);
+  const here = viewerZone();
+  for (let d = addDays(dayStart(from), -1); d < addDays(to, 1); d = addDays(d, 1)) {
     for (const h of list) {
+      const tz = h.tz && h.tz !== here && validZone(h.tz) ? h.tz : null;
+      // the member's calendar day: its weekday counts, not the viewer's
+      const wd = tz
+        ? (new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).getUTCDay() + 6) % 7
+        : weekdayOf(d);
       if (h.weekday !== wd) continue;
-      const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, h.start);
-      const end = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, h.end);
-      out.push({ start: Math.max(+start, +from), end: Math.min(+end, +to) });
+      const start = tz
+        ? zonedInstant(d.getFullYear(), d.getMonth(), d.getDate(), h.start, tz)
+        : +new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, h.start);
+      const end = tz
+        ? zonedInstant(d.getFullYear(), d.getMonth(), d.getDate(), h.end, tz)
+        : +new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, h.end);
+      const s = Math.max(start, +from);
+      const e = Math.min(end, +to);
+      if (e > s) out.push({ start: s, end: e });
     }
   }
   return merge(out);

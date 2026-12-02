@@ -9,6 +9,29 @@ const DAV = 'DAV:';
 const CALDAV = 'urn:ietf:params:xml:ns:caldav';
 const APPLE = 'http://apple.com/ns/ical/';
 
+/**
+ * Hosts the credentials may go to: iCloud only. A redirect or a discovered address elsewhere
+ * would hand the Apple ID and password to a stranger.
+ */
+export const icloudHost = (url: URL) =>
+  url.protocol === 'https:' &&
+  (url.hostname === 'icloud.com' || url.hostname.endsWith('.icloud.com'));
+
+/** decodeURIComponent that skips malformed escapes instead of throwing. */
+export function safeDecode(text: string): string | null {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return null;
+  }
+}
+
+/** ETags compare without weak marker and quotes (servers write them differently). */
+export const sameEtag = (a: string | null | undefined, b: string | null | undefined) =>
+  Boolean(a && b) &&
+  String(a).replace(/^W\//, '').replace(/"/g, '') ===
+    String(b).replace(/^W\//, '').replace(/"/g, '');
+
 // ---------- XML ----------
 export interface XmlNode {
   ns: string;
@@ -121,6 +144,7 @@ export class CalDav {
     password: string,
     private readonly take: () => void,
     private readonly fetcher: Fetcher = (input, init) => fetch(input, init),
+    private readonly trusted: (url: URL) => boolean = icloudHost,
   ) {
     const bytes = new TextEncoder().encode(`${email}:${password}`);
     this.auth = `Basic ${btoa(String.fromCharCode(...bytes))}`;
@@ -134,6 +158,8 @@ export class CalDav {
   ): Promise<{ response: Response; url: string }> {
     let target = url;
     for (let hop = 0; hop < 4; hop++) {
+      if (!this.trusted(new URL(target)))
+        throw new CalDavError('apple_error', 'address outside iCloud');
       this.take();
       const response = await this.fetcher(target, {
         method,
@@ -157,8 +183,8 @@ export class CalDav {
         const next = response.headers.get('Location');
         if (!next) break;
         const resolved = new URL(next, target);
-        if (resolved.protocol !== 'https:')
-          throw new CalDavError('apple_error', 'insecure redirect');
+        if (!this.trusted(resolved))
+          throw new CalDavError('apple_error', 'redirect outside iCloud');
         target = resolved.toString();
         continue;
       }
@@ -187,7 +213,8 @@ export class CalDav {
     const root = parseXml(await response.text());
     const responses: DavResponse[] = [];
     for (const r of find(root, DAV, 'response')) {
-      const href = decodeURIComponent(child(r, DAV, 'href')?.text.trim() ?? '');
+      const href = safeDecode(child(r, DAV, 'href')?.text.trim() ?? '');
+      if (href === null) continue;
       const okStat = children(r, DAV, 'propstat').find((p) =>
         / 200 /.test(child(p, DAV, 'status')?.text ?? ''),
       );
@@ -211,7 +238,10 @@ export class CalDav {
       .map((n) => child(n, DAV, 'href')?.text.trim())
       .find(Boolean);
     if (!principalHref) throw new CalDavError('apple_error', 'no principal');
-    const principal = new URL(principalHref, one.url).toString();
+    const principalUrl = new URL(principalHref, one.url);
+    if (!this.trusted(principalUrl))
+      throw new CalDavError('apple_error', 'principal outside iCloud');
+    const principal = principalUrl.toString();
     const two = await this.multistatus(
       'PROPFIND',
       principal,
@@ -222,7 +252,9 @@ export class CalDav {
       .map((n) => child(n, DAV, 'href')?.text.trim())
       .find(Boolean);
     if (!homeHref) throw new CalDavError('apple_error', 'no calendar home');
-    return { principal, home: new URL(homeHref, two.url).toString() };
+    const home = new URL(homeHref, two.url);
+    if (!this.trusted(home)) throw new CalDavError('apple_error', 'calendar home outside iCloud');
+    return { principal, home: home.toString() };
   }
 
   /** The event calendars in the home (reminder lists and the inbox/outbox are left out). */
@@ -291,10 +323,11 @@ export class CalDav {
     const removed: string[] = [];
     const base = new URL(url);
     for (const r of find(root, DAV, 'response')) {
-      const href = new URL(decodeURIComponent(child(r, DAV, 'href')?.text.trim() ?? ''), base)
-        .pathname;
+      const decoded = safeDecode(child(r, DAV, 'href')?.text.trim() ?? '');
+      if (decoded === null) continue;
+      const href = new URL(decoded, base).pathname;
       if (!href.endsWith('.ics')) continue;
-      if (/ 404 /.test(child(r, DAV, 'status')?.text ?? '')) {
+      if (/ (404|410) /.test(child(r, DAV, 'status')?.text ?? '')) {
         removed.push(href);
         continue;
       }
@@ -308,16 +341,18 @@ export class CalDav {
   async multiget(
     url: string,
     hrefs: string[],
-  ): Promise<{ href: string; etag: string; data: string | null }[]> {
+  ): Promise<{ href: string; etag: string; status: number; data: string | null }[]> {
     if (!hrefs.length) return [];
     const body = `<?xml version="1.0" encoding="utf-8"?><c:calendar-multiget xmlns:d="DAV:" xmlns:c="${CALDAV}"><d:prop><d:getetag/><c:calendar-data/></d:prop>${hrefs
       .map((h) => `<d:href>${esc(h)}</d:href>`)
       .join('')}</c:calendar-multiget>`;
     const { responses } = await this.multistatus('REPORT', url, body, '1');
     const base = new URL(url);
+    // `data` null: gone (404/410) only when `status` says so; anything else is unreadable now
     return responses.map((r) => ({
       href: new URL(r.href, base).pathname,
       etag: child(r.props, DAV, 'getetag')?.text.trim() ?? '',
+      status: r.status,
       data: r.status === 200 ? (child(r.props, CALDAV, 'calendar-data')?.text ?? null) : null,
     }));
   }

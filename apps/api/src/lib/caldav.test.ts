@@ -66,6 +66,19 @@ describe('CalDAV client', () => {
     expect(f.taken()).toBe(3);
   });
 
+  it('never sends the credentials outside iCloud', async () => {
+    const f = fake(
+      () => new Response(null, { status: 302, headers: { Location: 'https://evil.example/' } }),
+    );
+    const dav = new CalDav('a@b.c', 'x', f.take, f.fetcher);
+    await expect(dav.discover()).rejects.toMatchObject({ code: 'apple_error' });
+    expect(f.calls.map((c) => c.url)).toEqual(['https://caldav.icloud.com/']);
+    await expect(dav.get('https://evil.example/x.ics')).rejects.toMatchObject({
+      code: 'apple_error',
+    });
+    expect(f.calls).toHaveLength(1);
+  });
+
   it('a 401 maps to apple_auth_invalid', async () => {
     const f = fake(() => new Response('', { status: 401 }));
     const dav = new CalDav('a@b.c', 'x', f.take, f.fetcher);
@@ -117,10 +130,14 @@ describe('CalDAV client', () => {
         : new Response('', { status: 201, headers: { ETag: '"new"' } }),
     );
     const dav = new CalDav('a@b.c', 'x', f.take, f.fetcher);
-    expect(await dav.put('https://h/x.ics', 'BEGIN:VCALENDAR', null)).toEqual({ etag: '"new"' });
+    expect(await dav.put('https://p42-caldav.icloud.com/x.ics', 'BEGIN:VCALENDAR', null)).toEqual({
+      etag: '"new"',
+    });
     expect(f.calls[0]?.headers['if-none-match']).toBe('*');
     expect(f.calls[0]?.headers['content-type']).toBe('text/calendar; charset=utf-8');
-    expect(await dav.put('https://h/x.ics', 'BEGIN:VCALENDAR', '"stale"')).toBe('conflict');
+    expect(await dav.put('https://p42-caldav.icloud.com/x.ics', 'BEGIN:VCALENDAR', '"stale"')).toBe(
+      'conflict',
+    );
   });
 
   it('multiget returns calendar data per resource', async () => {
@@ -129,9 +146,11 @@ describe('CalDAV client', () => {
 END:VCALENDAR</c:calendar-data></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response><d:response><d:href>/h/gone.ics</d:href><d:status>HTTP/1.1 404 Not Found</d:status></d:response></d:multistatus>`),
     );
     const dav = new CalDav('a@b.c', 'x', f.take, f.fetcher);
-    expect(await dav.multiget('https://h/h/', ['/h/a.ics', '/h/gone.ics'])).toEqual([
-      { href: '/h/a.ics', etag: '"1"', data: 'BEGIN:VCALENDAR\r\nEND:VCALENDAR' },
-      { href: '/h/gone.ics', etag: '', data: null },
+    expect(
+      await dav.multiget('https://p42-caldav.icloud.com/h/', ['/h/a.ics', '/h/gone.ics']),
+    ).toEqual([
+      { href: '/h/a.ics', etag: '"1"', status: 200, data: 'BEGIN:VCALENDAR\r\nEND:VCALENDAR' },
+      { href: '/h/gone.ics', etag: '', status: 404, data: null },
     ]);
   });
 });

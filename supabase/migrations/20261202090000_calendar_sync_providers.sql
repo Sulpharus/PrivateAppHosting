@@ -359,6 +359,27 @@ begin
       v_link := null;
       v_rec := null;
 
+      -- a calendar resource (CalDAV) lists its changed occurrences: those it no longer has are
+      -- gone (the series shows that date again), so their single events must not stay twice
+      if v_item ? 'occurrences' and strpos(v_item ->> 'event_id', '#') = 0 then
+        for v_link in select * from platform.gcal_links l
+          where l.user_id = p_user and l.provider = p_provider and l.google_calendar_id = p_calendar
+            and left(l.google_event_id, length(v_item ->> 'event_id') + 1) = (v_item ->> 'event_id') || '#'
+            and not (l.google_event_id = any (array(
+              select jsonb_array_elements_text(v_item -> 'occurrences'))))
+        loop
+          select * into v_rec from platform.records where id = v_link.record_id;
+          if p_kind = 'pull' or platform.gcal_editable(p_user, v_rec) then
+            update platform.records set deleted_at = now(), version = version + 1, updated_at = now()
+            where id = v_link.record_id and deleted_at is null;
+          end if;
+          delete from platform.gcal_links
+          where user_id = p_user and provider = p_provider and record_id = v_link.record_id;
+        end loop;
+        v_link := null;
+        v_rec := null;
+      end if;
+
       if v_item ->> 'master_event_id' is not null and v_item ->> 'exdate_key' is not null then
         select * into v_link from platform.gcal_links
         where user_id = p_user and provider = p_provider and google_calendar_id = p_calendar

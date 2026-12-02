@@ -26,7 +26,6 @@ describe.skipIf(!enabled)('group calendars', () => {
   const admin = createClient(url ?? 'http://127.0.0.1', secretKey ?? 'unused', {
     auth: { persistSession: false },
   });
-  const created: string[] = [];
   const people: Record<'olga' | 'mia', { id: string; token: string }> = {
     olga: { id: '', token: '' },
     mia: { id: '', token: '' },
@@ -58,11 +57,9 @@ describe.skipIf(!enabled)('group calendars', () => {
   let miaPersonal = '';
 
   beforeAll(async () => {
-    const madeApps =
-      await sql`insert into platform.apps (slug, name, description, kind, target, manifest, status)
+    await sql`insert into platform.apps (slug, name, description, kind, target, manifest, status)
       values ('kalender', 'Kalender', 'x', 'static', 'cloudflare', '{}', 'online')
-      on conflict (slug) do nothing returning slug`;
-    created.push(...madeApps.map((a) => String(a.slug)));
+      on conflict (slug) do nothing`;
     await sql`insert into platform.app_origins (origin, app_slug) values (${origin}, 'kalender')`;
     await sql`insert into platform.app_type_requests (app_slug, type, access, why)
       values ('kalender', 'event', 'delete', 'x') on conflict do nothing`;
@@ -101,9 +98,11 @@ describe.skipIf(!enabled)('group calendars', () => {
 
   afterAll(async () => {
     await sql`delete from platform.app_origins where origin = ${origin}`;
-    if (created.length)
-      await sql`delete from platform.apps a where slug in ${sql(created)}
-        and not exists (select 1 from platform.app_origins o where o.app_slug = 'kalender')`;
+    // test-made app rows (description 'x', never a real registration), once no test file still
+    // uses the Kalender: whichever file finishes last removes them
+    await sql`delete from platform.apps where slug in ('kalender', 'sportplaner') and description = 'x'
+      and not exists (select 1 from platform.app_origins o
+        where o.app_slug = 'kalender' and o.origin like 'https://kalender-%.test')`;
     for (const p of Object.values(people)) await admin.auth.admin.deleteUser(p.id);
     await sql.end();
   });

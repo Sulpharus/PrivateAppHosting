@@ -1,6 +1,6 @@
 -- Group calendars (ADR 0034): roles, privacy of availability, invitations and copies.
 begin;
-select plan(35);
+select plan(36);
 select tests.reset();
 
 select tests.create_user('olga@example.com', 'Olga') as olga \gset
@@ -140,6 +140,19 @@ select throws_ok(format('select platform.kal_save_event(%L, %L, %L, %L, null)', 
   '42501', null, 'only the creator, owner and co-owners change it');
 select platform.kal_rsvp(:'mia', :'ev', 'declined');
 select isnt((select deleted_at from platform.records where id = :'copy'), null, 'declining removes the copy');
+
+-- a copy of this group's event shown in another group is busy only, even "with details"
+select platform.kal_rsvp(:'mia', :'ev', 'accepted');
+select platform.kal_create_group(:'olga', 'Andere') as grp2 \gset
+select platform.kal_add_member(:'olga', :'grp2', :'mia');
+select platform.kal_set_shares(:'mia', :'grp2', jsonb_build_array(
+  jsonb_build_object('source', 'col:' || :'mia_cal', 'detail', true)));
+select is((select count(*)::int from jsonb_array_elements(
+    platform.kal_availability_rows(:'olga', :'grp2', '2026-12-01', '2026-12-31') -> 'members') m,
+    jsonb_array_elements(m -> 'records') r
+    where m ->> 'name' = 'Mia' and r ->> 'starts_at' like '2026-12-12%' and not r ? 'title'), 1,
+  'copies of other groups'' events carry no details');
+select platform.kal_rsvp(:'mia', :'ev', 'declined');
 
 -- removing a member takes their invitations and copies along (Review Focus 1)
 select platform.kal_rsvp(:'cem', :'ev', 'accepted') as cem_copy \gset

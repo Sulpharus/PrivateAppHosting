@@ -439,8 +439,8 @@ begin
         and r.starts_at is not null
         and r.starts_at < p_to
         and (coalesce(r.ends_at, r.starts_at) >= p_from or r.data ? 'recurrence')
-        and not coalesce((r.data ->> 'group_event')::uuid in (
-          select id from platform.kal_events where group_id = p_group), false)
+        and not coalesce(r.data ->> 'group_event' in (
+          select id::text from platform.kal_events where group_id = p_group), false)
         and (
           (s.source like 'col:%' and coalesce(r.created_by_app, r.source_app, 'kalender') in
               ('kalender', 'google', 'apple')
@@ -451,8 +451,10 @@ begin
     ),
     rows as (
       select distinct on (sh.user_id, sh.id) sh.user_id,
+        -- copies of other groups' events were written by someone else: busy only
         (sh.user_id = p_actor or (sh.detail and sh.member_role = 'owner'
-          and sh.col_owner = sh.user_id and sh.created_by = sh.user_id)) as detail,
+          and sh.col_owner = sh.user_id and sh.created_by = sh.user_id
+          and not (sh.data ? 'group_event'))) as detail,
         sh.id, sh.starts_at, sh.ends_at, sh.title, sh.place_name, sh.data, sh.type
       from shared sh
       order by sh.user_id, sh.id, sh.detail desc
@@ -541,7 +543,7 @@ begin
   end if;
 
   -- participants: members only; the creator always takes part
-  select array_agg(distinct m.user_id) into v_people
+  select coalesce(array_agg(distinct m.user_id), '{}') into v_people
   from platform.kal_members m
   where m.group_id = p_group
     and (m.user_id = any (coalesce(p_participants, '{}')) or m.user_id = v_ev.created_by);

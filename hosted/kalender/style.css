@@ -1274,7 +1274,7 @@
   z-index: 2;
   display: grid;
   align-content: start;
-  min-height: 22px;
+  min-height: 44px;
   padding: 2px 4px;
   overflow: hidden;
   border: 2px solid var(--mn-accent);

@@ -523,7 +523,7 @@ function weekBoard(c) {
           {
             type: 'button',
             class: 'grp-event',
-            style: `top:${box.y}px;height:${Math.max(box.hgt, 22)}px`,
+            style: `top:${box.y}px;height:${Math.max(box.hgt, 44)}px`,
             onclick: () => openEventDetail(e),
             'aria-label': t('groups.eventLabel', {
               title: e.title,

@@ -272,7 +272,18 @@ groups.put('/hours', async (c) => {
             .refine((h) => h.end > h.start, 'empty range'),
         )
         .max(70),
-      tz: z.string().max(60).default('Europe/Berlin'),
+      tz: z
+        .string()
+        .max(60)
+        .refine((tz) => {
+          try {
+            new Intl.DateTimeFormat('en', { timeZone: tz });
+            return true;
+          } catch {
+            return false;
+          }
+        }, 'unknown time zone')
+        .default('Europe/Berlin'),
     }),
   );
   if (!input) return bad();

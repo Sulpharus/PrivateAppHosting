@@ -189,6 +189,61 @@ function utcStamp(d: Date): string {
   )}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
 }
 
+/** Local wall-clock `YYYYMMDDTHHMMSS` of an instant in a zone (for TZID properties). */
+function localStamp(d: Date, tz: string): string {
+  return `${localKey(d, tz).replace(/[-:]/g, '')}00`;
+}
+/** An occurrence key `YYYY-MM-DDTHH:MM` as a TZID value. */
+const keyStamp = (key: string) => `${key.replace(/[-:]/g, '')}00`;
+
+/**
+ * The VTIMEZONE of the default zone (EU daylight saving rules), so iCloud and other clients
+ * expand series at the same wall-clock time all year. Other zones rely on the IANA name.
+ */
+function vtimezone(tz: string): IcsComponent | null {
+  if (tz !== 'Europe/Berlin') return null;
+  const part = (
+    name: string,
+    from: string,
+    to: string,
+    abbr: string,
+    start: string,
+    rule: string,
+  ) => ({
+    name,
+    props: [
+      { name: 'TZOFFSETFROM', params: {}, value: from },
+      { name: 'TZOFFSETTO', params: {}, value: to },
+      { name: 'TZNAME', params: {}, value: abbr },
+      { name: 'DTSTART', params: {}, value: start },
+      { name: 'RRULE', params: {}, value: rule },
+    ],
+    children: [],
+  });
+  return {
+    name: 'VTIMEZONE',
+    props: [{ name: 'TZID', params: {}, value: tz }],
+    children: [
+      part(
+        'DAYLIGHT',
+        '+0100',
+        '+0200',
+        'CEST',
+        '19700329T020000',
+        'FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU',
+      ),
+      part(
+        'STANDARD',
+        '+0200',
+        '+0100',
+        'CET',
+        '19701025T030000',
+        'FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU',
+      ),
+    ],
+  };
+}
+
 // ---------- event → record ----------
 const get = (c: IcsComponent, name: string) => c.props.find((p) => p.name === name);
 const all = (c: IcsComponent, name: string) => c.props.filter((p) => p.name === name);
@@ -291,6 +346,12 @@ export function applyItems(
     const t = instantOf(get(e, 'LAST-MODIFIED') ?? get(e, 'DTSTAMP'), 'UTC');
     return t ? { updated: t.at.toISOString() } : {};
   };
+  const occurrences = master
+    ? events
+        .map((e) => occurrenceKey(get(e, 'RECURRENCE-ID'), tz))
+        .filter((k): k is string => Boolean(k))
+        .map((k) => `${href}#${k}`)
+    : [];
   if (master) {
     const fields = veventFields(master, tz);
     const recordId = get(master, 'X-MININODE-ID')?.value.trim();
@@ -304,6 +365,7 @@ export function applyItems(
               ...base(href),
               ...updated(master),
               ...(recordId && /^[0-9a-f-]{36}$/.test(recordId) ? { record_id: recordId } : {}),
+              occurrences,
               fields,
             },
       );
@@ -364,8 +426,9 @@ function ownedProps(
     props.push({ name: 'DTSTART', params: { VALUE: 'DATE' }, value: first });
     props.push({ name: 'DTEND', params: { VALUE: 'DATE' }, value: last });
   } else {
-    props.push({ name: 'DTSTART', params: {}, value: utcStamp(start) });
-    props.push({ name: 'DTEND', params: {}, value: utcStamp(end) });
+    // local wall-clock time with its zone: a series keeps its hour across daylight saving
+    props.push({ name: 'DTSTART', params: { TZID: tz }, value: localStamp(start, tz) });
+    props.push({ name: 'DTEND', params: { TZID: tz }, value: localStamp(end, tz) });
   }
   const cancelled = data.status === 'cancelled' || data.plan_status === 'cancelled';
   props.push({ name: 'SUMMARY', params: {}, value: escapeText(r.title ?? '(ohne Titel)') });
@@ -442,13 +505,7 @@ function recurrenceProps(r: PlanRecord, tz: string, skip: Set<string>): IcsProp[
             params: { VALUE: 'DATE' },
             value: exdates.map((k) => k.slice(0, 10).replace(/-/g, '')).join(','),
           }
-        : {
-            name: 'EXDATE',
-            params: {},
-            value: exdates
-              .map((k) => utcStamp(zoned(k.slice(0, 10), `${k.slice(11, 16)}:00`, tz)))
-              .join(','),
-          },
+        : { name: 'EXDATE', params: { TZID: tz }, value: exdates.map(keyStamp).join(',') },
     );
   return props;
 }
@@ -520,12 +577,19 @@ export function recordIcs(
   if (options.key && !target)
     next.props.unshift({
       name: 'RECURRENCE-ID',
-      params: {},
-      value: utcStamp(zoned(options.key.slice(0, 10), `${options.key.slice(11, 16)}:00`, tz)),
+      params: options.key.endsWith('T00:00') && r.data?.all_day ? { VALUE: 'DATE' } : { TZID: tz },
+      value:
+        options.key.endsWith('T00:00') && r.data?.all_day
+          ? options.key.slice(0, 10).replace(/-/g, '')
+          : keyStamp(options.key),
     });
   if (!next.props.some((p) => p.name === 'UID'))
     next.props.unshift({ name: 'UID', params: {}, value: uid });
   cal.children = [...cal.children.filter((c) => c !== target), next];
+  // the zone the times refer to, unless the resource defines it already
+  const zone = vtimezone(tz);
+  if (zone && !cal.children.some((c) => c.name === 'VTIMEZONE' && get(c, 'TZID')?.value === tz))
+    cal.children.unshift(zone);
   return writeIcs([cal, ...roots.filter((c) => c !== cal)]);
 }
 
@@ -545,11 +609,10 @@ export function cancelOccurrence(existing: string, key: string, tz = DEFAULT_TZ)
   master.props.push(
     start?.allDay
       ? { name: 'EXDATE', params: { VALUE: 'DATE' }, value: key.slice(0, 10).replace(/-/g, '') }
-      : {
-          name: 'EXDATE',
-          params: {},
-          value: utcStamp(zoned(key.slice(0, 10), `${key.slice(11, 16)}:00`, tz)),
-        },
+      : { name: 'EXDATE', params: { TZID: tz }, value: keyStamp(key) },
   );
+  const zone = vtimezone(tz);
+  if (zone && !cal.children.some((c) => c.name === 'VTIMEZONE' && get(c, 'TZID')?.value === tz))
+    cal.children.unshift(zone);
   return writeIcs(roots);
 }

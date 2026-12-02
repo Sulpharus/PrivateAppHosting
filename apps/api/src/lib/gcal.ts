@@ -109,6 +109,8 @@ export interface ApplyItem {
   record_id?: string;
   master_event_id?: string;
   exdate_key?: string;
+  /** CalDAV series: the ids (`href#key`) of the changed occurrences the resource still has. */
+  occurrences?: string[];
   fields?: RecordFields;
 }
 

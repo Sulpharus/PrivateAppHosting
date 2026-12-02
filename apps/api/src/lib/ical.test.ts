@@ -293,4 +293,29 @@ describe('writing records', () => {
       exdates: ['2027-01-05T09:00'],
     });
   });
+
+  it('writes series in local time with their zone, so summer dates keep the hour', () => {
+    const winter = {
+      ...record,
+      starts_at: '2026-12-08T18:00:00Z', // Tuesday 19:00 in Berlin (winter)
+      ends_at: '2026-12-08T19:00:00Z',
+      data: { recurrence: { rrule: 'FREQ=WEEKLY', exdates: ['2027-06-08T19:00'] } },
+    };
+    const text = recordIcs(winter, { own: true, mirrored: true, tz: TZ });
+    expect(text).toContain('DTSTART;TZID=Europe/Berlin:20261208T190000');
+    expect(text).toContain('DTEND;TZID=Europe/Berlin:20261208T200000');
+    // the summer exclusion is the local 19:00 occurrence, not 18:00 UTC
+    expect(text).toContain('EXDATE;TZID=Europe/Berlin:20270608T190000');
+    expect(text).toContain('BEGIN:VTIMEZONE');
+    expect(text).toContain('TZOFFSETTO:+0200');
+    const [item] = applyItems('/w.ics', '', text, TZ, new Date('2026-12-01'));
+    expect(item?.fields).toMatchObject({
+      starts_at: '2026-12-08T18:00:00.000Z',
+      data: { recurrence: { rrule: 'FREQ=WEEKLY', exdates: ['2027-06-08T19:00'] } },
+    });
+    // an iPhone series written back keeps its zone and one VTIMEZONE
+    const again = recordIcs(winter, { own: true, mirrored: false, tz: TZ, existing: text });
+    expect(again.match(/BEGIN:VTIMEZONE/g)).toHaveLength(1);
+    expect(again).toContain('DTSTART;TZID=Europe/Berlin:20261208T190000');
+  });
 });

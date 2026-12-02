@@ -81,6 +81,25 @@ describe('free time', () => {
     expect(windows).toEqual([{ start: +at(7, 17), end: +at(7, 22) }]);
   });
 
+  it('hours in another time zone are converted', () => {
+    // 17:00–18:00 in New York is 23:00–24:00 in Berlin (both winter time)
+    const windows = availableWindows(
+      [{ weekday: 0, start: 17 * 60, end: 18 * 60, tz: 'America/New_York' }],
+      {
+        from: at(7, 0),
+        to: at(8, 6),
+      },
+    );
+    expect(windows).toEqual([{ start: +at(7, 23), end: +at(8, 0) }]);
+    // the viewer's own zone is used as it is
+    expect(
+      availableWindows([{ weekday: 0, start: 600, end: 660, tz: 'Europe/Berlin' }], {
+        from: at(7, 0),
+        to: at(8, 0),
+      }),
+    ).toEqual([{ start: +at(7, 10), end: +at(7, 11) }]);
+  });
+
   it('busy blocks cut the windows', () => {
     const hours = [{ weekday: 0, start: 17 * 60, end: 22 * 60 }];
     const free = freeOf(
