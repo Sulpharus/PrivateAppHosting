@@ -50,6 +50,7 @@ Meist eine **zwischengespeicherte** PWA-Version: Seite neu laden oder die App sc
 | „(403)“ | dem Token fehlt *Actions: Read and write* |
 | Upload steht auf „Pull Request offen“, Prüfungen rot | nicht mergen; Ursache im Pull Request lesen; neu hochladen oder per Claude Code beheben |
 | Einbau geht an die KI-Prüfung | Grund im Bericht; „arbeite die ai-review-Issues ab“ ([Mit Claude Code arbeiten](wiki:claude-code)) |
+| Prüf-Issue ist geschlossen, der Upload steht in Verwaltung → Hochladen aber weiter auf „KI-Prüfung“ | Die Issue hatte das Label `ai-review` nicht (kam am 02.12. vor); nur dann läuft „KI-Prüfung abgeschlossen“. Label setzen, Issue wieder öffnen und schließen. Der Einbau setzt das Label jetzt ein zweites Mal und warnt, wenn es fehlt |
 | Prüf-Issue nennt `Unrecognized key "accent"` im Manifest | der Generator hat die Farbe in `mininode.json` geschrieben; sie gehört als `data-accent` ins HTML. Das Einbau-Skript entfernt unbekannte Schlüssel inzwischen selbst |
 | Prüf-Issue: `window.MiniNode` / `sdk-required` / `sdk-not-loaded` / `stand-in-sdk` | die App bringt ihren eigenen Ersatz für das Plattform-Gerüst mit (Rückfall auf Browser-Speicher); der Einbau ersetzt ihn durch `@mininode/sdk` ([App-Kit und SDK](wiki:app-kit-sdk)) |
 | Die KI baut immer wieder einen eigenen Ersatz für MiniNode (`stand-in-sdk`), weil die App in ihrer Vorschau sonst nicht läuft | In der [KI-Werkstatt](wiki:ki-werkstatt) das **Startpaket** herunterladen und dem Werkzeug mitgeben: es bringt ein Vorschau-SDK mit, das beim Hochladen wieder entfernt wird |

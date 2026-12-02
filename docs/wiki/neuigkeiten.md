@@ -11,6 +11,7 @@ Jede Änderung am System bekommt hier eine Zeile (siehe [Wissen aktuell halten](
 
 | Datum | Neu | Wo |
 | --- | --- | --- |
+| 02.12. | **Behoben: geschlossene Prüf-Issues ließen den Upload auf „KI-Prüfung“** (fehlendes Label `ai-review`) | [Fehlerbehebung](wiki:fehlerbehebung) |
 | 02.12. | **Neue App Data Transport**: Dateien beliebiger Größe direkt von Gerät zu Gerät senden, auch zwischen verschiedenen Konten: Dateien wählen, Code erstellen, auf dem anderen Gerät den Code eingeben. Direkt per WebRTC, sonst über MiniNode; bei Aussetzern geht es an der letzten Stelle weiter | App Data Transport |
 | 02.12. | **Kalender auf dem Handy aufgeräumt**: Die Kopfzeile passt auf jeden Bildschirm (Google und Apple teilen sich ein Abgleich-Symbol), Formulare und Fenster sind nicht mehr rechts abgeschnitten, Datum und Uhrzeit im Termin stehen untereinander, in der Woche brechen Titel um und Überschneidungen liegen versetzt übereinander; auf Tablets stehen die Werkzeuge in einer eigenen Zeile | App Kalender |
 | 02.12. | **Behoben: Apple Kalender glich nicht ab** (in keine Richtung) und **Deploy scheiterte an Google** (Leerzeichen im Geheimnis) | [Google, Apple und Kalender-Sync](wiki:google); [Fehlerbehebung](wiki:fehlerbehebung) |

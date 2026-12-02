@@ -315,6 +315,12 @@ jobs:
             echo "**So geht's weiter:** Claude Code mit dem Skill \`integrate-app\` starten (\"arbeite die ai-review-Issues ab\"). Der Lauf baut die App nach \`hosted/<slug>\`, eröffnet einen PR mit \`Closes #<diese Issue>\` und räumt den Branch \`$branch\` ab. Beim Schließen der Issue erscheint die App in Verwaltung → Hochladen als eingebaut."
           } > issue.md
           issue=$(gh issue create --title "KI-Prüfung: $filename" --label ai-review --body-file issue.md)
+          # review-closed.yml acts only on labelled issues, and issue 76 came out without the label
+          # (no "labeled" event, no error): set it again over REST and check that it is there.
+          number=${issue##*/}
+          gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$number/labels" -f 'labels[]=ai-review' > /dev/null
+          gh api "repos/$GITHUB_REPOSITORY/issues/$number" --jq '[.labels[].name] | index("ai-review")' \
+            | grep -qv null || echo "::warning::issue $issue has no ai-review label; add it by hand"
           pnpm mininode submission status "$SUBMISSION" needs_review \
             --result artifacts/result/result.json --report artifacts/result/report.md \
             --review "$issue" --run "$RUN_URL" --env "$DEPLOY_ENV"
