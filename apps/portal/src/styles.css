@@ -741,6 +741,19 @@ code,
   gap: 20px;
 }
 
+.legal-links {
+  display: flex;
+  gap: 16px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+.legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--muted);
+}
+
 .auth-card h1 {
   font-size: 32px;
 }
