@@ -66,7 +66,13 @@ describe('Google → record', () => {
 
   it('maps all-day events to local midnight', () => {
     const fields = eventFields(
-      { id: 'g2', summary: 'Urlaub', start: { date: '2026-10-10' }, end: { date: '2026-10-13' } },
+      {
+        id: 'g2',
+        summary: 'Urlaub',
+        start: { date: '2026-10-10' },
+        end: { date: '2026-10-13' },
+        transparency: 'transparent',
+      },
       TZ,
     );
     expect(fields?.starts_at).toBe('2026-10-09T22:00:00.000Z');
@@ -116,6 +122,21 @@ describe('Google → record', () => {
       TZ,
     );
     expect(item?.record_id).toBe('rec-1');
+  });
+});
+
+describe('busy and free (transparency)', () => {
+  const timed = { id: 't', start: { dateTime: '2026-10-05T08:00:00Z' } };
+  const day = { id: 'd', start: { date: '2026-10-05' } };
+  it('maps transparency to busy only where it differs from the default', () => {
+    expect(eventFields(timed, TZ)?.data).toEqual({});
+    expect(eventFields({ ...timed, transparency: 'transparent' }, TZ)?.data).toEqual({
+      busy: false,
+    });
+    expect(eventFields({ ...day, transparency: 'transparent' }, TZ)?.data).toEqual({
+      all_day: true,
+    });
+    expect(eventFields(day, TZ)?.data).toEqual({ all_day: true, busy: true });
   });
 });
 
@@ -172,6 +193,20 @@ describe('record → Google', () => {
     expect(body.end).toEqual({ date: '2026-11-02' });
     expect(body.description).toContain('Aus Haushalt');
     expect(body.reminders).toEqual({ useDefault: false, overrides: [] });
+  });
+
+  it('writes busy as transparency, all-day free by default', () => {
+    expect(eventBody(base, { own: true, mirrored: true }).transparency).toBe('opaque');
+    expect(
+      eventBody({ ...base, data: { busy: false } }, { own: true, mirrored: true }).transparency,
+    ).toBe('transparent');
+    expect(
+      eventBody({ ...base, data: { all_day: true } }, { own: true, mirrored: true }).transparency,
+    ).toBe('transparent');
+    expect(
+      eventBody({ ...base, data: { all_day: true, busy: true } }, { own: true, mirrored: true })
+        .transparency,
+    ).toBe('opaque');
   });
 
   it('writes UNTIL the way Google wants it', () => {

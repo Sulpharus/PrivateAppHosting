@@ -75,6 +75,8 @@ export interface GoogleEvent {
   id: string;
   etag?: string;
   status?: 'confirmed' | 'tentative' | 'cancelled';
+  /** `transparent`: shown as free. Google leaves it out for busy (opaque) events. */
+  transparency?: 'opaque' | 'transparent';
   updated?: string;
   summary?: string;
   description?: string;
@@ -176,6 +178,9 @@ export function eventFields(ev: GoogleEvent, tz: string): RecordFields | null {
   const description = ev.description ? plainText(ev.description).slice(0, 10_000) : '';
   if (description) data.description = description;
   if (ev.status === 'tentative') data.status = 'tentative';
+  // `busy` only where it differs from the Kalender's default (timed: busy, all-day: free)
+  const busy = ev.transparency !== 'transparent';
+  if (busy !== !allDay) data.busy = busy;
   let title = (ev.summary ?? '').trim();
   if (title.startsWith(CANCELLED)) {
     title = title.slice(CANCELLED.length).trim();
@@ -352,6 +357,8 @@ export function eventBody(
   body.description = [description, note].filter(Boolean).join('\n\n');
   body.location = r.place_name ?? '';
   body.status = data.status === 'tentative' ? 'tentative' : 'confirmed';
+  const busy = typeof data.busy === 'boolean' ? data.busy : !allDay;
+  body.transparency = busy ? 'opaque' : 'transparent';
   const recurrence = data.recurrence as { rrule?: string; exdates?: string[] } | undefined;
   if (recurrence?.rrule) {
     const lines = [`RRULE:${utcUntil(recurrence.rrule, allDay, tz)}`];
