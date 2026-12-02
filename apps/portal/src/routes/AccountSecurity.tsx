@@ -12,6 +12,7 @@ import {
   disconnectApple,
 } from '../auth/apple.ts';
 import {
+  clearHandOverError,
   connectGoogle,
   disconnectGoogle,
   GOOGLE_CONNECT_FAILED,
@@ -250,53 +251,78 @@ export function GoogleCard({
   const [identity, setIdentity] = useState<UserIdentity | null>(null);
   const [services, setServices] = useState<GoogleServices | null>(null);
 
+  const notSaved = useCallback(
+    (reason: string) =>
+      feedback.fail(`Die Freigabe für Gmail und Kalender wurde nicht gespeichert: ${reason}`),
+    [feedback],
+  );
+
   const reload = useCallback(async () => {
     setIdentity(await googleIdentity().catch(() => null));
-    setServices(await googleServices().catch(() => null));
+    const now = await googleServices().catch(() => null);
+    setServices(now);
+    // a stored grant makes an older failure moot
+    if (now?.connected) clearHandOverError();
+    return now;
   }, []);
 
   useEffect(() => {
+    let active = true;
     void googleProvider().then(setProvider);
-    void reload();
+    // a hand-over that failed before this page was open, unless the grant is there by now
+    void reload().then((now) => {
+      const reason = lastHandOverError();
+      if (active && reason && now && !now.connected) notSaved(reason);
+    });
     const refresh = () => void reload();
     const failed = () => {
       const reason = lastHandOverError();
-      if (reason)
-        feedback.fail(`Die Freigabe für Gmail und Kalender wurde nicht gespeichert: ${reason}`);
+      if (reason) notSaved(reason);
     };
     window.addEventListener(GOOGLE_CONNECTED, refresh);
     window.addEventListener(GOOGLE_CONNECT_FAILED, failed);
-    // a hand-over that failed before this page was open
-    failed();
     return () => {
+      active = false;
       window.removeEventListener(GOOGLE_CONNECTED, refresh);
       window.removeEventListener(GOOGLE_CONNECT_FAILED, failed);
     };
-  }, [reload, feedback]);
+  }, [reload, notSaved]);
 
   useEffect(() => {
     if (!linked || !identity || !profile) return;
+    let active = true;
     if (grantedForOtherUser(profile.userId))
       feedback.fail(
         'Achtung: Du bist jetzt mit einem anderen MiniNode-Konto angemeldet, weil du bei Google ein anderes Konto gewählt hast.',
       );
     else {
-      feedback.ok('Google-Konto verbunden.');
-      // back from "Freigeben": Google must have handed over a lasting grant, or say so
+      const reason = lastHandOverError();
+      if (reason) notSaved(reason);
+      else feedback.ok('Google-Konto verbunden.');
+      // back from "Freigeben": Google must have handed over a lasting grant, or say so. This
+      // runs after the message above, so a failure that arrives later is not overwritten.
       void googleHandOverDone().then(async () => {
         // the hand-over may start a moment after this page: give it time before judging
         await new Promise((done) => setTimeout(done, 3000));
         await googleHandOverDone();
+        if (!active) return;
         const now = await googleServices().catch(() => null);
+        if (!active) return;
         setServices(now);
-        if (now?.available && !now.connected && !lastHandOverError())
+        if (!now?.available || now.connected) return;
+        const later = lastHandOverError();
+        if (later) notSaved(later);
+        else
           feedback.fail(
             'Google hat keinen Dauerzugang geschickt. Unter myaccount.google.com → Sicherheit → Drittanbieter-Apps den Zugriff von MiniNode entfernen und dann noch einmal „Freigeben“ tippen.',
           );
       });
     }
     onLinkedShown();
-  }, [linked, identity, feedback, onLinkedShown, profile]);
+    return () => {
+      active = false;
+    };
+  }, [linked, identity, feedback, onLinkedShown, profile, notSaved]);
 
   // Hidden while Google is switched off, unless an old connection is still there to remove. The
   // admin sees what is missing instead: otherwise Google looks like it was never built.

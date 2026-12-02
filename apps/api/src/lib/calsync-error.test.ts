@@ -24,5 +24,6 @@ describe('sync error detail', () => {
       errorDetail: null,
     });
     expect(splitError(null)).toEqual({ error: null, errorDetail: null });
+    expect(errorText('sync_failed', { weird: true })).toBe('sync_failed');
   });
 });

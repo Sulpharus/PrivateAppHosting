@@ -41,8 +41,11 @@ export class SyncError extends Error {
  * message, never a credential) shows in the Kalender, so a failure can be told apart without logs.
  */
 export function errorText(code: string, err: unknown): string {
-  const message = err instanceof Error ? err.message : String(err);
-  const detail = message === code ? '' : message.replace(/\s+/g, ' ').trim().slice(0, 240);
+  // only an Error's own message: a thrown object would read "[object Object]"
+  const message = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  // by code point, so a cut never splits a character
+  const detail =
+    message === code ? '' : [...message.replace(/\s+/g, ' ').trim()].slice(0, 240).join('');
   return detail ? `${code}|${detail}` : code;
 }
 

@@ -152,6 +152,10 @@ export const GOOGLE_CONNECT_FAILED = 'mn:google-connect-failed';
 let handOverError: string | null = null;
 /** Why the last hand-over failed (the API's message and code), or null. */
 export const lastHandOverError = () => handOverError;
+/** Forgets the last failure (the grant is stored after all). */
+export function clearHandOverError(): void {
+  handOverError = null;
+}
 
 /** Resolves once a running hand-over is finished; navigate away only after it. */
 export const googleHandOverDone = () => handOver;

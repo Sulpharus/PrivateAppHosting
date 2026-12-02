@@ -49,7 +49,7 @@ Voraussetzungen: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY` 
 
 | Symptom | Prüfen |
 | --- | --- |
-| „Verbinde zuerst dein Google-Konto“, obwohl Google verbunden ist | Das Google-*Konto* ist verbunden, aber die *Freigabe* für Gmail und Kalender fehlt. *Dein Konto → Google* zeigt dann „Noch nicht freigegeben“: **Freigeben** tippen. Wer vor dem Deploy vom 02.12., 16:17 freigegeben hat, muss das wiederholen: bis dahin fehlten der API die Google-Zugangsdaten und sie lehnte die Freigabe ab, ohne dass es angezeigt wurde. Scheitert es jetzt, nennt *Dein Konto* den Grund |
+| „Verbinde zuerst dein Google-Konto“, obwohl Google verbunden ist | Das Google-*Konto* ist verbunden, aber die *Freigabe* für Gmail und Kalender fehlt. *Dein Konto → Google* zeigt dann „Noch nicht freigegeben“: **Freigeben** tippen. Wer vor dem Deploy vom 02.12., 16:17 freigegeben hat, wiederholt das am besten: bis dahin fehlten der API die Google-Zugangsdaten, und sie hat die Freigabe vermutlich abgelehnt, ohne dass es angezeigt wurde. Scheitert sie, nennt *Dein Konto* seit dem 02.12. den Grund |
 | „Zugriff“ fehlt | Google unter *Dein Konto* neu freigeben (Bereich fehlt oder Widerruf) |
 | Status „Fehler“ | Unter der Meldung steht „Grund: …“ mit der Antwort von Google; dieselbe Zeile im API-Log `gcal_sync_failed`; es wird nach einer Stunde wiederholt |
 | Sync langsam bei großem Kalender | `gcal_sync_paused` ist normal: es geht seitenweise weiter |
