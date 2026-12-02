@@ -22,7 +22,7 @@ export interface ApiEnv extends Env {
   /** Web Push (VAPID, ADR 0005): base64url P-256 public point and private scalar. */
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
-  /** Base64 of 32 random bytes; encrypts the host-level API keys (ADR 0006). */
+  /** Base64 of 32 random bytes; encrypts the host-level API keys (ADR 0006) and Apple passwords (ADR 0033). */
   VAULT_KEY?: string;
   /**
    * Fine-grained GitHub token (this repository, Actions: write) that starts the App-Bibliothek

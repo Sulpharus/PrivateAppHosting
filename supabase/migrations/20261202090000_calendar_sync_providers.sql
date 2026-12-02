@@ -416,6 +416,21 @@ begin
           delete from platform.gcal_links
           where user_id = p_user and provider = p_provider and record_id = v_link.record_id;
         end if;
+        -- a whole calendar resource is gone: its changed occurrences (`href#key`) go with it
+        if strpos(v_item ->> 'event_id', '#') = 0 then
+          for v_link in select * from platform.gcal_links l
+            where l.user_id = p_user and l.provider = p_provider and l.google_calendar_id = p_calendar
+              and left(l.google_event_id, length(v_item ->> 'event_id') + 1) = (v_item ->> 'event_id') || '#'
+          loop
+            select * into v_rec from platform.records where id = v_link.record_id;
+            if p_kind = 'pull' or platform.gcal_editable(p_user, v_rec) then
+              update platform.records set deleted_at = now(), version = version + 1, updated_at = now()
+              where id = v_link.record_id and deleted_at is null;
+            end if;
+            delete from platform.gcal_links
+            where user_id = p_user and provider = p_provider and record_id = v_link.record_id;
+          end loop;
+        end if;
         v_applied := v_applied + 1;
         continue;
       end if;
@@ -465,7 +480,8 @@ begin
       from platform.gcal_links l
       where l.user_id = p_user and l.provider = p_provider and l.google_calendar_id = p_calendar
         and l.kind = 'pull' and l.record_id = r.id and r.deleted_at is null
-        and not (l.google_event_id = any (p_seen))
+        -- `href#key` (a changed occurrence inside a calendar resource) counts with its resource
+        and not (split_part(l.google_event_id, '#', 1) = any (p_seen))
       returning r.id
     )
     delete from platform.gcal_links

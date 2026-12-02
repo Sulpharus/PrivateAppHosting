@@ -187,6 +187,8 @@ const S = {
   openEvent: params.get('event'),
   /** Google Calendar sync state (ADR 0010), null until loaded or when unavailable. */
   google: null,
+  /** Apple Calendar sync state (ADR 0033), likewise. */
+  apple: null,
   me: null,
 };
 const wide = matchMedia('(min-width: 960px)');
@@ -282,9 +284,11 @@ function refresh() {
     t('calendar.sharedName'),
     S.prefs.appColors ?? {},
   );
-  // calendars that come from Google get their own group
-  const fromGoogle = new Set((S.google?.calendars ?? []).map((c) => `col:${c.collectionId}`));
-  for (const source of S.sources) if (fromGoogle.has(source.id)) source.group = 'google';
+  // calendars that come from Google or Apple get their own group
+  for (const p of PROVIDERS) {
+    const from = new Set((S[p]?.calendars ?? []).map((c) => `col:${c.collectionId}`));
+    for (const source of S.sources) if (from.has(source.id)) source.group = p;
+  }
   const hidden = new Set(S.sources.filter((s) => !s.visible).map((s) => s.id));
   S.items = S.range
     ? itemsFor(
@@ -515,7 +519,8 @@ function renderTools() {
         icon('right'),
       ),
     ),
-    googleButton(),
+    syncButton('google'),
+    syncButton('apple'),
     h(
       'button',
       { type: 'button', class: 'mn-icon-btn', 'aria-label': t('nav.search'), onclick: openSearch },
@@ -1126,6 +1131,7 @@ function sourceToggles() {
   const groups = [
     [t('sources.mine'), S.sources.filter((s) => s.group === 'calendars')],
     [t('sources.google'), S.sources.filter((s) => s.group === 'google')],
+    [t('sources.apple'), S.sources.filter((s) => s.group === 'apple')],
     [t('sources.apps'), S.sources.filter((s) => s.group === 'apps')],
   ];
   return h(
@@ -1466,7 +1472,7 @@ async function run(action, done) {
   try {
     await action();
     toast(done);
-    googleSoon();
+    syncSoon();
   } catch (err) {
     toast(errorText(err));
   }
@@ -1752,8 +1758,8 @@ async function openEditor(item, opts = {}) {
         c.id,
         c.personal
           ? c.name
-          : googleCollections().has(c.id)
-            ? t('calendar.google', { name: c.name })
+          : providerOf(c.id)
+            ? t(`calendar.${providerOf(c.id)}`, { name: c.name })
             : t('calendar.shared', { name: c.name }),
       ),
     ),
@@ -2015,7 +2021,7 @@ async function openEditor(item, opts = {}) {
       window.mnui.sheet.close();
       toast(t(result.merged ? 'toast.merged' : item ? 'toast.saved' : 'toast.created'));
       void scheduleReminders(result.record);
-      googleSoon();
+      syncSoon();
       const { from, to } = rangeOf(S.view, S.anchor);
       if (s >= to || e <= from) S.anchor = dayStart(s);
       await load();
@@ -2185,6 +2191,7 @@ function confirmButton(label, confirmLabel, action) {
 function manageContent(redraw) {
   const calendars = S.sources.filter((s) => s.group === 'calendars');
   const fromGoogle = S.sources.filter((s) => s.group === 'google');
+  const fromApple = S.sources.filter((s) => s.group === 'apple');
   const apps = S.sources.filter((s) => s.group === 'apps');
   const withToggle = (source, sub, extra = []) => {
     const wrap = h('div', { class: 'cal-src' }, sourceToggle(source, sub));
@@ -2291,6 +2298,16 @@ function manageContent(redraw) {
           h('div', { class: 'mn-sect' }, h('h2', {}, t('sources.google'))),
           fromGoogle.map((s) =>
             withToggle(s, null, [h('p', { class: 'mn-note' }, t('manage.googleNote'))]),
+          ),
+        )
+      : null,
+    fromApple.length
+      ? h(
+          'section',
+          { class: 'cal-manage-sect' },
+          h('div', { class: 'mn-sect' }, h('h2', {}, t('sources.apple'))),
+          fromApple.map((s) =>
+            withToggle(s, null, [h('p', { class: 'mn-note' }, t('manage.appleNote'))]),
           ),
         )
       : null,
@@ -2721,76 +2738,98 @@ function openSearch() {
   input.focus();
 }
 
-// ---------- Google Calendar (ADR 0010) ----------
-const GOOGLE_ERRORS = {
-  google_not_connected: 'google.notConnected',
-  google_scope_missing: 'google.scopeMissing',
-  google_token_invalid: 'google.tokenInvalid',
-  google_not_configured: 'google.notConfigured',
+// ---------- Google (ADR 0010) and Apple (ADR 0033) Calendar ----------
+/** The two calendar syncs: same sheet, same state shape, each with its own SDK part. */
+const SYNCS = {
+  google: {
+    api: (mn) => mn.google.calendarSync,
+    errors: {
+      google_not_connected: 'notConnected',
+      google_scope_missing: 'scopeMissing',
+      google_token_invalid: 'tokenInvalid',
+      google_not_configured: 'notConfigured',
+    },
+  },
+  apple: {
+    api: (mn) => mn.apple.calendarSync,
+    errors: {
+      apple_not_connected: 'notConnected',
+      apple_auth_invalid: 'tokenInvalid',
+      apple_not_configured: 'notConfigured',
+    },
+  },
 };
-const googleErrorText = (code) => t(GOOGLE_ERRORS[code] ?? 'google.syncFailed');
-const googleCollections = () =>
-  new Set((S.google?.calendars ?? []).map((c) => c.collectionId).filter(Boolean));
+const PROVIDERS = Object.keys(SYNCS);
+const syncErrorText = (p, code) => t(`${p}.${SYNCS[p].errors[code] ?? 'syncFailed'}`);
+/** Collections that come from a provider's calendars, by provider. */
+const syncCollections = (p) =>
+  new Set((S[p]?.calendars ?? []).map((c) => c.collectionId).filter(Boolean));
+const providerOf = (collectionId) => PROVIDERS.find((p) => syncCollections(p).has(collectionId));
 
-/** Loads the sync state; with `sync`, syncs first when it is on (the Kalender was opened). */
-async function loadGoogle({ sync = false } = {}) {
+/** Loads a sync's state; with `sync`, syncs first when it is on (the Kalender was opened). */
+async function loadSync(p, { sync = false } = {}) {
   try {
     const mn = await ready;
-    S.google = await mn.google.calendarSync.get();
-    if (sync && S.google.enabled) {
-      const result = await mn.google.calendarSync.sync();
-      S.google = await mn.google.calendarSync.get();
+    const api = SYNCS[p].api(mn);
+    S[p] = await api.get();
+    if (sync && S[p].enabled) {
+      const result = await api.sync();
+      S[p] = await api.get();
       if (result.ran) await load({ meta: true });
     }
   } catch {
-    S.google = S.google ?? null;
+    S[p] = S[p] ?? null;
   }
   refresh();
   render();
 }
 
-let googleTimer;
-/** After a change: sync with Google a few seconds later (changes in a row count once). */
-function googleSoon() {
-  if (!S.google?.enabled) return;
-  clearTimeout(googleTimer);
-  googleTimer = setTimeout(async () => {
-    try {
-      const mn = await ready;
-      const result = await mn.google.calendarSync.sync();
-      if (result.ran && !document.querySelector('.mn-sheet')) await loadGoogle();
-    } catch {
-      // the cron catches up
-    }
-  }, 3000);
+const syncTimers = {};
+/** After a change: sync a few seconds later (changes in a row count once). */
+function syncSoon() {
+  for (const p of PROVIDERS) {
+    if (!S[p]?.enabled) continue;
+    clearTimeout(syncTimers[p]);
+    syncTimers[p] = setTimeout(async () => {
+      try {
+        const mn = await ready;
+        const result = await SYNCS[p].api(mn).sync();
+        if (result.ran && !document.querySelector('.mn-sheet')) await loadSync(p);
+      } catch {
+        // the cron catches up
+      }
+    }, 3000);
+  }
 }
 
-function googleButton() {
-  const on = Boolean(S.google?.enabled);
-  const failing = on && S.google?.status === 'error';
+/** The header switch of a provider; Apple only where the server offers it. */
+function syncButton(p) {
+  if (p === 'apple' && !S.apple?.available) return null;
+  const on = Boolean(S[p]?.enabled);
+  const failing = on && S[p]?.status === 'error';
   return h(
     'button',
     {
       type: 'button',
       class: `mn-btn cal-google${on ? ' is-on' : ''}`,
       'aria-haspopup': 'dialog',
-      'aria-label': t(failing ? 'google.ariaError' : on ? 'google.ariaOn' : 'google.ariaOff'),
-      onclick: openGoogle,
+      'aria-label': t(`${p}.${failing ? 'ariaError' : on ? 'ariaOn' : 'ariaOff'}`),
+      onclick: () => openSync(p),
     },
     h('span', { class: `cal-google-dot${failing ? ' is-error' : ''}`, 'aria-hidden': 'true' }),
     h(
       'span',
       { class: 'cal-google-label' },
-      t('google.word'),
-      h('span', { class: 'cal-google-word' }, ` ${t('google.wordCalendar')}`),
+      t(`${p}.word`),
+      h('span', { class: 'cal-google-word' }, ` ${t(`${p}.wordCalendar`)}`),
     ),
   );
 }
 
-function openGoogle() {
+function openSync(p) {
   const body = h('div', { class: 'mn-sheet-body cal-manage' });
   const foot = h('div', { class: 'mn-sheet-foot' });
-  const state = S.google;
+  const state = S[p];
   const pushed = new Set(state?.pushSources ?? []);
   const calendarsOn = Object.fromEntries((state?.calendars ?? []).map((c) => [c.id, c.enabled]));
   // whoever opens this wants the sync: switched on, with the personal calendar preselected
@@ -2806,24 +2845,26 @@ function openGoogle() {
   };
 
   if (!state || !state.available) {
-    body.append(h('p', { class: 'mn-note' }, googleErrorText('google_not_configured')));
+    body.append(h('p', { class: 'mn-note' }, syncErrorText(p, `${p}_not_configured`)));
   } else if (!state.connected || !state.scopeOk) {
     body.append(
-      h(
-        'p',
-        {},
-        googleErrorText(state.connected ? 'google_scope_missing' : 'google_not_connected'),
-      ),
-      h('a', { class: 'mn-btn mn-btn--primary', href: state.connectUrl }, t('google.connect')),
+      h('p', {}, syncErrorText(p, state.connected ? `${p}_scope_missing` : `${p}_not_connected`)),
+      h('a', { class: 'mn-btn mn-btn--primary', href: state.connectUrl }, t(`${p}.connect`)),
     );
   } else {
-    const own = S.sources.filter((s) => s.group === 'calendars' || s.group === 'apps');
+    // calendars pulled from this provider never go back into its "MiniNode"
+    const own = S.sources.filter(
+      (s) =>
+        s.group === 'calendars' ||
+        s.group === 'apps' ||
+        (s.group !== p && PROVIDERS.includes(s.group)),
+    );
     const master = h(
       'div',
       { class: 'mn-checks' },
       check(
-        t('google.syncWith'),
-        state.email ? t('google.account', { email: state.email }) : null,
+        t(`${p}.syncWith`),
+        state.email ? t(`${p}.account`, { email: state.email }) : null,
         enabled,
         (v) => {
           enabled = v;
@@ -2837,8 +2878,8 @@ function openGoogle() {
       h(
         'section',
         { class: 'cal-manage-sect' },
-        h('div', { class: 'mn-sect' }, h('h2', {}, t('google.pushTitle'))),
-        h('p', { class: 'mn-note' }, t('google.pushNote')),
+        h('div', { class: 'mn-sect' }, h('h2', {}, t(`${p}.pushTitle`))),
+        h('p', { class: 'mn-note' }, t(`${p}.pushNote`)),
         own.length
           ? h(
               'div',
@@ -2846,7 +2887,11 @@ function openGoogle() {
               own.map((source) =>
                 check(
                   source.name,
-                  source.group === 'apps' ? t('google.fromApp') : null,
+                  source.group === 'apps'
+                    ? t('google.fromApp')
+                    : PROVIDERS.includes(source.group)
+                      ? t(`sources.${source.group}`)
+                      : null,
                   pushed.has(source.id),
                   (v) => {
                     if (v) pushed.add(source.id);
@@ -2860,7 +2905,7 @@ function openGoogle() {
       h(
         'section',
         { class: 'cal-manage-sect' },
-        h('div', { class: 'mn-sect' }, h('h2', {}, t('google.pullTitle'))),
+        h('div', { class: 'mn-sect' }, h('h2', {}, t(`${p}.pullTitle`))),
         state.calendars.length
           ? h(
               'div',
@@ -2871,7 +2916,7 @@ function openGoogle() {
                 }),
               ),
             )
-          : h('p', { class: 'mn-note' }, t('google.pullNote')),
+          : h('p', { class: 'mn-note' }, t(`${p}.pullNote`)),
       ),
     );
     choices.hidden = !enabled;
@@ -2880,7 +2925,7 @@ function openGoogle() {
         ? h(
             'div',
             { class: 'mn-banner mn-banner--bad', role: 'alert' },
-            googleErrorText(state.error),
+            syncErrorText(p, state.error),
           )
         : h(
             'p',
@@ -2900,15 +2945,15 @@ function openGoogle() {
       saving = true;
       try {
         const mn = await ready;
-        await mn.google.calendarSync.set({
+        await SYNCS[p].api(mn).set({
           enabled,
           pushSources: [...pushed],
           calendars: calendarsOn,
         });
         window.mnui.sheet.close();
-        toast(t(enabled ? 'google.on' : 'google.off'));
-        await loadGoogle();
-        if (enabled) setTimeout(() => void loadGoogle({ sync: true }), 1500);
+        toast(t(`${p}.${enabled ? 'on' : 'off'}`));
+        await loadSync(p);
+        if (enabled) setTimeout(() => void loadSync(p, { sync: true }), 1500);
         else await load({ meta: true });
       } catch (err) {
         toast(err?.message || t('google.saveFailed'));
@@ -2935,13 +2980,13 @@ function openGoogle() {
           { type: 'button', class: 'mn-btn mn-btn--ghost', 'data-mn-close': true },
           t('common.close'),
         ),
-        h('h2', {}, t('google.sheet')),
+        h('h2', {}, t(`${p}.sheet`)),
         h('span', {}),
       ),
       body,
       foot.children.length ? foot : null,
     ),
-    { tall: true, modal: true, label: t('google.sheet') },
+    { tall: true, modal: true, label: t(`${p}.sheet`) },
   );
 }
 
@@ -3026,4 +3071,6 @@ window.mnI18n.onChange(() => {
 render();
 const firstLoad = load({ meta: true });
 void firstLoad.then(() => syncReminders());
-void firstLoad.then(() => loadGoogle({ sync: true }));
+void firstLoad.then(() => {
+  for (const p of PROVIDERS) void loadSync(p, { sync: true });
+});

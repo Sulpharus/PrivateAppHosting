@@ -5,6 +5,7 @@ import { createBrowserClient } from '@supabase/ssr';
 import type { RealtimeChannel, SupabaseClient, User } from '@supabase/supabase-js';
 import { type AiChatOptions, type AiMessage, createAi } from './ai.ts';
 import { createApi } from './api.ts';
+import { createApple } from './apple.ts';
 import { appSchema, loadConfig, type MininodeConfig } from './config.ts';
 import { createGame } from './game.ts';
 import { createGoogle } from './google.ts';
@@ -30,6 +31,7 @@ import {
 import { createTeams } from './team.ts';
 
 export { ExternalApiError } from './api.ts';
+export { AppleError } from './apple.ts';
 export { installLocalStorageSync, installMiniNodeCompat } from './compat.ts';
 export { appSchema, assertConfig } from './config.ts';
 export type { GameOutcome, GameStats, LeaderboardRow } from './game.ts';
@@ -95,6 +97,8 @@ export interface Mininode {
   readonly ai: ReturnType<typeof createAi>;
   /** Gmail and Calendar of the signed-in user, for apps with a `google` block (ADR 0004). */
   readonly google: ReturnType<typeof createGoogle>;
+  /** Apple (iCloud) Calendar sync of the Kalender app (ADR 0033). */
+  readonly apple: ReturnType<typeof createApple>;
   /** External APIs declared in mininode.json (`apis`); the key is added on the server (ADR 0006). */
   readonly api: ReturnType<typeof createApi>;
   /**
@@ -332,6 +336,7 @@ export function createMininode(config: MininodeConfig): Mininode {
     realtime: (channel) => supabase.channel(`${config.appSlug}:${channel}`),
     ai: createAi(config, sessionToken),
     google: createGoogle(config, sessionToken),
+    apple: createApple(config, sessionToken),
     api: createApi(config, sessionToken),
     image: createImage(config, sessionToken),
     push: createPush(config, supabase),

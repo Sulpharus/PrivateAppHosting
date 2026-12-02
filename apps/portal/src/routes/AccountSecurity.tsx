@@ -1,9 +1,16 @@
-// "Dein Konto": the authenticator app (second factor) and the Google connection.
+// "Dein Konto": the authenticator app (second factor), the Google and the Apple connection.
 
 import type { UserIdentity } from '@supabase/supabase-js';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/AuthProvider.tsx';
+import {
+  APPLE_PASSWORDS_URL,
+  type AppleAccount,
+  appleAccount,
+  connectApple,
+  disconnectApple,
+} from '../auth/apple.ts';
 import {
   connectGoogle,
   disconnectGoogle,
@@ -365,6 +372,118 @@ export function GoogleCard({
             </button>
           )}
         </div>
+      )}
+    </section>
+  );
+}
+
+/** Apple Calendar for the Kalender: Apple ID plus an app-specific password (ADR 0033). */
+export function AppleCard({ feedback }: { feedback: Feedback }) {
+  const [account, setAccount] = useState<AppleAccount | null>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const reload = useCallback(async () => {
+    setAccount(await appleAccount().catch(() => null));
+  }, []);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  if (!account?.available) return null;
+  return (
+    <section className="card" id="apple" aria-labelledby="apple-title">
+      <h2 id="apple-title" className="section-title">
+        Apple Kalender
+      </h2>
+      {account.connected ? (
+        <div className="row" style={{ flexWrap: 'wrap' }}>
+          <p className="muted" style={{ flex: 1, minWidth: 200 }}>
+            Verbunden mit {account.email}. Im Kalender schaltest du unter „Apple Kalender“ ein, was
+            abgeglichen wird.
+          </p>
+          <button
+            type="button"
+            className="button small danger"
+            onClick={async () => {
+              if (
+                !confirm(
+                  'Apple Kalender trennen? Der Abgleich hört auf, iCloud bleibt, wie es ist.',
+                )
+              )
+                return;
+              try {
+                await disconnectApple();
+                feedback.ok('Apple Kalender getrennt.');
+                await reload();
+              } catch {
+                feedback.fail('Trennen hat nicht geklappt. Bitte noch einmal versuchen.');
+              }
+            }}
+          >
+            Trennen
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="muted">
+            Für den Abgleich mit dem Kalender auf iPhone, iPad und Mac. Apple verlangt dafür ein{' '}
+            <a href={APPLE_PASSWORDS_URL} target="_blank" rel="noreferrer">
+              app-spezifisches Passwort
+            </a>{' '}
+            (Anmelden und Sicherheit → App-spezifische Passwörter), nicht dein Apple-Passwort. Es
+            bleibt verschlüsselt auf dem Server und lässt sich dort jederzeit widerrufen.
+          </p>
+          <form
+            className="row"
+            style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}
+            onSubmit={async (event) => {
+              event.preventDefault();
+              setBusy(true);
+              try {
+                await connectApple(email.trim(), password.trim());
+                setPassword('');
+                feedback.ok('Apple Kalender verbunden.');
+                await reload();
+              } catch (err) {
+                feedback.fail(
+                  err instanceof Error && err.message
+                    ? err.message
+                    : 'Verbinden hat nicht geklappt. Bitte noch einmal versuchen.',
+                );
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <label className="field" style={{ flex: 1, minWidth: 200 }}>
+              <span>Apple-ID</span>
+              <input
+                type="email"
+                autoComplete="username"
+                value={email}
+                required
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </label>
+            <label className="field" style={{ flex: 1, minWidth: 200 }}>
+              <span>App-spezifisches Passwort</span>
+              <input
+                type="password"
+                autoComplete="off"
+                placeholder="abcd-efgh-ijkl-mnop"
+                value={password}
+                required
+                minLength={8}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </label>
+            <button type="submit" className="button primary" disabled={busy}>
+              {busy ? 'Prüfe …' : 'Verbinden'}
+            </button>
+          </form>
+        </>
       )}
     </section>
   );

@@ -20,7 +20,7 @@ import { LANGUAGES, type Language, writeLanguageCookie } from '../lib/language.t
 import { platform, supabase } from '../lib/supabase.ts';
 import { PersonalKeysCard } from './AccountKeys.tsx';
 import { NotificationsCard } from './AccountNotifications.tsx';
-import { AuthenticatorCard, GoogleCard } from './AccountSecurity.tsx';
+import { AppleCard, AuthenticatorCard, GoogleCard } from './AccountSecurity.tsx';
 
 const ROLE_LABEL = { admin: 'Admin', trusted: 'Vertrauenswürdig', user: 'Nutzer' } as const;
 
@@ -382,6 +382,7 @@ export function Account() {
           linked={params.get('linked') === 'google'}
           onLinkedShown={clearLinked}
         />
+        <AppleCard feedback={feedback} />
 
         <section className="card" aria-labelledby="password-title">
           <h2 id="password-title" className="section-title">

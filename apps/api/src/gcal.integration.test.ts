@@ -187,7 +187,10 @@ describe.skipIf(!enabled)('google calendar sync', () => {
 
   afterAll(async () => {
     await sql`delete from platform.app_origins where origin = ${origin}`;
-    if (created.length) await sql`delete from platform.apps where slug in ${sql(created)}`;
+    // only when no other test file still uses them (both register a Kalender origin)
+    if (created.length)
+      await sql`delete from platform.apps a where slug in ${sql(created)}
+        and not exists (select 1 from platform.app_origins o where o.app_slug = 'kalender')`;
     await admin.auth.admin.deleteUser(userId);
     await sql.end();
     vi.restoreAllMocks();
