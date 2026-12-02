@@ -6,6 +6,7 @@ import type { RealtimeChannel, SupabaseClient, User } from '@supabase/supabase-j
 import { type AiChatOptions, type AiMessage, createAi } from './ai.ts';
 import { createApi } from './api.ts';
 import { createApple } from './apple.ts';
+import { createCalendarGroups } from './calendar-groups.ts';
 import { appSchema, loadConfig, type MininodeConfig } from './config.ts';
 import { createGame } from './game.ts';
 import { createGoogle } from './google.ts';
@@ -32,6 +33,7 @@ import { createTeams } from './team.ts';
 
 export { ExternalApiError } from './api.ts';
 export { AppleError } from './apple.ts';
+export { CalendarGroupError } from './calendar-groups.ts';
 export { installLocalStorageSync, installMiniNodeCompat } from './compat.ts';
 export { appSchema, assertConfig } from './config.ts';
 export type { GameOutcome, GameStats, LeaderboardRow } from './game.ts';
@@ -99,6 +101,8 @@ export interface Mininode {
   readonly google: ReturnType<typeof createGoogle>;
   /** Apple (iCloud) Calendar sync of the Kalender app (ADR 0033). */
   readonly apple: ReturnType<typeof createApple>;
+  /** Group calendars of the Kalender app (ADR 0034). */
+  readonly calendarGroups: ReturnType<typeof createCalendarGroups>;
   /** External APIs declared in mininode.json (`apis`); the key is added on the server (ADR 0006). */
   readonly api: ReturnType<typeof createApi>;
   /**
@@ -337,6 +341,7 @@ export function createMininode(config: MininodeConfig): Mininode {
     ai: createAi(config, sessionToken),
     google: createGoogle(config, sessionToken),
     apple: createApple(config, sessionToken),
+    calendarGroups: createCalendarGroups(config, sessionToken),
     api: createApi(config, sessionToken),
     image: createImage(config, sessionToken),
     push: createPush(config, supabase),

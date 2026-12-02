@@ -59,3 +59,23 @@ describe('mn.apple.calendarSync', () => {
     );
   });
 });
+
+describe('mn.calendarGroups', () => {
+  it('calls the Kalender group routes', async () => {
+    const { createCalendarGroups } = await import('./calendar-groups.ts');
+    const calls = stubApi([
+      Response.json({ groups: [], invitations: [], hours: [] }),
+      Response.json({ recordId: 'r' }),
+      Response.json({ error: 'forbidden', message: 'nein' }, { status: 403 }),
+    ]);
+    const groups = createCalendarGroups(config, async () => 'session');
+    expect(await groups.overview()).toEqual({ groups: [], invitations: [], hours: [] });
+    expect(await groups.rsvp('e1', 'accepted')).toEqual({ recordId: 'r' });
+    await expect(groups.remove('g1')).rejects.toMatchObject({ code: 'forbidden', status: 403 });
+    expect(calls.map((c) => [c.init?.method, c.url])).toEqual([
+      ['GET', 'https://api.example.org/kalender/groups'],
+      ['POST', 'https://api.example.org/kalender/events/e1/rsvp'],
+      ['DELETE', 'https://api.example.org/kalender/groups/g1'],
+    ]);
+  });
+});

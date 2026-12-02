@@ -51,9 +51,10 @@ describe.skipIf(!enabled)('apple calendar sync', () => {
   // ---- a tiny iCloud ----
   let seq = 0;
   let acceptPassword = PASSWORD;
-  const calendars = new Map<string, { name: string; items: Map<string, Resource>; gone: Map<string, number> }>([
-    [`${HOME}home/`, { name: 'Privat', items: new Map(), gone: new Map() }],
-  ]);
+  const calendars = new Map<
+    string,
+    { name: string; items: Map<string, Resource>; gone: Map<string, number> }
+  >([[`${HOME}home/`, { name: 'Privat', items: new Map(), gone: new Map() }]]);
   const save = (cal: string, href: string, data: string) => {
     const c = calendars.get(cal);
     if (!c) throw new Error(`no calendar ${cal}`);
@@ -64,9 +65,12 @@ describe.skipIf(!enabled)('apple calendar sync', () => {
   const ics = (...lines: string[]) =>
     ['BEGIN:VCALENDAR', 'VERSION:2.0', ...lines, 'END:VCALENDAR'].join('\r\n');
   const ms = (status: number, body: string) =>
-    new Response(`<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">${body}</d:multistatus>`, {
-      status,
-    });
+    new Response(
+      `<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">${body}</d:multistatus>`,
+      {
+        status,
+      },
+    );
   const realFetch = globalThis.fetch;
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const target = new URL(String(input instanceof Request ? input.url : input));
@@ -80,9 +84,15 @@ describe.skipIf(!enabled)('apple calendar sync', () => {
     const body = String(init?.body ?? '');
     const path = target.pathname;
     if (method === 'PROPFIND' && path === '/')
-      return ms(207, `<d:response><d:href>/</d:href><d:propstat><d:prop><d:current-user-principal><d:href>/42/principal/</d:href></d:current-user-principal></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`);
+      return ms(
+        207,
+        `<d:response><d:href>/</d:href><d:propstat><d:prop><d:current-user-principal><d:href>/42/principal/</d:href></d:current-user-principal></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`,
+      );
     if (method === 'PROPFIND' && path === '/42/principal/')
-      return ms(207, `<d:response><d:href>/42/principal/</d:href><d:propstat><d:prop><c:calendar-home-set><d:href>${HOST}${HOME}</d:href></c:calendar-home-set></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`);
+      return ms(
+        207,
+        `<d:response><d:href>/42/principal/</d:href><d:propstat><d:prop><c:calendar-home-set><d:href>${HOST}${HOME}</d:href></c:calendar-home-set></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`,
+      );
     if (method === 'PROPFIND' && path === HOME)
       return ms(
         207,
@@ -94,7 +104,9 @@ describe.skipIf(!enabled)('apple calendar sync', () => {
           .join(''),
       );
     if (method === 'PROPFIND')
-      return calendars.has(path) ? ms(207, `<d:response><d:href>${path}</d:href></d:response>`) : new Response('', { status: 404 });
+      return calendars.has(path)
+        ? ms(207, `<d:response><d:href>${path}</d:href></d:response>`)
+        : new Response('', { status: 404 });
     if (method === 'MKCALENDAR') {
       calendars.set(path, { name: 'MiniNode', items: new Map(), gone: new Map() });
       return new Response(null, { status: 201 });
@@ -107,8 +119,13 @@ describe.skipIf(!enabled)('apple calendar sync', () => {
       return ms(
         207,
         `${changed
-          .map(([href, r]) => `<d:response><d:href>${href}</d:href><d:propstat><d:prop><d:getetag>${r.etag}</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`)
-          .join('')}${gone.map(([href]) => `<d:response><d:href>${href}</d:href><d:status>HTTP/1.1 404 Not Found</d:status></d:response>`).join('')}<d:sync-token>${HOST}/sync/${seq}</d:sync-token>`,
+          .map(
+            ([href, r]) =>
+              `<d:response><d:href>${href}</d:href><d:propstat><d:prop><d:getetag>${r.etag}</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`,
+          )
+          .join(
+            '',
+          )}${gone.map(([href]) => `<d:response><d:href>${href}</d:href><d:status>HTTP/1.1 404 Not Found</d:status></d:response>`).join('')}<d:sync-token>${HOST}/sync/${seq}</d:sync-token>`,
       );
     }
     if (method === 'REPORT' && cal) {
@@ -134,7 +151,8 @@ describe.skipIf(!enabled)('apple calendar sync', () => {
         ? new Response(existing.data, { headers: { ETag: existing.etag } })
         : new Response('', { status: 404 });
     if (method === 'PUT') {
-      if (headers.get('If-None-Match') === '*' && existing) return new Response('', { status: 412 });
+      if (headers.get('If-None-Match') === '*' && existing)
+        return new Response('', { status: 412 });
       const ifMatch = headers.get('If-Match');
       if (ifMatch && ifMatch !== existing?.etag) return new Response('', { status: 412 });
       const r = save(calPath, path, body);
@@ -172,12 +190,19 @@ describe.skipIf(!enabled)('apple calendar sync', () => {
   const day = (n: number, h = 10) => {
     const d = new Date(Date.now() + n * 86_400_000);
     d.setUTCHours(h, 0, 0, 0);
-    return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    return d
+      .toISOString()
+      .replace(/[-:]/g, '')
+      .replace(/\.\d{3}/, '');
   };
 
   beforeAll(async () => {
     const email = `acal-${run}@example.com`;
-    const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    const { data, error } = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+    });
     if (error) throw error;
     userId = data.user.id;
     const madeApps =
@@ -206,17 +231,39 @@ describe.skipIf(!enabled)('apple calendar sync', () => {
     save(
       `${HOME}home/`,
       `${HOME}home/zahn.ics`,
-      ics('BEGIN:VEVENT', 'UID:apple-zahn', `DTSTART:${day(2)}`, `DTEND:${day(2, 11)}`, 'SUMMARY:Zahnarzt', 'X-APPLE-KEEP:1', 'END:VEVENT'),
+      ics(
+        'BEGIN:VEVENT',
+        'UID:apple-zahn',
+        `DTSTART:${day(2)}`,
+        `DTEND:${day(2, 11)}`,
+        'SUMMARY:Zahnarzt',
+        'X-APPLE-KEEP:1',
+        'END:VEVENT',
+      ),
     );
     save(
       `${HOME}home/chor.ics`.replace('chor.ics', ''),
       `${HOME}home/chor.ics`,
       ics(
-        'BEGIN:VEVENT', 'UID:apple-chor', `DTSTART:${day(3, 18)}`, `DTEND:${day(3, 19)}`, 'RRULE:FREQ=WEEKLY', 'SUMMARY:Chor', 'END:VEVENT',
-        'BEGIN:VEVENT', 'UID:apple-chor', `RECURRENCE-ID:${day(10, 18)}`, `DTSTART:${day(10, 19)}`, `DTEND:${day(10, 20)}`, 'SUMMARY:Chor (später)', 'END:VEVENT',
+        'BEGIN:VEVENT',
+        'UID:apple-chor',
+        `DTSTART:${day(3, 18)}`,
+        `DTEND:${day(3, 19)}`,
+        'RRULE:FREQ=WEEKLY',
+        'SUMMARY:Chor',
+        'END:VEVENT',
+        'BEGIN:VEVENT',
+        'UID:apple-chor',
+        `RECURRENCE-ID:${day(10, 18)}`,
+        `DTSTART:${day(10, 19)}`,
+        `DTEND:${day(10, 20)}`,
+        'SUMMARY:Chor (später)',
+        'END:VEVENT',
       ),
     );
-    const client = createClient(url ?? '', publishableKey ?? '', { auth: { persistSession: false } });
+    const client = createClient(url ?? '', publishableKey ?? '', {
+      auth: { persistSession: false },
+    });
     const session = await client.auth.signInWithPassword({ email, password });
     token = session.data.session?.access_token ?? '';
   });
@@ -235,12 +282,21 @@ describe.skipIf(!enabled)('apple calendar sync', () => {
   it('connects only from the portal and only with a password Apple accepts', async () => {
     const body = { email: 'mia@icloud.com', password: PASSWORD };
     expect((await call('/apple', { method: 'POST', body })).status).toBe(403);
-    const wrong = await call('/apple', { method: 'POST', origin: portal, body: { ...body, password: 'wrong-password' } });
+    const wrong = await call('/apple', {
+      method: 'POST',
+      origin: portal,
+      body: { ...body, password: 'wrong-password' },
+    });
     expect(wrong.status).toBe(400);
     expect(await wrong.json()).toMatchObject({ error: 'apple_auth_invalid' });
-    const ok = await call('/apple', { method: 'POST', origin: portal, body: { ...body, password: ` ${PASSWORD} ` } });
+    const ok = await call('/apple', {
+      method: 'POST',
+      origin: portal,
+      body: { ...body, password: ` ${PASSWORD} ` },
+    });
     expect(ok.status).toBe(200);
-    const [row] = await sql`select password_enc, home_url from platform.caldav_accounts where user_id = ${userId}`;
+    const [row] =
+      await sql`select password_enc, home_url from platform.caldav_accounts where user_id = ${userId}`;
     expect(row?.password_enc).not.toContain('abcd');
     expect(row?.home_url).toBe(`${HOST}${HOME}`);
     expect(await (await call('/apple', { origin: portal })).json()).toMatchObject({
@@ -289,7 +345,11 @@ describe.skipIf(!enabled)('apple calendar sync', () => {
     expect(chor).toContain('SUMMARY:Chor\r\n');
     expect(chor.match(/BEGIN:VEVENT/g)).toHaveLength(2);
 
-    save(`${HOME}home/`, `${HOME}home/zahn.ics`, zahn.replace('Zahnarzt (Kontrolle)', 'Zahnarzt verschoben'));
+    save(
+      `${HOME}home/`,
+      `${HOME}home/zahn.ics`,
+      zahn.replace('Zahnarzt (Kontrolle)', 'Zahnarzt verschoben'),
+    );
     await sync();
     const [row] = await sql`select title from platform.records
       where created_by = ${userId} and source_app = 'apple' and title like 'Zahnarzt%'`;
@@ -319,7 +379,8 @@ describe.skipIf(!enabled)('apple calendar sync', () => {
     const [left] = await sql`select count(*)::int as n from platform.records
       where created_by = ${userId} and source_app = 'apple' and deleted_at is null`;
     expect(left?.n).toBe(0);
-    const [acc] = await sql`select count(*)::int as n from platform.caldav_accounts where user_id = ${userId}`;
+    const [acc] =
+      await sql`select count(*)::int as n from platform.caldav_accounts where user_id = ${userId}`;
     expect(acc?.n).toBe(0);
   });
 });
