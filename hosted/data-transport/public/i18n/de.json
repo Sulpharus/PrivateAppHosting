@@ -115,7 +115,7 @@
   "metrics.reconnectingBanner": "Verbindung kurz unterbrochen. Dein Fortschritt ({percent}) bleibt erhalten und die Übertragung läuft automatisch weiter.",
   "metrics.pausedBanner": "Übertragung pausiert. Tippe auf Fortsetzen, um nahtlos weiterzumachen.",
   "how.summary": "So funktioniert die Übertragung",
-  "how.p2p": "Dateien werden direkt zwischen beiden Geräten über WebRTC übertragen. Blockiert eine Firewall den direkten Weg, springt automatisch das verschlüsselte MiniNode-Relay ein.",
+  "how.p2p": "Dateien werden direkt zwischen beiden Geräten über WebRTC übertragen (Ende-zu-Ende verschlüsselt). Blockiert eine Firewall den direkten Weg, gehen sie automatisch über MiniNode (verschlüsselt bis zu MiniNode, nicht Ende-zu-Ende).",
   "how.resilience": "Jeder Datenblock wird per CRC32-Prüfsumme (WebAssembly) geprüft. Geht ein Paket verloren oder bricht das Netz kurz ab, wird nur der fehlende Bereich nachgeladen — ohne Neustart.",
   "how.privacy": "Es werden keine Dateien dauerhaft auf dem Server gespeichert. Nach dem Schließen der Seite sind alle Sitzungsdaten weg.",
   "how.engineLoading": "Prüfsummen-Modul wird geladen …",

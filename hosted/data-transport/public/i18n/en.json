@@ -115,7 +115,7 @@
   "metrics.reconnectingBanner": "Connection briefly interrupted. Your progress ({percent}) is preserved and the transfer will resume automatically.",
   "metrics.pausedBanner": "Transfer paused. Tap Resume to continue seamlessly.",
   "how.summary": "How the transfer works",
-  "how.p2p": "Files travel directly between both devices via WebRTC. If a firewall blocks the direct path, the encrypted MiniNode relay steps in automatically.",
+  "how.p2p": "Files travel directly between both devices via WebRTC (end-to-end encrypted). If a firewall blocks the direct path, they go through MiniNode automatically (encrypted on the way to MiniNode, not end to end).",
   "how.resilience": "Every block is checked with a CRC32 checksum (WebAssembly). If a packet drops or the network flickers, only the missing range is resent — without starting over.",
   "how.privacy": "No files are stored permanently on the server. Closing the page clears all session data.",
   "how.engineLoading": "Loading checksum module …",

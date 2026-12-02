@@ -5,7 +5,7 @@ Direkter, ausfallsicherer Dateitransfer zwischen zwei Geräten per Code – auch
 ## Funktionsweise
 
 - **Kein Größenlimit:** Dateien werden blockweise (`File.slice`) gestreamt statt komplett in den Arbeitsspeicher geladen. Auf Browsern mit File System Access API können empfangene Dateien direkt auf den Datenträger geschrieben werden.
-- **Direkt & Firewall-tauglich:** Die Verbindung wird über `mn.realtime` per 8-stelligem Code (`XXXX-XXXX`) ausgehandelt und nutzt direktes WebRTC (P2P). Blockiert eine Firewall den direkten Weg, springt automatisch das verschlüsselte MiniNode-Relay ein.
+- **Direkt & Firewall-tauglich:** Die Verbindung wird über `mn.realtime` per 8-stelligem Code (`XXXX-XXXX`) ausgehandelt und nutzt direktes WebRTC (P2P). Blockiert eine Firewall den direkten Weg, geht die Übertragung automatisch über MiniNode (Realtime, TLS bis MiniNode, nicht Ende-zu-Ende).
 - **Ausfall- und Paketverlustschutz:** Jeder Datenblock wird per gebündeltem WebAssembly-CRC32-Modul geprüft. Bei Paketverlust wird nur der betroffene Block erneut angefordert; bei kurzen Verbindungsabbrüchen setzt der Transfer exakt beim letzten bestätigten Byte fort, ohne neu zu starten.
 - **Mehrere Dateien gleichzeitig:** Drag-and-drop sowie Dateiauswahl für beliebig viele Dateien mit Vorschaubildern, Suche und virtualisierter Liste für sehr große Dateimengen.
 
@@ -36,4 +36,7 @@ Offene Punkte:
   ist für kurze Aussetzer gedacht; große Dateien darüber sind durch die Nachrichtenlimits des Supabase-Plans
   langsam. Ein TURN-Server ist nicht eingerichtet.
 - Die Kanäle `data-transport:dt-<CODE>` sind öffentliche Broadcast-Kanäle; der 8-stellige Code ist das Geheimnis.
-- STUN über `stun.cloudflare.com` und `stun.l.google.com` (gibt diesen Diensten die IP-Adresse des Geräts).
+  Über das Relay gehen die Blöcke unverschlüsselt (nur TLS bis MiniNode); wer den Code kennt, könnte mitlesen.
+  Ende-zu-Ende-Verschlüsselung des Relays (AES-GCM mit einem Schlüssel aus dem Code) wäre der nächste Schritt.
+- STUN nur über `stun.cloudflare.com` (Googles STUN-Server beim Einbau entfernt); Cloudflare sieht dabei die IP-Adresse des Geräts.
+- Sind zwei Geräte verbunden, hört jedes nur noch auf das andere (beim Einbau ergänzt): ein drittes Gerät mit demselben Code kann die Übertragung nicht übernehmen.

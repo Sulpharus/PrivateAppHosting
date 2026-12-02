@@ -65,7 +65,7 @@
   "event.due": "due",
   "event.until": "until {time}",
   "event.add": "Add event",
-  "event.addOn": "Add an event on {day}",
+  "event.addOn": "Add event: {day}",
   "day.empty": "Nothing is planned on this day.",
   "agenda.today": "Today, {day}",
   "agenda.emptyTitle": "Nothing is planned for the next six weeks",

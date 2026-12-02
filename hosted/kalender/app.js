@@ -542,7 +542,7 @@ function renderTools() {
       'button',
       {
         type: 'button',
-        class: 'mn-icon-btn cal-tools-end',
+        class: 'mn-icon-btn',
         'aria-label': t('nav.search'),
         onclick: openSearch,
       },
@@ -979,7 +979,7 @@ function timeGrid(days, { images = false } = {}) {
       if (cascade) {
         ev.style.left = `${p.lane * 10}px`;
         ev.style.width = `calc(100% - ${p.lane * 10 + 2}px)`;
-        ev.style.zIndex = String(Math.min(1 + p.lane, 2));
+        ev.style.setProperty('--lane-z', String(Math.min(1 + p.lane, 2)));
       } else {
         ev.style.left = `${(p.lane / p.lanes) * 100}%`;
         ev.style.width = `calc(${100 / p.lanes}% - 3px)`;

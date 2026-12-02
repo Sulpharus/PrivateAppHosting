@@ -23,10 +23,10 @@ interface SignalEnvelope {
   bin?: string;
 }
 
-// Public STUN servers for cross-network WebRTC NAT traversal; if blocked by strict firewalls,
-// the transport automatically falls back to the encrypted MiniNode Realtime WSS relay.
+// Cloudflare's public STUN server for cross-network WebRTC NAT traversal; if blocked by strict
+// firewalls, the transport falls back to the MiniNode Realtime relay (TLS to MiniNode, not end to end).
 const RTC_CONFIG: RTCConfiguration = {
-  iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }],
+  iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }],
 };
 
 const DIRECT_CHUNK_SIZE = 64 * 1024;
@@ -40,7 +40,7 @@ const RECEIVER_DISCOVERY_TIMEOUT_MS = 20000;
  * Dual-path MiniNode transport:
  * 1. Signals via `mn.realtime('dt-<CODE>')` (works across accounts, networks, and firewalls).
  * 2. Establishes a direct WebRTC DataChannel for full-speed, unlimited P2P transfer.
- * 3. Automatically switches to encrypted MiniNode Realtime WSS relay if a firewall blocks WebRTC,
+ * 3. Automatically switches to the MiniNode Realtime relay (TLS) if a firewall blocks WebRTC,
  *    or reconnects cleanly after brief network outages without losing transfer progress.
  */
 export class MiniNodeDualTransport implements TransferTransport {
@@ -220,6 +220,10 @@ export class MiniNodeDualTransport implements TransferTransport {
 
   private async handleSignal(msg: SignalEnvelope): Promise<void> {
     if (this.closed) return;
+    // Once paired, only the paired peer is heard: a second tab, a stale receiver or anyone else
+    // on the channel can neither take over nor disturb a running transfer.
+    if (msg.to && msg.to !== this.peerId) return;
+    if (this.remotePeerId && msg.from !== this.remotePeerId) return;
 
     switch (msg.kind) {
       case 'HELLO': {

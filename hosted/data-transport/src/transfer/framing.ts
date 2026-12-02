@@ -35,7 +35,7 @@ export function decodeChunkFrame(buffer: ArrayBuffer): ChunkFrame | null {
 }
 
 /**
- * Encodes binary bytes to base64 for the encrypted WSS firewall relay fallback.
+ * Encodes binary bytes to base64 for the Realtime relay fallback (TLS to MiniNode).
  */
 export function bytesToBase64(bytes: Uint8Array): string {
   let binary = '';

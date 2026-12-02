@@ -80,7 +80,7 @@ Wiederholungen mit einzeln verschobenen Terminen bleiben in iCloud erhalten; Min
 | „Apple hat die Anmeldung abgelehnt“ beim Verbinden | Apple-ID (E-Mail) und das **app-spezifische** Passwort prüfen, nicht das Apple-Passwort |
 | Status „Apple hat das Passwort abgelehnt“ | Das Passwort wurde widerrufen oder das Apple-Passwort geändert: unter *Dein Konto* neu verbinden |
 | Status „Fehler“ | API-Logs: `acal_sync_failed` nennt den Grund; nach einer Stunde neuer Versuch |
-| Verbinden klappt, aber kein Abgleich in beide Richtungen (bis 02.12.) | iCloud lehnte die Änderungsabfrage ab (`sync 400`), weil MiniNode sie mit `Depth: 1` statt `Depth: 0` schickte; jeder Lauf brach beim ersten Kalender ab, noch vor dem Senden. Behoben; nach dem Deploy im Kalender *Apple Kalender* öffnen und *Speichern* tippen, um sofort abzugleichen |
+| Verbinden klappt, aber kein Abgleich in beide Richtungen (bis 02.12.) | Vermutlich lehnte iCloud die Änderungsabfrage ab, weil MiniNode sie mit `Depth: 1` statt `Depth: 0` schickte (der Standard RFC 6578 verlangt 0, Server antworten sonst mit Fehler 400); dann bricht jeder Lauf beim ersten Kalender ab, noch vor dem Senden. Behoben, aber ohne Log noch nicht bestätigt; scheitert es weiter, nennt `acal_sync_failed` die Antwort von iCloud; nach dem Deploy im Kalender *Apple Kalender* öffnen und *Speichern* tippen, um sofort abzugleichen |
 | Ein iCloud-Termin fehlt | API-Logs: `acal_apply_failed` |
 
 *Dein Konto → Apple Kalender → Trennen* löscht das Passwort und schaltet den Sync aus; „MiniNode“ bleibt in iCloud stehen, die iCloud-Kalender

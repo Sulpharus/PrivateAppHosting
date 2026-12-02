@@ -307,8 +307,8 @@ export class CalDav {
     invalid?: boolean;
   }> {
     const body = `<?xml version="1.0" encoding="utf-8"?><d:sync-collection xmlns:d="DAV:"><d:sync-token>${esc(token ?? '')}</d:sync-token><d:sync-level>1</d:sync-level><d:prop><d:getetag/></d:prop></d:sync-collection>`;
-    // RFC 6578 §3.2: sync-collection is defined for Depth 0 only (the scope is sync-level);
-    // iCloud answers anything else with 400, which stopped every Apple sync before its push.
+    // RFC 6578 §3.2: sync-collection is defined for Depth 0 only (the scope is sync-level) and
+    // other values get a 400; the likely reason the first real Apple syncs never got to push.
     const { response } = await this.request('REPORT', url, { body, depth: '0' });
     if (token && (response.status === 403 || response.status === 409 || response.status === 410)) {
       await response.text().catch(() => '');

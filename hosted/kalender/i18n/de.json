@@ -65,7 +65,7 @@
   "event.due": "fällig",
   "event.until": "bis {time}",
   "event.add": "Termin anlegen",
-  "event.addOn": "Termin am {day} anlegen",
+  "event.addOn": "Termin anlegen: {day}",
   "day.empty": "An diesem Tag ist nichts geplant.",
   "agenda.today": "Heute, {day}",
   "agenda.emptyTitle": "In den nächsten sechs Wochen ist nichts geplant",

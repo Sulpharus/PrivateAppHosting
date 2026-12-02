@@ -1491,15 +1491,8 @@
 .cal-stepper {
   flex: none;
 }
-#tools > .cal-google:first-of-type,
-#tools > .cal-sync-btn {
-  margin-left: auto;
-}
-#tools > .cal-google:first-of-type ~ .cal-tools-end,
-#tools > .cal-sync-btn ~ .cal-tools-end {
-  margin-left: 0;
-}
-.cal-tools-end {
+/* whatever follows the stepper (a sync button, else search) starts the right-hand group */
+#tools > .cal-stepper + * {
   margin-left: auto;
 }
 .cal-sync-btn {
@@ -1534,11 +1527,15 @@
   --gutter: 40px;
 }
 .cal-grid--narrow .cal-ev {
+  z-index: var(--lane-z, auto);
   padding: 2px 3px;
   border-left-width: 2px;
   border-radius: 4px;
   font-size: 11px;
   line-height: 1.2;
+}
+.cal-grid--narrow .cal-ev.is-dragging {
+  z-index: 4;
 }
 .cal-grid--narrow .cal-ev-title {
   white-space: normal;
