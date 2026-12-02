@@ -122,6 +122,7 @@ export function Login() {
             }}
           />
         </div>
+        <LegalLinks />
       </main>
     );
 
@@ -222,6 +223,17 @@ export function Login() {
           </p>
         )}
       </div>
+      <LegalLinks />
     </main>
+  );
+}
+
+/** Privacy policy and terms (static pages in public/), also what Google's consent screen links to. */
+function LegalLinks() {
+  return (
+    <nav className="legal-links" aria-label="Rechtliches">
+      <a href="/datenschutz">Datenschutz</a>
+      <a href="/nutzungsbedingungen">Nutzungsbedingungen</a>
+    </nav>
   );
 }

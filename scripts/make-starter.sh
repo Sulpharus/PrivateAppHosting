@@ -137,6 +137,12 @@ if [ "${#sed_args[@]}" -gt 0 ]; then
     < <(find "$stage" -type f \( -name '*.md' -o -name '*.mdx' -o -name LICENSE \) -not -path '*/node_modules/*' -print0)
 fi
 
+# 5b. The privacy policy and terms name this installation's operator: a new one fills in its own.
+for page in "$stage/apps/portal/public/datenschutz.html" "$stage/apps/portal/public/nutzungsbedingungen.html"; do
+  [ -f "$page" ] || continue
+  sed -i '/<!-- operator:/,/<!-- \/operator -->/c\<p class="operator">Name, Anschrift und E-Mail des Betreibers hier eintragen (apps/portal/public/'"$(basename "$page")"').</p>' "$page"
+done
+
 # 6. The lockfile without the apps (they are the only workspace members that left).
 (cd "$stage" && pnpm install --lockfile-only --ignore-scripts >/dev/null)
 

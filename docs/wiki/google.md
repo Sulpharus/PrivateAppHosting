@@ -12,6 +12,10 @@ frei/belegt). Auf {{domain}} fehlen noch die Zugangsdaten: die GitHub-Umgebung `
 noch `GOOGLE_TOKEN_KEY`, darum überspringt der Deploy Google.
 Solange Google aus ist, zeigt *Dein Konto* dem Admin eine Karte mit den Schritten; alle anderen sehen keinen Google-Bereich.
 
+Für den Zustimmungsbildschirm (*Branding*) gibt es: Logo `https://{{domain}}/logo-120.png` (120 × 120 px), Startseite `https://{{domain}}/`,
+Datenschutzerklärung `https://{{domain}}/datenschutz`, Nutzungsbedingungen `https://{{domain}}/nutzungsbedingungen` (Dateien in
+`apps/portal/public/`; Betreiber und Kontakt stehen darin).
+
 Einrichten in der Google-Cloud-Konsole (OAuth-Zustimmungsbildschirm, Veröffentlichungsstatus **In production**, nicht *Testing*: im
 Testmodus verfällt Googles Zugang nach sieben Tagen und der Kalender-Sync bricht jede Woche ab; Gmail- und Calendar-API
 aktivieren, OAuth-Client mit Rückleitung `https://<supabase>/auth/v1/callback`), danach `GOOGLE_CLIENT_ID` und `GOOGLE_CLIENT_SECRET` als
