@@ -3039,13 +3039,9 @@ function openSync(p) {
       h('a', { class: 'mn-btn mn-btn--primary', href: state.connectUrl }, t(`${p}.connect`)),
     );
   } else {
-    // calendars pulled from this provider never go back into its "MiniNode"
-    const own = S.sources.filter(
-      (s) =>
-        s.group === 'calendars' ||
-        s.group === 'apps' ||
-        (s.group !== p && PROVIDERS.includes(s.group)),
-    );
+    // only MiniNode's own calendars and apps: nothing from Google goes to iCloud or back
+    // (the server enforces the same, gcal_push_plan)
+    const own = S.sources.filter((s) => s.group === 'calendars' || s.group === 'apps');
     const master = h(
       'div',
       { class: 'mn-checks' },
@@ -3074,11 +3070,7 @@ function openSync(p) {
               own.map((source) =>
                 check(
                   source.name,
-                  source.group === 'apps'
-                    ? t('google.fromApp')
-                    : PROVIDERS.includes(source.group)
-                      ? t(`sources.${source.group}`)
-                      : null,
+                  source.group === 'apps' ? t('google.fromApp') : null,
                   pushed.has(source.id),
                   (v) => {
                     if (v) pushed.add(source.id);
@@ -3140,9 +3132,11 @@ function openSync(p) {
       saving = true;
       try {
         const mn = await ready;
+        const allowed = new Set(own.map((s) => s.id));
         await SYNCS[p].api(mn).set({
           enabled,
-          pushSources: [...pushed],
+          // an older choice of the other service's calendar is dropped
+          pushSources: [...pushed].filter((id) => allowed.has(id) || !id.startsWith('col:')),
           calendars: calendarsOn,
         });
         window.mnui.sheet.close();

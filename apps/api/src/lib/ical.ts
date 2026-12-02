@@ -354,7 +354,10 @@ export function applyItems(
     : [];
   if (master) {
     const fields = veventFields(master, tz);
-    const recordId = get(master, 'X-MININODE-ID')?.value.trim();
+    // MiniNode's record id: X-MININODE-ID, else a UID it gave (`<id>@mininode`) that survives copies
+    const recordId =
+      get(master, 'X-MININODE-ID')?.value.trim() ??
+      /^([0-9a-f-]{36})@mininode$/.exec(get(master, 'UID')?.value.trim() ?? '')?.[1];
     if (fields) {
       const old =
         !fields.data.recurrence && new Date(fields.ends_at).getTime() < now.getTime() - 365 * DAY;

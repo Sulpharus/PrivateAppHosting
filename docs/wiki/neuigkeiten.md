@@ -11,6 +11,7 @@ Jede Änderung am System bekommt hier eine Zeile (siehe [Wissen aktuell halten](
 
 | Datum | Neu | Wo |
 | --- | --- | --- |
+| 02.12. | **Keine Schleifen beim Kalender-Abgleich**: Termine aus Google gehen nie nach iCloud und umgekehrt, und was MiniNode nach Google oder iCloud schickt, wird erkannt und nicht als Kopie zurückgeholt (auch nicht aus einem anderen Kalender dort); ältere Doppelte bitte von Hand löschen | Kalender → Google/Apple Kalender; [Google, Apple und Kalender-Sync](wiki:google) |
 | 02.12. | **Behoben: Apple Kalender brach immer ab** („Invalid HTTP method string: MKCALENDAR“): der iCloud-Kalender „MiniNode“ entsteht jetzt mit einer Anfrage, die Cloudflare zulässt; ein von Hand angelegter Kalender „MiniNode“ wird genutzt. **Google-Freigabe mit „internal“**: Ursache ist ein falsch erzeugter `GOOGLE_TOKEN_KEY`; *Dein Konto* und der Deploy sagen das jetzt | [Google, Apple und Kalender-Sync](wiki:google) |
 | 02.12. | **Kalender-Abgleich nennt den Grund**: Schlägt der Abgleich mit Google oder Apple fehl, steht unter der Fehlermeldung im Kalender jetzt die Antwort von Google bzw. iCloud („Grund: …“). *Dein Konto* sagt, warum eine Google-Freigabe nicht gespeichert wurde, statt still auf „Noch nicht freigegeben“ zu bleiben | Kalender → Google/Apple Kalender; Dein Konto → Google; [Google, Apple und Kalender-Sync](wiki:google) |
 | 02.12. | **Behoben: geschlossene Prüf-Issues ließen den Upload auf „KI-Prüfung“** (fehlendes Label `ai-review`) | [Fehlerbehebung](wiki:fehlerbehebung) |

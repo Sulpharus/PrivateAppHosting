@@ -62,6 +62,22 @@ Ausschalten lässt „MiniNode“ in Google stehen und entfernt die Google-Kalen
 Frei oder belegt („Verfügbarkeit“ in Google) reist mit: ein Termin, der in Google als *frei* steht, ist im Kalender „als frei gezeigt“ und
 zählt in [Gruppenkalendern](wiki:gemeinsame-daten) nicht als belegt.
 
+## Keine Schleifen zwischen Google, iCloud und MiniNode
+
+Seit 02.12. gilt, vom Server erzwungen (nicht nur in der Auswahl):
+
+- Was aus Google kommt, geht nie nach iCloud, und was aus iCloud kommt, nie nach Google. Das gilt für hereingeholte Kalender und für
+  Termine, die im Kalender „MiniNode“ des einen Dienstes angelegt wurden: sie bleiben bei diesem Dienst. Wurde früher etwas hinübergespiegelt,
+  entfernt der nächste Abgleich es auf der anderen Seite.
+- Was MiniNode nach Google oder iCloud schickt, trägt die Nummer des Termins (bei Google eine private Eigenschaft, in iCloud `X-MININODE-ID`
+  und die UID `…@mininode`). Taucht es dort wieder auf (im „MiniNode“-Kalender oder in einem anderen Kalender, in den es kopiert wurde),
+  erkennt der Abgleich es und holt keinen zweiten Termin. Wird es dort aus „MiniNode“ in einen anderen Kalender *verschoben*, verschwindet
+  es aus MiniNode und kommt über den anderen Kalender herein.
+- Grenzen: Eine Kopie, bei der der Dienst die Nummer nicht übernimmt, oder ein Abo per Internetadresse („Aus URL“) wird nicht erkannt.
+  Doppelte Termine, die vor dem 02.12. schon entstanden sind, bitte von Hand löschen.
+- Verschiebst du in MiniNode selbst einen Termin aus einem Google-Kalender in einen eigenen Kalender, ist er ab dann ein MiniNode-Termin
+  und kann auch nach iCloud gehen.
+
 ## Apple Kalender (ADR 0033)
 
 Der Kalender gleicht genauso mit dem Kalender von iPhone, iPad und Mac (iCloud) ab, in beide Richtungen. Apple bietet dafür nur CalDAV mit
