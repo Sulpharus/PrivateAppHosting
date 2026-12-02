@@ -2904,14 +2904,16 @@ function syncSoon() {
 const offered = () => PROVIDERS.filter((p) => p !== 'apple' || S.apple?.available);
 
 /**
- * The sync buttons in the header: one per provider, on phones a single icon button for all of
- * them (the row holds the stepper, search and sources only).
+ * The sync buttons in the header: one per provider, on phones a single icon button (the row
+ * holds the stepper, search and sources only), even when only Google is offered.
  */
 function syncButtons() {
   const list = offered();
-  if (!phone.matches || list.length < 2) return list.map(syncButton);
+  if (!phone.matches || !list.length) return list.map(syncButton);
   const on = list.filter((p) => S[p]?.enabled);
   const failing = on.some((p) => S[p]?.status === 'error');
+  const state = failing ? 'ariaError' : on.length ? 'ariaOn' : 'ariaOff';
+  const only = list.length === 1 ? list[0] : null;
   return [
     h(
       'button',
@@ -2919,8 +2921,9 @@ function syncButtons() {
         type: 'button',
         class: `mn-icon-btn cal-sync-btn${on.length ? ' is-on' : ''}`,
         'aria-haspopup': 'dialog',
-        'aria-label': t(failing ? 'sync.ariaError' : on.length ? 'sync.ariaOn' : 'sync.ariaOff'),
-        onclick: openSyncChooser,
+        // one provider: its own label and sheet; several: the chooser
+        'aria-label': t(only ? `${only}.${state}` : `sync.${state}`),
+        onclick: () => (only ? openSync(only) : openSyncChooser()),
       },
       icon('sync'),
       h('span', {
