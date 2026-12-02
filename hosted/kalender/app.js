@@ -3112,6 +3112,14 @@ function openSync(p) {
             'div',
             { class: 'mn-banner mn-banner--bad', role: 'alert' },
             syncErrorText(p, state.error),
+            // the provider's own words, so a failure can be reported without the server logs
+            state.errorDetail
+              ? h(
+                  'small',
+                  { class: 'cal-sync-detail' },
+                  t('sync.detail', { detail: state.errorDetail }),
+                )
+              : null,
           )
         : h(
             'p',

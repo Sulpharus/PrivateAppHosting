@@ -370,7 +370,11 @@ describe.skipIf(!enabled)('apple calendar sync', () => {
     acceptPassword = 'changed';
     expect(await sync()).toEqual({ ran: true, error: 'apple_auth_invalid' });
     const state = (await (await call('/apple/calendar')).json()) as Record<string, unknown>;
-    expect(state).toMatchObject({ status: 'error', error: 'apple_auth_invalid' });
+    expect(state).toMatchObject({
+      status: 'error',
+      error: 'apple_auth_invalid',
+      errorDetail: 'Apple refused the password',
+    });
     acceptPassword = PASSWORD;
   });
 

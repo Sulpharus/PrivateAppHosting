@@ -49,8 +49,9 @@ Voraussetzungen: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY` 
 
 | Symptom | Prüfen |
 | --- | --- |
-| „Verbinde zuerst dein Google-Konto“ / „Zugriff“ | Google unter *Dein Konto* neu verbinden (Bereich fehlt oder Widerruf) |
-| Status „Fehler“ | API-Logs: `gcal_sync_failed` nennt den Grund; es wird nach einer Stunde wiederholt |
+| „Verbinde zuerst dein Google-Konto“, obwohl Google verbunden ist | Das Google-*Konto* ist verbunden, aber die *Freigabe* für Gmail und Kalender fehlt. *Dein Konto → Google* zeigt dann „Noch nicht freigegeben“: **Freigeben** tippen. Wer vor dem Deploy vom 02.12., 16:17 freigegeben hat, wiederholt das am besten: bis dahin fehlten der API die Google-Zugangsdaten, und sie hat die Freigabe vermutlich abgelehnt, ohne dass es angezeigt wurde. Scheitert sie, nennt *Dein Konto* seit dem 02.12. den Grund |
+| „Zugriff“ fehlt | Google unter *Dein Konto* neu freigeben (Bereich fehlt oder Widerruf) |
+| Status „Fehler“ | Unter der Meldung steht „Grund: …“ mit der Antwort von Google; dieselbe Zeile im API-Log `gcal_sync_failed`; es wird nach einer Stunde wiederholt |
 | Sync langsam bei großem Kalender | `gcal_sync_paused` ist normal: es geht seitenweise weiter |
 | Ein Google-Termin fehlt | API-Logs: `gcal_apply_failed` |
 | Ein Google-Kalender soll nicht herein | im Google-Kalender-Blatt ausschalten; seine Termine gehen in den Papierkorb, bei Google ändert sich nichts |
@@ -79,7 +80,7 @@ Wiederholungen mit einzeln verschobenen Terminen bleiben in iCloud erhalten; Min
 | --- | --- |
 | „Apple hat die Anmeldung abgelehnt“ beim Verbinden | Apple-ID (E-Mail) und das **app-spezifische** Passwort prüfen, nicht das Apple-Passwort |
 | Status „Apple hat das Passwort abgelehnt“ | Das Passwort wurde widerrufen oder das Apple-Passwort geändert: unter *Dein Konto* neu verbinden |
-| Status „Fehler“ | API-Logs: `acal_sync_failed` nennt den Grund; nach einer Stunde neuer Versuch |
+| Status „Fehler“ | Unter der Meldung steht „Grund: …“ mit der Antwort von iCloud (seit 02.12.); dieselbe Zeile steht im API-Log `acal_sync_failed` |
 | Verbinden klappt, aber kein Abgleich in beide Richtungen (bis 02.12.) | Vermutlich lehnte iCloud die Änderungsabfrage ab, weil MiniNode sie mit `Depth: 1` statt `Depth: 0` schickte (der Standard RFC 6578 verlangt 0, Server antworten sonst mit Fehler 400); dann bricht jeder Lauf beim ersten Kalender ab, noch vor dem Senden. Behoben, aber ohne Log noch nicht bestätigt; scheitert es weiter, nennt `acal_sync_failed` die Antwort von iCloud; nach dem Deploy im Kalender *Apple Kalender* öffnen und *Speichern* tippen, um sofort abzugleichen |
 | Ein iCloud-Termin fehlt | API-Logs: `acal_apply_failed` |
 

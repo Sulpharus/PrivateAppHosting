@@ -1617,3 +1617,11 @@
     width: 100%;
   }
 }
+
+/* the provider's own message under a sync error */
+.cal-sync-detail {
+  display: block;
+  margin-top: var(--mn-s1);
+  font-size: var(--mn-fs-xs);
+  overflow-wrap: anywhere;
+}
