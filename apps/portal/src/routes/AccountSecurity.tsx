@@ -1,7 +1,7 @@
 // "Dein Konto": the authenticator app (second factor), the Google and the Apple connection.
 
 import type { UserIdentity } from '@supabase/supabase-js';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/AuthProvider.tsx';
 import {
@@ -251,6 +251,16 @@ export function GoogleCard({
   const [identity, setIdentity] = useState<UserIdentity | null>(null);
   const [services, setServices] = useState<GoogleServices | null>(null);
 
+  // the check after "Freigeben" outlives its effect (`onLinkedShown` clears `linked` at once),
+  // so it stops only when the card is gone
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const notSaved = useCallback(
     (reason: string) =>
       feedback.fail(`Die Freigabe für Gmail und Kalender wurde nicht gespeichert: ${reason}`),
@@ -290,24 +300,22 @@ export function GoogleCard({
 
   useEffect(() => {
     if (!linked || !identity || !profile) return;
-    let active = true;
     if (grantedForOtherUser(profile.userId))
       feedback.fail(
         'Achtung: Du bist jetzt mit einem anderen MiniNode-Konto angemeldet, weil du bei Google ein anderes Konto gewählt hast.',
       );
     else {
-      const reason = lastHandOverError();
-      if (reason) notSaved(reason);
-      else feedback.ok('Google-Konto verbunden.');
+      feedback.ok('Google-Konto verbunden.');
       // back from "Freigeben": Google must have handed over a lasting grant, or say so. This
-      // runs after the message above, so a failure that arrives later is not overwritten.
+      // runs after the message above and decides on the stored grant, so a failure is never
+      // replaced by "verbunden", and an old failure does not hide a grant that was stored.
       void googleHandOverDone().then(async () => {
         // the hand-over may start a moment after this page: give it time before judging
         await new Promise((done) => setTimeout(done, 3000));
         await googleHandOverDone();
-        if (!active) return;
+        if (!mounted.current) return;
         const now = await googleServices().catch(() => null);
-        if (!active) return;
+        if (!mounted.current) return;
         setServices(now);
         if (!now?.available || now.connected) return;
         const later = lastHandOverError();
@@ -319,9 +327,6 @@ export function GoogleCard({
       });
     }
     onLinkedShown();
-    return () => {
-      active = false;
-    };
   }, [linked, identity, feedback, onLinkedShown, profile, notSaved]);
 
   // Hidden while Google is switched off, unless an old connection is still there to remove. The
