@@ -44,7 +44,9 @@ describe('busy rule', () => {
       range,
     );
     expect(markers.map((m) => m.title)).toEqual(['Geburtstag Tom', 'Urlaub']);
-    expect(blocks.map((b) => [b.title, b.start.getDate(), b.end.getDate()])).toEqual([['Urlaub', 11, 13]]);
+    expect(blocks.map((b) => [b.title, b.start.getDate(), b.end.getDate()])).toEqual([
+      ['Urlaub', 11, 13],
+    ]);
   });
 
   it('series repeat at their local time, without excluded dates', () => {
@@ -81,10 +83,17 @@ describe('free time', () => {
 
   it('busy blocks cut the windows', () => {
     const hours = [{ weekday: 0, start: 17 * 60, end: 22 * 60 }];
-    const free = freeOf(hours, [{ start: at(7, 18), end: at(7, 19) }, { start: at(7, 21, 30), end: at(7, 23) }], {
-      from: at(7, 0),
-      to: at(8, 0),
-    });
+    const free = freeOf(
+      hours,
+      [
+        { start: at(7, 18), end: at(7, 19) },
+        { start: at(7, 21, 30), end: at(7, 23) },
+      ],
+      {
+        from: at(7, 0),
+        to: at(8, 0),
+      },
+    );
     expect(free).toEqual([
       { start: +at(7, 17), end: +at(7, 18) },
       { start: +at(7, 19), end: +at(7, 21, 30) },
@@ -105,12 +114,28 @@ describe('free time', () => {
 
   it('finds slots where everyone chosen is free long enough', () => {
     const people = [
-      { id: 'a', free: [{ start: +at(7, 17), end: +at(7, 20) }, { start: +at(8, 17), end: +at(8, 22) }] },
-      { id: 'b', free: [{ start: +at(7, 18, 15), end: +at(7, 19) }, { start: +at(8, 19), end: +at(8, 22) }] },
+      {
+        id: 'a',
+        free: [
+          { start: +at(7, 17), end: +at(7, 20) },
+          { start: +at(8, 17), end: +at(8, 22) },
+        ],
+      },
+      {
+        id: 'b',
+        free: [
+          { start: +at(7, 18, 15), end: +at(7, 19) },
+          { start: +at(8, 19), end: +at(8, 22) },
+        ],
+      },
     ];
     const slots = findSlots(people, { ...range, durationMin: 90 });
-    expect(slots.map((s) => [s.start.getDate(), s.start.getHours(), s.start.getMinutes()])).toEqual([[8, 19, 0]]);
-    expect(findSlots(people, { ...range, durationMin: 30 }).map((s) => s.start.getMinutes())).toEqual([30, 0]);
+    expect(slots.map((s) => [s.start.getDate(), s.start.getHours(), s.start.getMinutes()])).toEqual(
+      [[8, 19, 0]],
+    );
+    expect(
+      findSlots(people, { ...range, durationMin: 30 }).map((s) => s.start.getMinutes()),
+    ).toEqual([30, 0]);
   });
 });
 

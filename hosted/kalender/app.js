@@ -15,6 +15,16 @@ import {
   timeInput,
   withExdate,
 } from './edit.js';
+import {
+  declineCopy,
+  groupNameOf,
+  groupsView,
+  initGroups,
+  loadGroups,
+  onRangeChange,
+  openSharedEvent,
+  stepDays,
+} from './groups.js';
 import { parseIcs, toIcs } from './ics.js';
 import { appName, COLORS, imageFits, itemsFor, onDay, SELF, sourcesFrom, spanOf } from './items.js';
 import { isoWeek, layoutDay, monthGrid, startOfWeek } from './layout.js';
@@ -168,7 +178,7 @@ const reminderLabel = (offset) => {
 
 // ---------- state ----------
 const params = new URLSearchParams(location.search);
-const VIEWS = ['month', 'week', 'day', 'list', 'map'];
+const VIEWS = ['month', 'week', 'day', 'list', 'map', 'groups'];
 const S = {
   view: VIEWS.includes(params.get('view')) ? params.get('view') : 'month',
   anchor: parseDateParam(params.get('date')) ?? dayStart(new Date()),
@@ -213,7 +223,7 @@ function rangeOf(view, anchor) {
     const grid = monthGrid(anchor.getFullYear(), anchor.getMonth());
     return { from: grid[0], to: addDays(grid[41], 1) };
   }
-  if (view === 'week') {
+  if (view === 'week' || view === 'groups') {
     const from = startOfWeek(anchor);
     return { from, to: addDays(from, 7) };
   }
@@ -266,6 +276,7 @@ async function load({ meta = false } = {}) {
   S.loading = false;
   refresh();
   render();
+  onRangeChange();
   if (S.openEvent) {
     const item = S.items.find((i) => i.record.id === S.openEvent);
     S.openEvent = null;
@@ -416,7 +427,9 @@ function step(n) {
     const days =
       S.view === 'map'
         ? { day: 1, week: 7, all: 42 }[S.prefs.map?.scope ?? 'day']
-        : { week: 7, day: 1, list: 42 }[S.view];
+        : S.view === 'groups'
+          ? stepDays()
+          : { week: 7, day: 1, list: 42 }[S.view];
     S.anchor = addDays(a, n * days);
   }
   S.mini = null;
@@ -432,7 +445,8 @@ const openDay = (day) => setView('day', day);
 function titleFor() {
   const { from, to } = rangeOf(S.view, S.anchor);
   if (S.view === 'month') return F.month.format(S.anchor);
-  if (S.view === 'week') return `${F.dm.format(from)} – ${F.dm.format(addDays(to, -1))}`;
+  if (S.view === 'week' || S.view === 'groups')
+    return `${F.dm.format(from)} – ${F.dm.format(addDays(to, -1))}`;
   if (S.view === 'day')
     return sameDay(S.anchor, new Date()) ? t('nav.today') : F.dayLong.format(S.anchor);
   if (S.view === 'map') {
@@ -448,6 +462,7 @@ function titleFor() {
 }
 function subtitleFor() {
   if (S.loading) return '';
+  if (S.view === 'groups') return t('groups.subtitle');
   const { from, to } = rangeOf(S.view, S.anchor);
   const count = S.items.filter((i) => i.start < to && i.end >= from).length;
   const n = t('events.count', { n: count });
@@ -493,7 +508,7 @@ function render() {
 function renderTools() {
   const prev = { month: t('nav.prevMonth'), week: t('nav.prevWeek'), day: t('nav.prevDay') };
   const next = { month: t('nav.nextMonth'), week: t('nav.nextWeek'), day: t('nav.nextDay') };
-  $('#tools').replaceChildren(
+  const tools = [
     h(
       'div',
       { class: 'mn-stepper cal-stepper', role: 'group', 'aria-label': t('nav.period') },
@@ -536,10 +551,13 @@ function renderTools() {
       },
       icon('layers'),
     ),
-  );
+  ];
+  $('#tools').replaceChildren(...tools.filter(Boolean));
 }
 
 function layout() {
+  if (S.view === 'groups')
+    return h('section', { class: 'cal-body cal-body--groups' }, groupsView());
   return h(
     'div',
     { class: 'cal-layout' },
@@ -1154,6 +1172,8 @@ function sourceToggles() {
 // ---------- detail ----------
 function openDetail(item) {
   const r = item.record;
+  /** A copy of a shared group event (ADR 0034): changed in its group, declined here. */
+  const shared = typeof r.data?.group_event === 'string' ? r.data.group_event : null;
   const rule = item.recurring ? parseRule(r.data?.recurrence?.rrule) : null;
   const app = r.created_by_app ?? r.source_app;
   const foreign = app && app !== SELF;
@@ -1179,6 +1199,9 @@ function openDetail(item) {
     r.status === 'done' ? h('span', { class: 'mn-chip mn-chip--ok' }, t('chip.done')) : null,
     item.recurring
       ? h('span', { class: 'mn-chip mn-chip--plain' }, icon('repeat'), t('event.series'))
+      : null,
+    shared
+      ? h('span', { class: 'mn-chip mn-chip--ok' }, icon('people'), t('groups.sharedChip'))
       : null,
   ].filter(Boolean);
   let armed = false;
@@ -1265,8 +1288,47 @@ function openDetail(item) {
               t('detail.openIn', { app: appName(app) }),
             )
           : null,
-        !item.editable && !foreign ? h('p', { class: 'mn-note' }, t('detail.readOnly')) : null,
+        shared
+          ? h(
+              'p',
+              { class: 'mn-note' },
+              t('groups.copyNote', { group: groupNameOf(shared) ?? '…' }),
+            )
+          : !item.editable && !foreign
+            ? h('p', { class: 'mn-note' }, t('detail.readOnly'))
+            : null,
       ),
+      shared
+        ? h(
+            'div',
+            { class: 'mn-sheet-foot' },
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'mn-btn mn-btn--danger',
+                onclick: () => {
+                  window.mnui.sheet.close();
+                  void declineCopy(shared);
+                },
+              },
+              t('groups.decline'),
+            ),
+            h('span', { class: 'mn-grow' }),
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'mn-btn',
+                onclick: () => {
+                  window.mnui.sheet.close();
+                  void openSharedEvent(shared);
+                },
+              },
+              t('groups.openShared'),
+            ),
+          )
+        : null,
       item.editable
         ? h(
             'div',
@@ -1876,10 +1938,25 @@ async function openEditor(item, opts = {}) {
 
   const startTimeLabel = h('label', { class: 'mn-field' }, t('editor.time'), st);
   const endTimeLabel = h('label', { class: 'mn-field' }, t('editor.time'), et);
+  // busy or free in group calendars (ADR 0034): all-day entries are free unless marked busy,
+  // timed ones busy unless marked free
+  let busyAllDay = src?.data?.busy === true;
+  let showFree = src?.data?.busy === false;
+  const busyBox = h('input', { type: 'checkbox', name: 'busy' });
+  const busyText = h('span', {});
+  busyBox.addEventListener('change', () => {
+    if (allDay.checked) busyAllDay = busyBox.checked;
+    else showFree = busyBox.checked;
+  });
+  const syncBusy = () => {
+    busyBox.checked = allDay.checked ? busyAllDay : showFree;
+    busyText.textContent = t(allDay.checked ? 'editor.busyAllDay' : 'editor.showFree');
+  };
   const syncAllDay = () => {
     startTimeLabel.hidden = allDay.checked;
     endTimeLabel.hidden = allDay.checked;
     fillReminders();
+    syncBusy();
   };
   allDay.addEventListener('change', syncAllDay);
 
@@ -1943,6 +2020,7 @@ async function openEditor(item, opts = {}) {
       ),
       h('div', { class: 'mn-field' }, h('span', {}, t('editor.colour')), swatches),
       h('label', { class: 'mn-field' }, t('editor.status'), status),
+      h('div', { class: 'mn-checks' }, h('label', {}, busyBox, busyText)),
     ),
     more,
     error,
@@ -1991,6 +2069,7 @@ async function openEditor(item, opts = {}) {
       color,
       status: status.value === 'confirmed' ? null : status.value,
       reminders: reminder.value ? [{ offset: reminder.value, channel: 'push' }] : null,
+      busy: allDay.checked ? (busyAllDay ? true : null) : showFree ? false : null,
     };
     if (scope !== 'one') data.recurrence = recurrenceValue();
     const placeText = place.value.trim();
@@ -2996,7 +3075,7 @@ const SHORTCUTS = [
   ['T', 'keys.today'],
   [['J', 'N'], 'keys.next'],
   [['K', 'P'], 'keys.prev'],
-  ['M, W, D, L, O', 'keys.views'],
+  ['M, W, D, L, O, G', 'keys.views'],
   ['C', 'keys.add'],
   ['/', 'keys.search'],
 ];
@@ -3032,6 +3111,7 @@ document.addEventListener('keydown', (e) => {
     d: () => setView('day'),
     l: () => setView('list'),
     o: () => setView('map'),
+    g: () => setView('groups'),
     c: () => openEditor(null),
     '/': openSearch,
   };
@@ -3054,13 +3134,40 @@ initMap({
   startOfWeek,
   addDays,
 });
+initGroups({
+  S,
+  h,
+  t,
+  F,
+  icon,
+  toast,
+  ready,
+  frag,
+  option,
+  confirmButton,
+  COLORS,
+  colorName,
+  weekdays,
+  startOfWeek,
+  addDays,
+  sameDay,
+  nextHalfHour,
+  loc,
+  wide,
+  render,
+  reload: () => load(),
+  syncSoon: () => syncSoon(),
+});
 for (const tab of document.querySelectorAll('.mn-tab'))
   tab.addEventListener('click', () => setView(tab.dataset.view));
 for (const button of document.querySelectorAll('[data-add]'))
   button.addEventListener('click', () => openEditor(null));
 wide.addEventListener('change', () => render());
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && !document.querySelector('.mn-sheet')) void load();
+  if (document.visibilityState !== 'visible' || document.querySelector('.mn-sheet')) return;
+  void load();
+  // the others' plans may have changed: availability is always asked for again
+  void loadGroups();
 });
 // The packages must be there before the first text is made; a language change redraws.
 await window.mnI18n.ready;
@@ -3071,6 +3178,7 @@ window.mnI18n.onChange(() => {
 render();
 const firstLoad = load({ meta: true });
 void firstLoad.then(() => syncReminders());
+void firstLoad.then(() => loadGroups());
 void firstLoad.then(() => {
   for (const p of PROVIDERS) void loadSync(p, { sync: true });
 });

@@ -168,8 +168,10 @@ export function itemsFor(
         color: COLORS.includes(r.data?.color) ? r.data.color : (source?.color ?? 'gray'),
         image: imageOf(r),
         cancelled: r.data?.status === 'cancelled' || r.data?.plan_status === 'cancelled',
+        // copies of shared group events change only in their group (ADR 0034)
         editable:
           r.type === 'event' &&
+          !r.data?.group_event &&
           (r.created_by_app ?? SELF) === SELF &&
           (roles[r.collection_id] ?? 'viewer') !== 'viewer',
       });

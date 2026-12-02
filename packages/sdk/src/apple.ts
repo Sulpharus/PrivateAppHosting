@@ -54,7 +54,7 @@ export function createApple(config: MininodeConfig, session: TokenSource) {
   const call = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
     const token = await session();
     if (!token) throw new AppleError('Not signed in', 'unauthenticated', 401, connectUrl);
-    const response = await fetch(new URL(`/apple/calendar${path}`, config.apiUrl), {
+    const response = await fetch(`${config.apiUrl.replace(/\/$/, '')}/apple/calendar${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${token}`,

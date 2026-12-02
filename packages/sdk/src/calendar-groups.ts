@@ -98,7 +98,7 @@ export function createCalendarGroups(config: MininodeConfig, session: TokenSourc
   const call = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
     const token = await session();
     if (!token) throw new CalendarGroupError('Not signed in', 'unauthenticated', 401);
-    const response = await fetch(new URL(`/kalender${path}`, config.apiUrl), {
+    const response = await fetch(`${config.apiUrl.replace(/\/$/, '')}/kalender${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${token}`,
