@@ -204,6 +204,16 @@ jobs:
               (cd "$dir" && pnpm exec wrangler secret bulk "$file")
             fi
           }
+          # AES keys must be 32 bytes as base64 (`openssl rand -base64 32`); a hex key made the
+          # Google hand-over fail with only "internal". Reported here, the upload goes on.
+          for name in GOOGLE_TOKEN_KEY VAULT_KEY; do
+            [ -n "${!name}" ] || continue
+            v=$(printf '%s' "${!name}" | tr -d '[:space:]')
+            # the Worker's atob accepts a key without its = padding: so does this check
+            while [ $(( ${#v} % 4 )) -ne 0 ]; do v="$v="; done
+            n=$(printf '%s' "$v" | base64 -d 2>/dev/null | wc -c)
+            [ "$n" = 32 ] || echo "::error::$name decodes to $n bytes, not 32: make a new one with 'openssl rand -base64 32'"
+          done
           upload apps/api SUPABASE_SECRET_KEY GUACAMOLE_JSON_SECRET NUCBOX_CONTROL_TOKEN ACCESS_CLIENT_ID ACCESS_CLIENT_SECRET \
             GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GOOGLE_TOKEN_KEY VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY VAULT_KEY GITHUB_DISPATCH_TOKEN
           upload apps/ai-proxy SUPABASE_SECRET_KEY ANTHROPIC_API_KEY GEMINI_API_KEY AI_GATEWAY_TOKEN

@@ -259,6 +259,7 @@
   "apple.tokenInvalid": "Apple refused the password (changed or revoked). Connect Apple again under “Your account”.",
   "apple.notConfigured": "Apple Calendar is not set up on MiniNode yet.",
   "apple.syncFailed": "The last sync failed. It is retried in a few minutes.",
+  "apple.noTarget": "iCloud does not let MiniNode create a calendar. Create an iCloud calendar named “MiniNode” in the Calendar app on your iPhone or Mac; the next sync uses it.",
   "apple.ariaError": "Apple Calendar: sync error",
   "apple.ariaOn": "Apple Calendar: sync on",
   "apple.ariaOff": "Apple Calendar: off",

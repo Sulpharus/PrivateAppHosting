@@ -32,6 +32,8 @@ import { applyItems, cancelOccurrence, recordIcs } from '../lib/ical.ts';
 import { adminClient } from '../lib/supabase.ts';
 
 const PROVIDER = { p_provider: 'apple' } as const;
+/** The iCloud calendar that MiniNode's own sources go to. */
+const TARGET_NAME = 'MiniNode';
 /** Resources per calendar-multiget request. */
 const BATCH = 40;
 
@@ -43,7 +45,7 @@ export function caldavKey(env: ApiEnv): string | null {
   return env.VAULT_KEY || null;
 }
 
-interface Account {
+export interface Account {
   dav: CalDav;
   home: string;
 }
@@ -74,10 +76,28 @@ async function account(env: ApiEnv, db: Db, userId: string, budget: Budget): Pro
   return { dav, home };
 }
 
-/** The calendar "MiniNode" in iCloud; created when missing (or deleted on the iPhone). */
-async function ensureTarget(a: Account, path: string | null): Promise<string> {
+/**
+ * The calendar "MiniNode" in iCloud: the stored one, else a writable calendar of that name (one
+ * made by hand on the iPhone counts), else a new one. If iCloud refuses to create it, the person
+ * is asked to make it themselves.
+ */
+export async function ensureTarget(a: Account, path: string | null): Promise<string> {
   if (path && (await a.dav.exists(new URL(path, a.home).toString()))) return path;
-  return a.dav.mkcalendar(a.home, 'MiniNode', `mininode-${crypto.randomUUID().slice(0, 8)}`);
+  const named = (await a.dav.calendars(a.home)).find(
+    (c) => c.writable && c.name.trim().toLowerCase() === TARGET_NAME.toLowerCase(),
+  );
+  if (named) return named.href;
+  try {
+    return await a.dav.mkcalendar(
+      a.home,
+      TARGET_NAME,
+      `mininode-${crypto.randomUUID().slice(0, 8)}`,
+    );
+  } catch (err) {
+    if (err instanceof CalDavError && [400, 403, 405, 409, 415, 424, 501].includes(err.status))
+      throw new SyncError('apple_no_target', err.message);
+    throw err;
+  }
 }
 
 async function calendarList(a: Account, target: string) {

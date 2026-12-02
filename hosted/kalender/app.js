@@ -2854,6 +2854,7 @@ const SYNCS = {
       apple_not_connected: 'notConnected',
       apple_auth_invalid: 'tokenInvalid',
       apple_not_configured: 'notConfigured',
+      apple_no_target: 'noTarget',
     },
   },
 };

@@ -259,6 +259,7 @@
   "apple.tokenInvalid": "Apple hat das Passwort abgelehnt (geändert oder widerrufen). Verbinde Apple unter „Dein Konto“ neu.",
   "apple.notConfigured": "Apple Kalender ist auf MiniNode noch nicht eingerichtet.",
   "apple.syncFailed": "Der letzte Abgleich hat nicht geklappt. Er wird in ein paar Minuten wiederholt.",
+  "apple.noTarget": "iCloud lässt MiniNode keinen Kalender anlegen. Lege in der Kalender-App auf iPhone oder Mac einen iCloud-Kalender mit dem Namen „MiniNode“ an; der nächste Abgleich nutzt ihn.",
   "apple.ariaError": "Apple Kalender: Fehler beim Abgleich",
   "apple.ariaOn": "Apple Kalender: Abgleich an",
   "apple.ariaOff": "Apple Kalender: aus",

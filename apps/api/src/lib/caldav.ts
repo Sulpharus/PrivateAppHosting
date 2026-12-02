@@ -399,16 +399,43 @@ export class CalDav {
       throw new CalDavError('apple_error', `DELETE ${response.status}`, response.status);
   }
 
-  /** Creates a calendar for events; returns its path. */
+  /**
+   * Creates a calendar for events; returns its path. Extended MKCOL (RFC 5689) instead of
+   * MKCALENDAR: the Workers runtime refuses MKCALENDAR as a method ("Invalid HTTP method string"),
+   * which stopped every Apple sync before anything else.
+   */
   async mkcalendar(home: string, name: string, slug: string): Promise<string> {
     const url = new URL(`${slug}/`, home.endsWith('/') ? home : `${home}/`).toString();
-    const { response } = await this.request('MKCALENDAR', url, {
-      body: `<?xml version="1.0" encoding="utf-8"?><c:mkcalendar xmlns:d="DAV:" xmlns:c="${CALDAV}"><d:set><d:prop><d:displayname>${esc(name)}</d:displayname><c:supported-calendar-component-set><c:comp name="VEVENT"/></c:supported-calendar-component-set></d:prop></d:set></c:mkcalendar>`,
+    const { response } = await this.request('MKCOL', url, {
+      body: `<?xml version="1.0" encoding="utf-8"?><d:mkcol xmlns:d="DAV:" xmlns:c="${CALDAV}"><d:set><d:prop><d:resourcetype><d:collection/><c:calendar/></d:resourcetype><d:displayname>${esc(name)}</d:displayname><c:supported-calendar-component-set><c:comp name="VEVENT"/></c:supported-calendar-component-set></d:prop></d:set></d:mkcol>`,
     });
-    await response.text().catch(() => '');
-    if (response.status !== 201 && response.status !== 405)
-      throw new CalDavError('apple_error', `MKCALENDAR ${response.status}`, response.status);
+    const text = await response.text().catch(() => '');
+    // only 201 is a new calendar: the slug is random, so a 405 means MKCOL is not allowed here
+    if (response.status !== 201)
+      throw new CalDavError(
+        'apple_error',
+        `MKCOL ${response.status}: ${text.slice(0, 200)}`,
+        response.status,
+      );
+    // a server that ignores the body makes a plain collection: that is no calendar, remove it
+    if (!(await this.isCalendar(url))) {
+      await this.remove(url).catch(() => undefined);
+      throw new CalDavError('apple_error', 'MKCOL made a plain collection, not a calendar', 415);
+    }
     return new URL(url).pathname;
+  }
+
+  /** Whether the collection at `url` is a calendar (resourcetype CalDAV calendar). */
+  async isCalendar(url: string): Promise<boolean> {
+    const { responses } = await this.multistatus(
+      'PROPFIND',
+      url,
+      `<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>`,
+      '0',
+    );
+    return responses.some((r) =>
+      Boolean(child(child(r.props, DAV, 'resourcetype'), CALDAV, 'calendar')),
+    );
   }
 
   /** Whether a collection exists (the target calendar may have been deleted on the iPhone). */

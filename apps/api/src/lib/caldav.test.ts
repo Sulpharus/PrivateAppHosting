@@ -124,6 +124,37 @@ describe('CalDAV client', () => {
     expect(f.calls.every((c) => c.headers.depth === '0')).toBe(true);
   });
 
+  it('creates calendars with extended MKCOL, never MKCALENDAR (Workers refuse that method)', async () => {
+    const f = fake((call) =>
+      call.method === 'MKCOL'
+        ? new Response(null, { status: 201 })
+        : xml(
+            `<multistatus xmlns="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav"><response><href>/123/calendars/mn/</href><propstat><prop><resourcetype><collection/><C:calendar/></resourcetype></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>`,
+          ),
+    );
+    const dav = new CalDav('a@b.c', 'x', f.take, f.fetcher);
+    expect(
+      await dav.mkcalendar('https://p42-caldav.icloud.com/123/calendars/', 'MiniNode', 'mn'),
+    ).toBe('/123/calendars/mn/');
+    expect(f.calls[0]?.method).toBe('MKCOL');
+    expect(f.calls[0]?.body).toContain(
+      '<d:resourcetype><d:collection/><c:calendar/></d:resourcetype>',
+    );
+    expect(f.calls[0]?.body).toContain('<d:displayname>MiniNode</d:displayname>');
+  });
+
+  it('only uses methods the Workers runtime accepts', async () => {
+    const source = await import('node:fs').then((fs) =>
+      fs.readFileSync(new URL('./caldav.ts', import.meta.url), 'utf8'),
+    );
+    const methods = [...source.matchAll(/request\(\s*'([A-Z]+)'/g)].map((m) => m[1]);
+    const viaMultistatus = [...source.matchAll(/multistatus\(\s*'([A-Z]+)'/g)].map((m) => m[1]);
+    // checked against workerd: MKCALENDAR is refused with "Invalid HTTP method string"
+    const accepted = ['GET', 'PUT', 'DELETE', 'PROPFIND', 'REPORT', 'MKCOL'];
+    for (const m of [...methods, ...viaMultistatus]) expect(accepted).toContain(m);
+    expect(methods).toContain('MKCOL');
+  });
+
   it('put creates with If-None-Match and updates with If-Match', async () => {
     const f = fake((call) =>
       call.headers['if-match'] === '"stale"'

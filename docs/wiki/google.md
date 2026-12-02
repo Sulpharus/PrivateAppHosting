@@ -40,7 +40,7 @@ Neue Konten entstehen nicht über Google: die Google-Adresse muss zu einem einge
 
 ## Kalender-Sync (ADR 0010)
 
-Voraussetzungen: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY` und der zweite Cron-Trigger der API (`2-59/5 * * * *` in
+Voraussetzungen: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY` (32 zufällige Bytes als Base64: `openssl rand -base64 32`, **nicht** `-hex`) und der zweite Cron-Trigger der API (`2-59/5 * * * *` in
 `apps/api/wrangler.jsonc`).
 
 1. Jede Person verbindet Google unter *Dein Konto* mit vollem Kalenderzugriff.
@@ -50,6 +50,7 @@ Voraussetzungen: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY` 
 | Symptom | Prüfen |
 | --- | --- |
 | „Verbinde zuerst dein Google-Konto“, obwohl Google verbunden ist | Das Google-*Konto* ist verbunden, aber die *Freigabe* für Gmail und Kalender fehlt. *Dein Konto → Google* zeigt dann „Noch nicht freigegeben“: **Freigeben** tippen. Wer vor dem Deploy vom 02.12., 16:17 freigegeben hat, wiederholt das am besten: bis dahin fehlten der API die Google-Zugangsdaten, und sie hat die Freigabe vermutlich abgelehnt, ohne dass es angezeigt wurde. Scheitert sie, nennt *Dein Konto* seit dem 02.12. den Grund |
+| *Dein Konto*: „Die Freigabe … wurde nicht gespeichert: Unerwarteter Fehler. (internal)“ oder „GOOGLE_TOKEN_KEY ist kein gültiger Schlüssel“ | `GOOGLE_TOKEN_KEY` hat das falsche Format (z. B. mit `openssl rand -hex 32` erzeugt: 48 statt 32 Bytes). Neu erzeugen mit `openssl rand -base64 32`, in der GitHub-Umgebung `production` ersetzen, Deploy starten, dann **Freigeben**. Gespeichert war mit dem falschen Schlüssel nichts, es geht also nichts verloren. Der Deploy meldet ein falsches Format seit 02.12. selbst |
 | „Zugriff“ fehlt | Google unter *Dein Konto* neu freigeben (Bereich fehlt oder Widerruf) |
 | Status „Fehler“ | Unter der Meldung steht „Grund: …“ mit der Antwort von Google; dieselbe Zeile im API-Log `gcal_sync_failed`; es wird nach einer Stunde wiederholt |
 | Sync langsam bei großem Kalender | `gcal_sync_paused` ist normal: es geht seitenweise weiter |
@@ -73,6 +74,9 @@ einem **app-spezifischen Passwort**; dein Apple-Passwort sieht MiniNode nie.
 3. Im Kalender: **Apple Kalender** (Kopfzeile) einschalten und wählen, was nach iCloud soll und welche iCloud-Kalender herein sollen. Der
    Sync legt in iCloud den Kalender „MiniNode“ an. Er läuft alle fünf Minuten (abwechselnd mit Google), beim Öffnen und nach Änderungen.
 
+Gibt es in iCloud schon einen Kalender „MiniNode“ (z. B. von Hand angelegt), nimmt der Abgleich ihn als Ziel; er erscheint dann nicht mehr
+zusätzlich unter „Aus iCloud zeigen“, seine Termine kommen über das Ziel herein.
+
 Eine Einrichtung durch den Admin braucht es nicht: Der Schalter erscheint, sobald `VAULT_KEY` gesetzt ist (wie für API-Schlüssel).
 Wiederholungen mit einzeln verschobenen Terminen bleiben in iCloud erhalten; MiniNode ändert nur, was zum Termin gehört.
 
@@ -81,6 +85,8 @@ Wiederholungen mit einzeln verschobenen Terminen bleiben in iCloud erhalten; Min
 | „Apple hat die Anmeldung abgelehnt“ beim Verbinden | Apple-ID (E-Mail) und das **app-spezifische** Passwort prüfen, nicht das Apple-Passwort |
 | Status „Apple hat das Passwort abgelehnt“ | Das Passwort wurde widerrufen oder das Apple-Passwort geändert: unter *Dein Konto* neu verbinden |
 | Status „Fehler“ | Unter der Meldung steht „Grund: …“ mit der Antwort von iCloud (seit 02.12.); dieselbe Zeile steht im API-Log `acal_sync_failed` |
+| „Grund: Invalid HTTP method string: MKCALENDAR“ | Cloudflare Workers lassen die Anfrage `MKCALENDAR` nicht zu; damit legte MiniNode den iCloud-Kalender „MiniNode“ an, und jeder Abgleich brach dort ab. Seit 02.12. (abends) legt MiniNode ihn mit `MKCOL` an und nimmt einen vorhandenen Kalender „MiniNode“ |
+| „iCloud lässt MiniNode keinen Kalender anlegen“ | In der Kalender-App auf iPhone oder Mac einen iCloud-Kalender „MiniNode“ anlegen; der nächste Abgleich nutzt ihn |
 | Verbinden klappt, aber kein Abgleich in beide Richtungen (bis 02.12.) | Vermutlich lehnte iCloud die Änderungsabfrage ab, weil MiniNode sie mit `Depth: 1` statt `Depth: 0` schickte (der Standard RFC 6578 verlangt 0, Server antworten sonst mit Fehler 400); dann bricht jeder Lauf beim ersten Kalender ab, noch vor dem Senden. Behoben, aber ohne Log noch nicht bestätigt; scheitert es weiter, nennt `acal_sync_failed` die Antwort von iCloud; nach dem Deploy im Kalender *Apple Kalender* öffnen und *Speichern* tippen, um sofort abzugleichen |
 | Ein iCloud-Termin fehlt | API-Logs: `acal_apply_failed` |
 
