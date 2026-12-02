@@ -1,3 +1,5 @@
+import { CRC32_WASM } from './crc32Wasm';
+
 interface Crc32WasmExports {
   memory: WebAssembly.Memory;
   crc32: (ptr: number, len: number) => number;
@@ -42,7 +44,7 @@ export async function initCrc32FromBytes(bytes: BufferSource): Promise<boolean> 
 }
 
 /**
- * Lazily fetches and instantiates the bundled CRC32 WebAssembly binary.
+ * Lazily instantiates the bundled CRC32 WebAssembly module (inlined in crc32Wasm.ts).
  * Returns true if WASM is active, false if falling back to the JS table implementation.
  */
 export function loadCrc32Wasm(): Promise<boolean> {
@@ -51,11 +53,7 @@ export function loadCrc32Wasm(): Promise<boolean> {
 
   loadPromise = (async () => {
     try {
-      const wasmUrl = new URL('./crc32.wasm', import.meta.url).href;
-      const response = await fetch(wasmUrl);
-      if (!response.ok) return false;
-      const buffer = await response.arrayBuffer();
-      return await initCrc32FromBytes(buffer);
+      return await initCrc32FromBytes(CRC32_WASM);
     } catch {
       return false;
     }

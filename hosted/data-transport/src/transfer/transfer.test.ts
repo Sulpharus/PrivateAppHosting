@@ -13,6 +13,7 @@ import {
   normalizeCode,
 } from './code';
 import { computeCrc32, crc32Fallback, initCrc32FromBytes, isCrc32WasmReady } from './crc32';
+import { CRC32_WASM } from './crc32Wasm';
 import { fileExtensionLabel, formatBytes, formatEta, formatPercent } from './format';
 import { base64ToBytes, bytesToBase64, decodeChunkFrame, encodeChunkFrame } from './framing';
 import {
@@ -203,7 +204,7 @@ test('transfer code generation, normalisation, validation, and share links', () 
 });
 
 test('WebAssembly CRC32 matches IEEE 802.3 vector and JS fallback', async () => {
-  const wasmBytes = fs.readFileSync(path.resolve('src/transfer/crc32.wasm'));
+  const wasmBytes = CRC32_WASM;
   const ok = await initCrc32FromBytes(wasmBytes);
   assert.equal(ok, true);
   assert.equal(isCrc32WasmReady(), true);
