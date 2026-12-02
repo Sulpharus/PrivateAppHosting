@@ -14,6 +14,7 @@ import {
   GoogleError,
   type GoogleSettings,
   googleAccount,
+  keyProblem,
   refreshAccessToken,
   revoke,
   seal,
@@ -81,6 +82,16 @@ google.post('/connect', requireUser(), async (c) => {
   if (!parsed.success) return problem(400, 'invalid_request', 'Ungültige Anfrage.');
   const userId = c.get('claims').sub;
   const db = adminClient(c.env);
+  // a wrong key made sealing throw, and the portal only saw "Unerwarteter Fehler (internal)"
+  const badKey = keyProblem(oauth.tokenKey);
+  if (badKey) {
+    log('google_key_invalid', { problem: badKey });
+    return problem(
+      500,
+      'google_key_invalid',
+      `GOOGLE_TOKEN_KEY ist kein gültiger Schlüssel (${badKey}). Neu erzeugen mit „openssl rand -base64 32“, in GitHub ersetzen und Deploy starten.`,
+    );
+  }
 
   // The token must belong to the Google account linked to this MiniNode user.
   let account: { sub: string; email?: string };

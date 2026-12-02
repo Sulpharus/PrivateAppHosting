@@ -106,7 +106,9 @@ describe.skipIf(!enabled)('apple calendar sync', () => {
       return calendars.has(path)
         ? ms(207, `<d:response><d:href>${path}</d:href></d:response>`)
         : new Response('', { status: 404 });
-    if (method === 'MKCALENDAR') {
+    // the Workers runtime refuses MKCALENDAR as a method: calendars come from extended MKCOL
+    if (method === 'MKCALENDAR') return new Response('', { status: 400 });
+    if (method === 'MKCOL' && body.includes('<c:calendar/>')) {
       calendars.set(path, { name: 'MiniNode', items: new Map(), gone: new Map() });
       return new Response(null, { status: 201 });
     }

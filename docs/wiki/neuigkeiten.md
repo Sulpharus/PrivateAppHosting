@@ -11,6 +11,7 @@ Jede Änderung am System bekommt hier eine Zeile (siehe [Wissen aktuell halten](
 
 | Datum | Neu | Wo |
 | --- | --- | --- |
+| 02.12. | **Behoben: Apple Kalender brach immer ab** („Invalid HTTP method string: MKCALENDAR“): der iCloud-Kalender „MiniNode“ entsteht jetzt mit einer Anfrage, die Cloudflare zulässt; ein von Hand angelegter Kalender „MiniNode“ wird genutzt. **Google-Freigabe mit „internal“**: Ursache ist ein falsch erzeugter `GOOGLE_TOKEN_KEY`; *Dein Konto* und der Deploy sagen das jetzt | [Google, Apple und Kalender-Sync](wiki:google) |
 | 02.12. | **Kalender-Abgleich nennt den Grund**: Schlägt der Abgleich mit Google oder Apple fehl, steht unter der Fehlermeldung im Kalender jetzt die Antwort von Google bzw. iCloud („Grund: …“). *Dein Konto* sagt, warum eine Google-Freigabe nicht gespeichert wurde, statt still auf „Noch nicht freigegeben“ zu bleiben | Kalender → Google/Apple Kalender; Dein Konto → Google; [Google, Apple und Kalender-Sync](wiki:google) |
 | 02.12. | **Behoben: geschlossene Prüf-Issues ließen den Upload auf „KI-Prüfung“** (fehlendes Label `ai-review`) | [Fehlerbehebung](wiki:fehlerbehebung) |
 | 02.12. | **Neue App Data Transport**: Dateien beliebiger Größe direkt von Gerät zu Gerät senden, auch zwischen verschiedenen Konten: Dateien wählen, Code erstellen, auf dem anderen Gerät den Code eingeben. Direkt per WebRTC, sonst über MiniNode; bei Aussetzern geht es an der letzten Stelle weiter | App Data Transport |

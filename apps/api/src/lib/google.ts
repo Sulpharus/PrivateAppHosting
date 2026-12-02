@@ -15,9 +15,21 @@ export interface GoogleSettings {
 const bytes = (base64: string) => Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
 const base64 = (data: Uint8Array) => btoa(String.fromCharCode(...data));
 
+/** Why a key is unusable (not base64, or not 32 bytes), or null when it is fine. */
+export function keyProblem(tokenKey: string): string | null {
+  let raw: Uint8Array;
+  try {
+    raw = bytes(tokenKey);
+  } catch {
+    return 'not base64';
+  }
+  return raw.length === 32 ? null : `${raw.length} bytes instead of 32`;
+}
+
 async function aesKey(tokenKey: string): Promise<CryptoKey> {
+  const problem = keyProblem(tokenKey);
+  if (problem) throw new Error(`the key must be 32 bytes as base64 (${problem})`);
   const raw = bytes(tokenKey);
-  if (raw.length !== 32) throw new Error('GOOGLE_TOKEN_KEY must be 32 bytes (base64)');
   return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 

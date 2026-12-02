@@ -399,15 +399,23 @@ export class CalDav {
       throw new CalDavError('apple_error', `DELETE ${response.status}`, response.status);
   }
 
-  /** Creates a calendar for events; returns its path. */
+  /**
+   * Creates a calendar for events; returns its path. Extended MKCOL (RFC 5689) instead of
+   * MKCALENDAR: the Workers runtime refuses MKCALENDAR as a method ("Invalid HTTP method string"),
+   * which stopped every Apple sync before anything else. 405: the path exists already.
+   */
   async mkcalendar(home: string, name: string, slug: string): Promise<string> {
     const url = new URL(`${slug}/`, home.endsWith('/') ? home : `${home}/`).toString();
-    const { response } = await this.request('MKCALENDAR', url, {
-      body: `<?xml version="1.0" encoding="utf-8"?><c:mkcalendar xmlns:d="DAV:" xmlns:c="${CALDAV}"><d:set><d:prop><d:displayname>${esc(name)}</d:displayname><c:supported-calendar-component-set><c:comp name="VEVENT"/></c:supported-calendar-component-set></d:prop></d:set></c:mkcalendar>`,
+    const { response } = await this.request('MKCOL', url, {
+      body: `<?xml version="1.0" encoding="utf-8"?><d:mkcol xmlns:d="DAV:" xmlns:c="${CALDAV}"><d:set><d:prop><d:resourcetype><d:collection/><c:calendar/></d:resourcetype><d:displayname>${esc(name)}</d:displayname><c:supported-calendar-component-set><c:comp name="VEVENT"/></c:supported-calendar-component-set></d:prop></d:set></d:mkcol>`,
     });
-    await response.text().catch(() => '');
+    const text = await response.text().catch(() => '');
     if (response.status !== 201 && response.status !== 405)
-      throw new CalDavError('apple_error', `MKCALENDAR ${response.status}`, response.status);
+      throw new CalDavError(
+        'apple_error',
+        `MKCOL ${response.status}: ${text.slice(0, 200)}`,
+        response.status,
+      );
     return new URL(url).pathname;
   }
 
