@@ -11,7 +11,7 @@ if [ -z "$clean" ]; then
   exit 1
 fi
 if [ -n "$pattern" ] && ! [[ $clean =~ $pattern ]]; then
-  echo "::error::$name has an unexpected format (length ${#clean}, starts with '${clean:0:4}'). $hint"
+  echo "::error::$name has an unexpected format (length ${#clean}). $hint"
   exit 1
 fi
 echo "::add-mask::$clean"

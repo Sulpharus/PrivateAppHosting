@@ -194,6 +194,35 @@ test('calendar: own events, series, sources and a shared calendar', async ({ bro
     await lena.screenshot({ path: `${shots}/kalender-phone-detail.png` });
   }
 
+  // Phones: no view is wider than the screen (the header row and the sheets once were).
+  await lena.setViewportSize({ width: 360, height: 800 });
+  for (const view of ['month', 'week', 'day', 'list']) {
+    await lena.goto(`${APP}/?view=${view}&date=${WEEK}`);
+    await expect(lena.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(await lena.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
+  }
+  // the sheets once overflowed with the header: the editor and the sources fit too
+  await lena.getByRole('button', { name: 'Termin anlegen' }).first().click();
+  const editor = lena.getByRole('dialog', { name: 'Neuer Termin' });
+  await expect(editor).toBeVisible();
+  const fits = () =>
+    lena.evaluate(() =>
+      [...document.querySelectorAll('[role="dialog"], [role="dialog"] *')].every(
+        (el) => el.getBoundingClientRect().right <= window.innerWidth + 1,
+      ),
+    );
+  expect(await fits()).toBe(true);
+  await lena.keyboard.press('Escape');
+  await expect(editor).toBeHidden();
+  // on phones the header's layers button opens the sources
+  await lena.getByRole('button', { name: 'Kalender und Apps' }).click();
+  await expect(lena.getByRole('dialog', { name: 'Kalender und Apps' })).toBeVisible();
+  expect(await fits()).toBe(true);
+  await lena.keyboard.press('Escape');
+  await lena.setViewportSize({ width: 1280, height: 720 });
+
   const tom = await signedIn(browser, people.tom.email, `/?view=week&date=${WEEK}`);
   const oma = tom.getByRole('button', { name: /^Oma besuchen/ });
   await expect(oma).toBeVisible();

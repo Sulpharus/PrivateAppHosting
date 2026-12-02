@@ -678,7 +678,7 @@
 .cal-google-label {
   white-space: nowrap;
 }
-@media (max-width: 639px) {
+@media (max-width: 759px) {
   .cal-google-word {
     display: none;
   }
@@ -1480,5 +1480,140 @@
   .grp-month-day {
     min-height: 52px;
     padding: 4px;
+  }
+}
+
+/* ---------- phones: the header row ---------- */
+/* stepper on the left, sync, search and sources on the right; never wider than the screen */
+#tools {
+  min-width: 0;
+}
+.cal-stepper {
+  flex: none;
+}
+/* whatever follows the stepper (a sync button, else search) starts the right-hand group */
+#tools > .cal-stepper + * {
+  margin-left: auto;
+}
+.cal-sync-btn {
+  position: relative;
+}
+.cal-sync-btn .cal-google-dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+}
+.cal-sync-btn.is-on .cal-google-dot,
+.cal-sync-row .cal-google-dot.is-on {
+  background: var(--mn-ok);
+  box-shadow: none;
+}
+.cal-sync-list {
+  padding: 0 var(--mn-s4);
+}
+.cal-sync-row {
+  min-height: 56px;
+}
+.cal-sync-row > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--mn-muted);
+}
+
+/* phones, week: titles wrap in the narrow columns, the time stays in the detail */
+.cal-grid--narrow {
+  --gutter: 40px;
+}
+.cal-grid--narrow .cal-ev {
+  z-index: var(--lane-z, auto);
+  padding: 2px 3px;
+  border-left-width: 2px;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.cal-grid--narrow .cal-ev.is-dragging {
+  z-index: 4;
+}
+.cal-grid--narrow .cal-ev-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.cal-grid--narrow .cal-ev-time {
+  display: none;
+}
+.cal-grid--narrow .cal-ghead-day b {
+  font-size: var(--mn-fs-md);
+}
+
+/* the day heading under the month: a + instead of the words on phones */
+.cal-day-add {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mn-s1);
+  min-height: var(--mn-tap);
+  white-space: nowrap;
+}
+.cal-day-add svg {
+  width: 18px;
+  height: 18px;
+}
+@media (min-width: 640px) {
+  .cal-day-add svg {
+    display: none;
+  }
+}
+@media (max-width: 639px) {
+  .cal-day-add {
+    position: relative;
+    justify-content: center;
+    width: var(--mn-tap);
+    border-radius: 50%;
+    background: var(--mn-accent-soft);
+    color: var(--mn-accent-text);
+  }
+  .cal-day-add-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* event form: the date on its own line (day, month and year side by side), the time below */
+  .cal-when {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mn-s2);
+  }
+  .cal-when > .mn-field:last-child {
+    width: min(100%, 12rem);
+  }
+}
+
+/* sheets with sections (sources, sync): the section gap is the only space above a heading */
+.cal-manage-sect > .mn-sect:first-child {
+  margin-top: 0;
+}
+@media (max-width: 639px) {
+  .cal-manage {
+    gap: var(--mn-s6);
+  }
+}
+/* phones, one day: the title above already names the day */
+@media (max-width: 639px) {
+  .cal-grid--one > .cal-ghead {
+    display: none;
+  }
+}
+/* tablets without the side bar: the tools get their own row below the title */
+@media (min-width: 640px) and (max-width: 959px) {
+  .mn-top-inner {
+    flex-wrap: wrap;
+  }
+  #tools:not(:empty) {
+    order: 3;
+    width: 100%;
   }
 }

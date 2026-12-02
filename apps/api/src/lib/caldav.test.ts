@@ -121,6 +121,7 @@ describe('CalDAV client', () => {
       token: 'https://p42-caldav.icloud.com/sync/42',
     });
     expect(await dav.syncCollection(url, 'old')).toMatchObject({ invalid: true });
+    expect(f.calls.every((c) => c.headers.depth === '0')).toBe(true);
   });
 
   it('put creates with If-None-Match and updates with If-Match', async () => {

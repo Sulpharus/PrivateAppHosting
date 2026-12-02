@@ -112,6 +112,8 @@ describe.skipIf(!enabled)('apple calendar sync', () => {
     }
     const cal = calendars.get(path);
     if (method === 'REPORT' && cal && body.includes('sync-collection')) {
+      // like iCloud: sync-collection is defined for Depth 0 only (RFC 6578 §3.2)
+      if (headers.get('Depth') !== '0') return new Response('', { status: 400 });
       const since = Number(/sync-token>([^<]*)</.exec(body)?.[1]?.split('/').pop() || 0);
       const changed = [...cal.items.entries()].filter(([, r]) => r.seq > since);
       const gone = since ? [...cal.gone.entries()].filter(([, s]) => s > since) : [];

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://mininode.app/schema/mininode.json",
+  "specVersion": 1,
+  "slug": "data-transport",
+  "name": "Data Transport",
+  "description": "Direkter, ausfallsicherer Dateitransfer zwischen zwei Geräten per Code.",
+  "kind": "spa",
+  "target": "cloudflare",
+  "i18n": {
+    "languages": ["de", "en"],
+    "default": "de"
+  },
+  "data": {
+    "mode": "none"
+  },
+  "build": {
+    "command": "pnpm build",
+    "output": "dist"
+  },
+  "wasm": true
+}

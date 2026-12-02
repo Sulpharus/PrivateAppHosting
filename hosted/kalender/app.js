@@ -64,6 +64,7 @@ const ICON_PATHS = {
   repeat: 'M17 3l3 3-3 3M4 11V9a3 3 0 013-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 01-3 3H4',
   bell: 'M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20.5a2 2 0 004 0',
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  sync: 'M20 11a8 8 0 00-14.6-4.5M4 4v3.5h3.5M4 13a8 8 0 0014.6 4.5M20 20v-3.5h-3.5',
   people:
     'M9 12a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5M16 11a3 3 0 100-6M17.5 15c2 .4 3.2 2 3.5 4.5',
 };
@@ -202,6 +203,8 @@ const S = {
   me: null,
 };
 const wide = matchMedia('(min-width: 960px)');
+/** Phones (the kit's breakpoint): one sync button, cascading overlaps in the week. */
+const phone = matchMedia('(max-width: 639px)');
 
 // Handlers work right away; the SDK and the login check run in the background.
 const ready = (async () => {
@@ -534,11 +537,15 @@ function renderTools() {
         icon('right'),
       ),
     ),
-    syncButton('google'),
-    syncButton('apple'),
+    ...syncButtons(),
     h(
       'button',
-      { type: 'button', class: 'mn-icon-btn', 'aria-label': t('nav.search'), onclick: openSearch },
+      {
+        type: 'button',
+        class: 'mn-icon-btn',
+        'aria-label': t('nav.search'),
+        onclick: openSearch,
+      },
       icon('search'),
     ),
     h(
@@ -800,13 +807,15 @@ function dayList(day) {
         'button',
         {
           type: 'button',
-          class: 'mn-link',
+          class: 'mn-link cal-day-add',
+          'aria-label': t('event.addOn', { day: F.dayLong.format(day) }),
           onclick: () =>
             openEditor(null, {
               start: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9),
             }),
         },
-        t('event.add'),
+        icon('plus'),
+        h('span', { class: 'cal-day-add-text' }, t('event.add')),
       ),
     ),
     its.length
@@ -872,7 +881,11 @@ let suppressClick = false;
 const narrow = window.matchMedia('(max-width: 600px)');
 function timeGrid(days, { images = false } = {}) {
   const today = new Date();
-  const grid = h('div', { class: 'cal-grid' });
+  // phones, several days: columns are about 40 px wide, so overlaps cascade instead of splitting
+  const cascade = phone.matches && days.length > 1;
+  const grid = h('div', {
+    class: `cal-grid${cascade ? ' cal-grid--narrow' : ''}${days.length === 1 ? ' cal-grid--one' : ''}`,
+  });
   grid.style.setProperty('--days', String(days.length));
   const head = h(
     'div',
@@ -963,8 +976,14 @@ function timeGrid(days, { images = false } = {}) {
       ev.style.top = `${top}px`;
       ev.style.height = `${height}px`;
       if (withImage) ev.style.setProperty('--img', `${HOUR_PX}px`);
-      ev.style.left = `${(p.lane / p.lanes) * 100}%`;
-      ev.style.width = `calc(${100 / p.lanes}% - 3px)`;
+      if (cascade) {
+        ev.style.left = `${p.lane * 10}px`;
+        ev.style.width = `calc(100% - ${p.lane * 10 + 2}px)`;
+        ev.style.setProperty('--lane-z', String(Math.min(1 + p.lane, 2)));
+      } else {
+        ev.style.left = `${(p.lane / p.lanes) * 100}%`;
+        ev.style.width = `calc(${100 / p.lanes}% - 3px)`;
+      }
       ev.addEventListener('click', () => {
         if (suppressClick) return;
         openDetail(p.orig);
@@ -1988,13 +2007,13 @@ async function openEditor(item, opts = {}) {
       h('div', { class: 'mn-checks' }, h('label', {}, allDay, t('event.allDay'))),
       h(
         'div',
-        { class: 'mn-grid-2' },
+        { class: 'mn-grid-2 cal-when' },
         h('label', { class: 'mn-field' }, t('editor.start'), sd),
         startTimeLabel,
       ),
       h(
         'div',
-        { class: 'mn-grid-2' },
+        { class: 'mn-grid-2 cal-when' },
         h('label', { class: 'mn-field' }, t('editor.end'), ed),
         endTimeLabel,
       ),
@@ -2881,6 +2900,94 @@ function syncSoon() {
   }
 }
 
+/** Providers this installation offers (Apple only where the server has it). */
+const offered = () => PROVIDERS.filter((p) => p !== 'apple' || S.apple?.available);
+
+/**
+ * The sync buttons in the header: one per provider, on phones a single icon button (the row
+ * holds the stepper, search and sources only), even when only Google is offered.
+ */
+function syncButtons() {
+  const list = offered();
+  if (!phone.matches || !list.length) return list.map(syncButton);
+  const on = list.filter((p) => S[p]?.enabled);
+  const failing = on.some((p) => S[p]?.status === 'error');
+  const state = failing ? 'ariaError' : on.length ? 'ariaOn' : 'ariaOff';
+  const only = list.length === 1 ? list[0] : null;
+  return [
+    h(
+      'button',
+      {
+        type: 'button',
+        class: `mn-icon-btn cal-sync-btn${on.length ? ' is-on' : ''}`,
+        'aria-haspopup': 'dialog',
+        // one provider: its own label and sheet; several: the chooser
+        'aria-label': t(only ? `${only}.${state}` : `sync.${state}`),
+        onclick: () => (only ? openSync(only) : openSyncChooser()),
+      },
+      icon('sync'),
+      h('span', {
+        class: `cal-google-dot${failing ? ' is-error' : ''}`,
+        'aria-hidden': 'true',
+      }),
+    ),
+  ];
+}
+
+/** Phones: which calendar to set up (Google, Apple), with each one's state. */
+function openSyncChooser() {
+  const state = (p) => {
+    const s = S[p];
+    if (!s?.enabled) return t('sync.off');
+    return s.status === 'error' ? t('sync.error') : t('sync.on');
+  };
+  const pick = (p) => {
+    window.mnui.sheet.close();
+    openSync(p);
+  };
+  window.mnui.sheet.open(
+    frag(
+      h(
+        'div',
+        { class: 'mn-sheet-bar' },
+        h(
+          'button',
+          { type: 'button', class: 'mn-btn mn-btn--ghost', 'data-mn-close': true },
+          t('common.close'),
+        ),
+        h('h2', {}, t('sync.sheet')),
+        h('span', {}),
+      ),
+      h(
+        'div',
+        { class: 'mn-sheet-body' },
+        h(
+          'div',
+          { class: 'mn-list cal-sync-list' },
+          offered().map((p) =>
+            h(
+              'button',
+              { type: 'button', class: 'mn-row cal-sync-row', onclick: () => pick(p) },
+              h('span', {
+                class: `cal-google-dot${S[p]?.enabled ? (S[p].status === 'error' ? ' is-error' : ' is-on') : ''}`,
+                'aria-hidden': 'true',
+              }),
+              h(
+                'span',
+                {},
+                h('span', { class: 'mn-row-title' }, t(`${p}.sheet`)),
+                h('span', { class: 'mn-row-sub' }, state(p)),
+              ),
+              icon('right'),
+            ),
+          ),
+        ),
+      ),
+    ),
+    { label: t('sync.sheet') },
+  );
+}
+
 /** The header switch of a provider; Apple only where the server offers it. */
 function syncButton(p) {
   if (p === 'apple' && !S.apple?.available) return null;
@@ -3163,6 +3270,7 @@ for (const tab of document.querySelectorAll('.mn-tab'))
 for (const button of document.querySelectorAll('[data-add]'))
   button.addEventListener('click', () => openEditor(null));
 wide.addEventListener('change', () => render());
+phone.addEventListener('change', () => render());
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || document.querySelector('.mn-sheet')) return;
   void load();
