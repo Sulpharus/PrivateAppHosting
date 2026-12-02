@@ -88,6 +88,7 @@ export interface GoogleEvent {
   originalStartTime?: GoogleTime;
   reminders?: { useDefault?: boolean; overrides?: { method?: string; minutes?: number }[] };
   extendedProperties?: { private?: Record<string, string> };
+  iCalUID?: string;
 }
 
 export interface RecordFields {
@@ -220,7 +221,10 @@ export function applyItem(ev: GoogleEvent, tz: string, now = new Date()): ApplyI
     ...(ev.etag ? { etag: ev.etag } : {}),
     ...(ev.updated ? { updated: ev.updated } : {}),
   };
-  const recordId = ev.extendedProperties?.private?.mn;
+  // MiniNode's record id: the private `mn`, else an iCalendar UID it gave (`<id>@mininode`, kept
+  // when an iCloud event is imported or copied into Google)
+  const recordId =
+    ev.extendedProperties?.private?.mn ?? /^([0-9a-f-]{36})@mininode$/.exec(ev.iCalUID ?? '')?.[1];
   if (recordId) base.record_id = recordId;
   if (ev.recurringEventId) {
     base.master_event_id = ev.recurringEventId;

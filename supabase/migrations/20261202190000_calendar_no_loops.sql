@@ -3,7 +3,8 @@
 --   gcal_push_plan: calendars pulled from any service and events made in the other service's
 --     "MiniNode" calendar (source_app) are never mirrored; links that crossed before are removed
 --     by the plan's existing clean-up (push links whose record is no longer wanted).
---   gcal_apply: a pulled event that carries the id of an existing MiniNode record is skipped.
+--   gcal_apply: a pulled event that carries the id of a live MiniNode record this person can see
+--     is skipped (another person's shared calendar still comes in).
 -- Bodies are copied from 20261202090000_calendar_sync_providers.sql; only the marked parts changed.
 
 create or replace function platform.gcal_push_plan(
@@ -257,6 +258,7 @@ begin
         -- in another calendar of the service (moved or copied there), it is no new event
         if p_kind = 'pull' and v_item ->> 'record_id' is not null and exists (
           select 1 from platform.records r
+          join platform.collection_members m on m.collection_id = r.collection_id and m.user_id = p_user
           where r.id::text = v_item ->> 'record_id' and r.deleted_at is null
         ) then
           v_skipped := v_skipped + 1;

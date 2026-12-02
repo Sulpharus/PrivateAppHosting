@@ -123,6 +123,17 @@ describe('Google → record', () => {
     );
     expect(item?.record_id).toBe('rec-1');
   });
+
+  it('recognises a MiniNode event by its iCalendar UID when the private id is gone', () => {
+    const id = '11111111-2222-3333-4444-555555555555';
+    const base = {
+      id: 'c1',
+      start: { dateTime: '2030-01-01T10:00:00Z' },
+      end: { dateTime: '2030-01-01T11:00:00Z' },
+    };
+    expect(applyItem({ ...base, iCalUID: `${id}@mininode` }, TZ)?.record_id).toBe(id);
+    expect(applyItem({ ...base, iCalUID: 'abc@google.com' }, TZ)?.record_id).toBeUndefined();
+  });
 });
 
 describe('busy and free (transparency)', () => {

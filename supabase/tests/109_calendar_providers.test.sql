@@ -1,6 +1,6 @@
 -- Calendar sync for Google and Apple side by side (ADR 0033).
 begin;
-select plan(18);
+select plan(20);
 select tests.reset();
 
 select tests.create_user('mia@example.com', 'Mia') as mia_id \gset
@@ -130,6 +130,35 @@ select is((select count(*)::int from platform.records where created_by = :'leo_i
   and deleted_at is null), 1, 'an event MiniNode sent never comes back as a copy');
 select is((select count(*)::int from platform.records where created_by = :'leo_id'
   and title = 'Meeting' and deleted_at is null), 1, 'ordinary pulled events still arrive');
+
+-- a calendar someone else shares carries their record ids: those events still come in
+select tests.create_user('ida@example.com', 'Ida') as ida_id \gset
+select platform.gcal_personal(:'ida_id') as ida_personal \gset
+insert into platform.records (type, collection_id, title, starts_at, ends_at, data, created_by,
+  created_by_app) values ('event', :'ida_personal', 'Idas Termin', '2030-03-07T09:00:00Z',
+  '2030-03-07T10:00:00Z', '{}', :'ida_id', 'kalender') returning id as ida_rec \gset
+select platform.gcal_apply(:'leo_id', 'work', 'pull', jsonb_build_array(jsonb_build_object(
+  'event_id', 'w3', 'etag', 'e1', 'record_id', :'ida_rec', 'fields', jsonb_build_object(
+  'title', 'Idas Termin', 'starts_at', '2030-03-07T09:00:00Z', 'ends_at', '2030-03-07T10:00:00Z',
+  'data', '{}'::jsonb))), null, null, null, 'google');
+select is((select count(*)::int from platform.records where created_by = :'leo_id'
+  and title = 'Idas Termin' and deleted_at is null), 1,
+  'another person''s record id does not hide a shared calendar''s event');
+
+-- moved in Google from "MiniNode" into another calendar: gone from the target, then it arrives
+select platform.gcal_save_links(:'leo_id', jsonb_build_array(jsonb_build_object(
+  'record_id', :'zahnarzt', 'calendar_id', 'mn-google', 'event_id', 'g-zahn', 'etag', 'e1',
+  'version', 1, 'kind', 'push')), '[]', 'google');
+select platform.gcal_apply(:'leo_id', 'mn-google', 'push', '[{"event_id": "g-zahn", "deleted": true}]',
+  null, null, null, 'google');
+select platform.gcal_apply(:'leo_id', 'work', 'pull', jsonb_build_array(jsonb_build_object(
+  'event_id', 'w4', 'etag', 'e1', 'record_id', :'zahnarzt', 'fields', jsonb_build_object(
+  'title', 'Zahnarzt', 'starts_at', '2030-03-06T09:00:00Z', 'ends_at', '2030-03-06T10:00:00Z',
+  'data', '{}'::jsonb))), null, null, null, 'google');
+select is((select count(*)::int from platform.records r join platform.gcal_calendars g
+  on g.collection_id = r.collection_id and g.google_id = 'work'
+  where r.title = 'Zahnarzt' and r.deleted_at is null), 1,
+  'an event moved out of MiniNode in Google arrives in that calendar');
 
 select * from finish();
 rollback;

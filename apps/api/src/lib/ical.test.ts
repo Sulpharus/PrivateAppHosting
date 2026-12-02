@@ -116,6 +116,19 @@ describe('reading iCloud events', () => {
     });
   });
 
+  it('recognises a MiniNode event by its UID when X-MININODE-ID is gone (a copy)', () => {
+    const id = '11111111-2222-3333-4444-555555555555';
+    const text = wrap(
+      event(
+        `UID:${id}@mininode`,
+        'DTSTART:20301203T190000Z',
+        'DTEND:20301203T200000Z',
+        'SUMMARY:Kopie',
+      ),
+    );
+    expect(applyItems('/cal/home/k.ics', '"e1"', text, TZ)[0]).toMatchObject({ record_id: id });
+  });
+
   it('overrides become exclusions plus singles', () => {
     const text = wrap(
       event(
