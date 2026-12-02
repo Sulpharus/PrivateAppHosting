@@ -44,7 +44,17 @@ appointments) and is covered by `test/route.test.js`. Shortcut: O.
 - Google Kalender (button in the header, ADR 0010): chosen calendars and app sources appear in
   a Google calendar "MiniNode"; your Google calendars appear here. Changes go both ways; the API
   syncs every five minutes, when the app opens and after each change.
-- Shortcuts: T today, J/N next, K/P back, M/W/D/L views, C new event, / search.
+- Apple Kalender (button in the header when the server offers it, ADR 0033): the same as Google, with
+  an iCloud calendar "MiniNode"; connected under Dein Konto with an app-specific password.
+- **Gruppen** (tab, ADR 0034): groups of MiniNode people. Each member chooses per source what the
+  group sees (busy only or with details), sets their available hours once, and sees a lane per member
+  in their colour with the common free time shaded (week), a list per day (phones), six weeks of
+  common free hours, and "Termin finden". Shared events invite members; an accepted one is copied
+  into "Meine Termine" (`data.group_event`), read-only here, "Absagen" removes it. The server
+  (`/kalender/*`, `mn.calendarGroups`) gathers availability fresh per request and enforces roles and
+  privacy; series are expanded here (`busy.js`). Events have a busy switch (`data.busy`): all-day
+  "Ganztägig belegt", timed "In Gruppen als frei zeigen".
+- Shortcuts: T today, J/N next, K/P back, M/W/D/L/O/G views, C new event, / search.
 
 ## Files
 
@@ -56,6 +66,8 @@ appointments) and is covered by `test/route.test.js`. Shortcut: O.
 | `rrule.js` | RRULE subset with EXDATE, German descriptions |
 | `ics.js` | iCalendar import and export |
 | `layout.js` | lanes for overlapping events, week and month grids |
+| `groups.js` | Gruppen view: groups, sharing, hours, members, find a time, shared events, invitations |
+| `busy.js` | busy rule, available windows, free time, overlap, slot search (group calendars) |
 
 ## Develop
 

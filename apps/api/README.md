@@ -12,6 +12,9 @@ Hono Worker for everything that needs the service role or a secret:
 | `POST /google/token` | signed-in user with grant, from the app's own origin | Short-lived Google access token limited to the app's `google` scopes |
 | `GET` / `PUT /google/calendar` | Kalender user (grant + MFA), from the Kalender's origin | Google Calendar sync state / switch it on or off, choose sources and Google calendars (ADR 0010) |
 | `POST /google/calendar/sync` | same | Sync now (at most every 30 seconds unless something was requested) |
+| `GET` / `POST` / `DELETE /apple` | signed-in user (POST only from the portal) | Apple account for the Kalender sync: state / connect with Apple ID and app-specific password (checked at iCloud, sealed with `VAULT_KEY`) / disconnect (ADR 0033) |
+| `GET` / `PUT /apple/calendar`, `POST /apple/calendar/sync` | Kalender user, from the Kalender's origin | Apple Calendar sync, the same shapes as Google's |
+| `/kalender/groups…`, `/kalender/events/:id/rsvp`, `PUT /kalender/hours` | Kalender user, from the Kalender's origin | Group calendars: groups, members and roles, sharing, availability (fresh per request), shared events and answers (ADR 0034) |
 | `GET /push/config` | anyone | VAPID public key for the portal's push subscription (ADR 0005) |
 | `POST /push/test` | signed-in user | Sends a test notification to all of the caller's devices |
 | `GET /image?url=…` | signed-in user | A picture from a public https address (JPEG, PNG, GIF, WebP, AVIF; max 8 MB, 3 redirects, each checked), for apps that need its bytes despite CSP and missing CORS (`mn.image`) |

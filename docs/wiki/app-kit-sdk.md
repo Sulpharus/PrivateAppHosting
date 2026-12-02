@@ -45,6 +45,8 @@ const user = await mn.auth.requireLogin();  // schickt zum zentralen Login, fall
 | `mn.api(id)` | Externe APIs über den Schlüssel-Proxy | [API-Schlüssel](wiki:api-schluessel) |
 | `mn.image(url)` | Ein Bild von einer fremden Seite als Blob (z. B. für ein PDF). Der Browser darf es wegen CSP und fehlendem CORS nicht selbst lesen; `api.<domain>` holt es (nur öffentliche https-Adressen, JPEG/PNG/GIF/WebP/AVIF, höchstens 8 MB). Anders als `mn.api` ohne Schlüssel und ohne Eintrag in `mininode.json` | [API-Schlüssel](wiki:api-schluessel) |
 | `mn.google` | Gmail/Kalender-Tokens für deklarierte Bereiche; `calendarSync` (nur Kalender) | [Google](wiki:google) |
+| `mn.apple` | `calendarSync` für den Apple-/iCloud-Abgleich (nur Kalender, ADR 0033) | [Google](wiki:google) |
+| `mn.calendarGroups` | Gruppenkalender: Gruppen, Mitglieder, Teilen, Verfügbarkeit, gemeinsame Termine, Zusagen (nur Kalender, ADR 0034) | [Gemeinsame Daten](wiki:gemeinsame-daten) |
 | `mn.suite` | Gemeinsame Datensätze und Sammlungen | [Gemeinsame Daten](wiki:gemeinsame-daten) |
 | `mn.notify`, `mn.push` | Glocke und Push; Erinnerungen zu einer Zeit | [Push und Offline](wiki:push-offline) |
 | `mn.people()` | Personen mit Zugriff auf die App, zum Teilen | ADR 0008 |

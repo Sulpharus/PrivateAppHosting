@@ -48,7 +48,6 @@ describe.skipIf(!enabled)('google calendar sync', () => {
   });
   let userId = '';
   let token = '';
-  const created: string[] = [];
 
   // ---- a tiny Google Calendar ----
   let seq = 0;
@@ -146,12 +145,10 @@ describe.skipIf(!enabled)('google calendar sync', () => {
     if (error) throw error;
     userId = data.user.id;
     // apps created here are removed again, so a later `mininode dev` registers them properly
-    const madeApps =
-      await sql`insert into platform.apps (slug, name, description, kind, target, manifest, status)
+    await sql`insert into platform.apps (slug, name, description, kind, target, manifest, status)
       values ('kalender', 'Kalender', 'x', 'static', 'cloudflare', '{}', 'online'),
              ('sportplaner', 'Sportplaner', 'x', 'static', 'cloudflare', '{}', 'online')
-      on conflict (slug) do nothing returning slug`;
-    created.push(...madeApps.map((a) => String(a.slug)));
+      on conflict (slug) do nothing`;
     await sql`insert into platform.app_origins (origin, app_slug) values (${origin}, 'kalender')`;
     await sql`insert into platform.app_grants (user_id, app_slug) values (${userId}, 'kalender')
       on conflict do nothing`;
@@ -187,7 +184,11 @@ describe.skipIf(!enabled)('google calendar sync', () => {
 
   afterAll(async () => {
     await sql`delete from platform.app_origins where origin = ${origin}`;
-    if (created.length) await sql`delete from platform.apps where slug in ${sql(created)}`;
+    // test-made app rows (description 'x', never a real registration), once no test file still
+    // uses the Kalender: whichever file finishes last removes them
+    await sql`delete from platform.apps where slug in ('kalender', 'sportplaner') and description = 'x'
+      and not exists (select 1 from platform.app_origins o
+        where o.app_slug = 'kalender' and o.origin like 'https://kalender-%.test')`;
     await admin.auth.admin.deleteUser(userId);
     await sql.end();
     vi.restoreAllMocks();

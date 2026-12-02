@@ -5,11 +5,20 @@
 // The cron syncs one due user every five minutes. Every run has a subrequest budget (Workers
 // Free: 50 per invocation) and simply continues on the next run when it is used up.
 
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { type Context, Hono } from 'hono';
+import { Hono } from 'hono';
 import { z } from 'zod';
 import type { ApiEnv } from '../env.ts';
 import { type AppContext, problem, requireUser } from '../lib/auth.ts';
+import {
+  type Budget,
+  type Db,
+  kalenderOnly,
+  log,
+  rpc,
+  runSync,
+  SOURCE_ID,
+  SyncError,
+} from '../lib/calsync.ts';
 import {
   type ApplyItem,
   DEFAULT_TZ,
@@ -27,46 +36,6 @@ import { googleSettings } from './google.ts';
 const CALENDAR_API = 'https://www.googleapis.com/calendar/v3';
 export const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar';
 export const GCAL_CRON = '2-59/5 * * * *';
-
-const log = (event: string, detail: Record<string, unknown>) =>
-  console.log(JSON.stringify({ event, ...detail }));
-
-class OutOfBudget extends Error {}
-/** Counts subrequests; a run stops cleanly when its share is used up. */
-class Budget {
-  constructor(private left: number) {}
-  take(): void {
-    if (this.left <= 0) throw new OutOfBudget('subrequest budget used up');
-    this.left--;
-  }
-  get remaining(): number {
-    return this.left;
-  }
-}
-
-/** A failure the user should see in the Kalender ("Google-Zugang erneuern" and so on). */
-class SyncError extends Error {
-  constructor(
-    readonly code: string,
-    message = code,
-  ) {
-    super(message);
-  }
-}
-
-type Db = SupabaseClient;
-
-async function rpc<T>(
-  budget: Budget,
-  db: Db,
-  fn: string,
-  args: Record<string, unknown>,
-): Promise<T> {
-  budget.take();
-  const { data, error } = await db.schema('platform').rpc(fn, args);
-  if (error) throw new Error(`${fn}: ${error.message}`);
-  return data as T;
-}
 
 async function google(
   budget: Budget,
@@ -100,6 +69,7 @@ async function googleFailure(response: Response): Promise<SyncError> {
 }
 
 const enc = encodeURIComponent;
+const PROVIDER = { p_provider: 'google' } as const;
 
 async function accessToken(oauth: GoogleSettings, db: Db, userId: string, budget: Budget) {
   budget.take();
@@ -232,6 +202,7 @@ async function pull(
         p_sync_token: last ? (body.nextSyncToken ?? null) : null,
         p_page_token: last ? null : (body.nextPageToken ?? null),
         p_seen: last && fresh && kind === 'pull' ? seen : null,
+        ...PROVIDER,
       },
     );
     if (result?.failed?.length)
@@ -264,6 +235,7 @@ async function push(budget: Budget, db: Db, token: string, userId: string, targe
   const plan = await rpc<Plan>(budget, db, 'gcal_push_plan', {
     p_user: userId,
     p_limit: Math.max(0, budget.remaining - 1),
+    ...PROVIDER,
   });
   const links: Record<string, unknown>[] = [];
   const removed: string[] = [];
@@ -344,9 +316,12 @@ async function push(budget: Budget, db: Db, token: string, userId: string, targe
     }
   } finally {
     if (links.length || removed.length) {
-      const { error } = await db
-        .schema('platform')
-        .rpc('gcal_save_links', { p_user: userId, p_links: links, p_removed: removed });
+      const { error } = await db.schema('platform').rpc('gcal_save_links', {
+        p_user: userId,
+        p_links: links,
+        p_removed: removed,
+        ...PROVIDER,
+      });
       if (error) log('gcal_save_failed', { user: userId, error: error.message });
     }
   }
@@ -375,17 +350,7 @@ async function syncUser(
 ): Promise<{ ran: boolean; error?: string; paused?: boolean }> {
   const oauth = googleSettings(env);
   if (!oauth) return { ran: false, error: 'google_not_configured' };
-  const db = adminClient(env);
-  const budget = new Budget(size - 2);
-  const state = await rpc<{
-    target_calendar_id: string | null;
-    target_sync_token: string | null;
-    target_page_token: string | null;
-  } | null>(budget, db, 'gcal_begin', { p_user: userId, p_min_gap: minGap }).catch(() => null);
-  if (!state) return { ran: false };
-  let error: string | null = null;
-  let paused = false;
-  try {
+  return runSync(env, 'google', userId, size, minGap, async (budget, db, state) => {
     const token = await accessToken(oauth, db, userId, budget);
     const target = await ensureTarget(budget, token, state.target_calendar_id);
     const list = await calendarList(budget, token, target);
@@ -393,6 +358,7 @@ async function syncUser(
       p_user: userId,
       p_target: target,
       p_list: list,
+      ...PROVIDER,
     });
     const sameTarget = state.target_calendar_id === target;
     await pull(
@@ -411,56 +377,23 @@ async function syncUser(
       .sort((a, b) => (a.pulled_at ?? '').localeCompare(b.pulled_at ?? ''));
     for (const cal of due)
       await pull(budget, db, token, userId, cal.google_id, 'pull', cal.sync_token, cal.page_token);
-  } catch (err) {
-    if (err instanceof OutOfBudget) {
-      paused = true;
-      log('gcal_sync_paused', { user: userId });
-    } else {
-      error = err instanceof SyncError ? err.code : 'sync_failed';
-      log('gcal_sync_failed', { user: userId, error: String(err) });
-    }
-  }
-  const { error: finishError } = await db
-    .schema('platform')
-    .rpc('gcal_finish', { p_user: userId, p_error: error, p_paused: paused });
-  if (finishError) log('gcal_finish_failed', { user: userId, error: finishError.message });
-  return { ran: true, ...(error ? { error } : {}), ...(paused ? { paused } : {}) };
+  });
 }
 
-/** Cron: the user whose sync is most overdue. */
-export async function syncDue(env: ApiEnv): Promise<void> {
-  if (!googleSettings(env)) return;
-  const { data, error } = await adminClient(env).schema('platform').rpc('gcal_due', { p_limit: 1 });
+/** Cron: the Google user whose sync is most overdue; false when nobody was due. */
+export async function syncDue(env: ApiEnv): Promise<boolean> {
+  if (!googleSettings(env)) return false;
+  const { data, error } = await adminClient(env)
+    .schema('platform')
+    .rpc('gcal_due', { p_limit: 1, ...PROVIDER });
   if (error) throw new Error(error.message);
-  for (const userId of (data ?? []) as string[]) await syncUser(env, userId, 48);
+  const users = (data ?? []) as string[];
+  for (const userId of users) await syncUser(env, userId, 48);
+  return users.length > 0;
 }
 
 // ---------- routes ----------
 export const gcal = new Hono<AppContext>();
-
-/**
- * Only the Kalender's own pages (browsers set Origin), for people who may use the Kalender and
- * have passed the second factor: the same checks as /google/token (ADR 0004).
- */
-async function kalenderOnly(c: Context<AppContext>): Promise<Response | null> {
-  const { data } = await adminClient(c.env)
-    .schema('platform')
-    .from('app_origins')
-    .select('app_slug')
-    .eq('origin', (c.req.header('Origin') ?? '').toLowerCase())
-    .maybeSingle<{ app_slug: string }>();
-  if (data?.app_slug !== 'kalender') return problem(403, 'forbidden', 'Nur aus dem Kalender.');
-  const asUser = createClient(c.env.SUPABASE_URL, c.env.SUPABASE_PUBLISHABLE_KEY, {
-    global: { headers: { Authorization: `Bearer ${c.get('token')}` } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: allowed } = await asUser
-    .schema('platform')
-    .rpc('has_grant', { p_slug: 'kalender' });
-  if (allowed !== true)
-    return problem(403, 'forbidden', 'Der Kalender ist für dich nicht freigegeben.');
-  return null;
-}
 
 gcal.get('/', requireUser(), async (c) => {
   const refused = await kalenderOnly(c);
@@ -476,6 +409,7 @@ gcal.get('/', requireUser(), async (c) => {
       .from('gcal_sync')
       .select('enabled, push_sources, status, error, last_sync_at')
       .eq('user_id', userId)
+      .eq('provider', 'google')
       .maybeSingle<{
         enabled: boolean;
         push_sources: string[];
@@ -487,6 +421,7 @@ gcal.get('/', requireUser(), async (c) => {
       .from('gcal_calendars')
       .select('google_id, name, color, enabled, writable, collection_id')
       .eq('user_id', userId)
+      .eq('provider', 'google')
       .order('name'),
   ]);
   return c.json({
@@ -513,9 +448,7 @@ gcal.get('/', requireUser(), async (c) => {
 
 const settingsSchema = z.object({
   enabled: z.boolean(),
-  pushSources: z
-    .array(z.string().regex(/^(col:[0-9a-f-]{36}|app:[a-z][a-z0-9-]{0,30}[a-z0-9]:[a-z_]{1,40})$/))
-    .max(100),
+  pushSources: z.array(z.string().regex(SOURCE_ID)).max(100),
   calendars: z
     .record(z.string().min(1).max(300), z.boolean())
     .refine((o) => Object.keys(o).length <= 250, 'too many calendars')
@@ -533,13 +466,14 @@ gcal.put('/', requireUser(), async (c) => {
   const db = adminClient(c.env).schema('platform');
   const { error } = await db.from('gcal_sync').upsert({
     user_id: userId,
+    provider: 'google',
     enabled: parsed.data.enabled,
     push_sources: [...new Set(parsed.data.pushSources)],
     requested_at: new Date().toISOString(),
   });
   if (error) return problem(500, 'db_error', 'Speichern fehlgeschlagen.');
   if (!parsed.data.enabled) {
-    const { error: offError } = await db.rpc('gcal_disable', { p_user: userId });
+    const { error: offError } = await db.rpc('gcal_disable', { p_user: userId, ...PROVIDER });
     if (offError) return problem(500, 'db_error', 'Abschalten fehlgeschlagen.');
     log('gcal_disabled', { user: userId });
     return c.json({ ok: true });
@@ -548,6 +482,7 @@ gcal.put('/', requireUser(), async (c) => {
     const { error: calError } = await db.rpc('gcal_set_calendars', {
       p_user: userId,
       p_switches: parsed.data.calendars,
+      ...PROVIDER,
     });
     if (calError) return problem(500, 'db_error', 'Kalender konnten nicht umgestellt werden.');
   }

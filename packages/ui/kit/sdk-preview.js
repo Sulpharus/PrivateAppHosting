@@ -445,6 +445,35 @@
         throw new GoogleError('Google ist nur auf MiniNode verfügbar.', 'google_not_connected');
       },
     },
+    // The Kalender's Apple sync and group calendars (ADR 0033, 0034) exist only on MiniNode.
+    apple: {
+      connectUrl: () => '#apple',
+      calendarSync: async () => {
+        throw new Error('Apple Kalender ist nur auf MiniNode verfügbar.');
+      },
+    },
+    calendarGroups: Object.fromEntries(
+      [
+        'overview',
+        'create',
+        'rename',
+        'remove',
+        'addMember',
+        'updateMember',
+        'removeMember',
+        'setShares',
+        'availability',
+        'saveEvent',
+        'deleteEvent',
+        'rsvp',
+        'setHours',
+      ].map((name) => [
+        name,
+        async () => {
+          throw new Error('Gruppenkalender gibt es nur auf MiniNode.');
+        },
+      ]),
+    ),
     api: () => {
       const fail = async () => {
         throw new ExternalApiError(

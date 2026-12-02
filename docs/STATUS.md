@@ -3,7 +3,7 @@
 Where things stand, what the owner still has to do, and what a new session should know.
 Update it at the end of every working session; history belongs in git, not here.
 
-Last updated: 2026-11-27 (fix: the portal viewer blocked pages an app made itself, e.g. Rechnungen PDFs, frame-src now allows blob: and data:; before: portal viewers ADR 0032, Rechnungen, app logos).
+Last updated: 2026-12-02 (Kalender: Google sync checked and busy/free added, Apple/iCloud two-way sync over CalDAV ADR 0033, group calendars with free-time overlap and invitations ADR 0034; before: portal viewers fix, ADR 0032).
 
 ## Start here
 
@@ -41,7 +41,9 @@ Where things are documented:
 | Portal viewers | The installed portal opens apps at `/a/<slug>/<path>` in a full-screen frame, so Chrome's out-of-scope bar never appears (`scope_extensions` does nothing on Android, checked in Chromium's source). Gate CSP `frame-ancestors` = portal origin; `pwa.js` and the SDK hand cross-origin links to the portal (`mn:open`). Verwaltung → Einstellungen switches outside sites into `/web?url=` (own bar, sandboxed frame) after `GET /frame-check` on the API; refused pages open as before. Manifest `theme_color` dark. Not yet tried on a device | ADR 0032, `apps/portal/src/routes/Viewers.tsx`, `apps/portal/src/lib/viewer.ts`, `apps/api/src/routes/frame-check.ts`, `packages/gate/assets/pwa.js`, `supabase/migrations/20261126090000_instance_settings.sql` |
 | Suite core | Shared records, collections, app type grants, `mn.suite` | ADR 0002, `docs/suite/data-types.md` |
 | Kalender | Views, own events, recurrence, reminders, sources, ICS, shared calendars | `hosted/kalender`, runbook `kalender.md` |
-| Google Calendar | Two-way sync with a "MiniNode" calendar | ADR 0010 |
+| Google Calendar | Two-way sync with a "MiniNode" calendar, busy/free (transparency) included; checked 2026-12-02, waits only for the owner's secrets | ADR 0010 |
+| Apple Calendar | Two-way iCloud sync over CalDAV with an app-specific password (Dein Konto → Apple Kalender, sealed with `VAULT_KEY`); same engine as Google (`lib/calsync.ts`), `gcal_*` per provider; tested against an in-memory CalDAV server, not yet against real iCloud | ADR 0033, `apps/api/src/routes/acal.ts`, `apps/api/src/lib/{caldav,ical}.ts` |
+| Group calendars | Kalender tab "Gruppen": roles (owner, co-owners, may-create switch), per-source sharing busy only / with details, available hours, week lanes with shaded common free time, list on phones, six weeks, find a time, shared events with invitations; accepted copies in "Meine Termine" | ADR 0034, `hosted/kalender/{groups,busy}.js`, `apps/api/src/routes/groups.ts`, `supabase/migrations/20261202090100_kalender_groups.sql` |
 | Haushalt | Fixed costs (end date, amount changes, statement matching), "Dein Monat", statistics, PDF statement import (pdf.js vendored) | `hosted/haushalt` |
 | Kalender map | View Karte: pins, ways and travel times (OpenStreetMap routing), start point, map styles; Aether Notes shows where people live (pins, heat map, towns, who lives nearby) and hands meetups to the Kalender | `hosted/kalender/map.js`, `hosted/kalender/route.js`, `hosted/aether-notes/src/components/MapView.tsx` |
 | Kalender sources | Sportplaner sessions (`activity`) and Haushalt payments (`contract`) as suite records | `hosted/sportplaner/js/suite.js`, `hosted/haushalt/plan.js` |
@@ -129,6 +131,10 @@ since the PR #12 deploy. Earlier deploys stopped at medialog and never shipped t
 
 ## Waiting on the owner
 
+0000. **Kalender: Google, Apple and groups (ADR 0010, 0033, 0034), after merging and deploying:**
+   - Google: set the consent screen to **In production**, add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY` to the environment `production`, run *Deploy*, then Dein Konto → Google → Verbinden + Freigeben and Kalender → Google Kalender → on (runbook `kalender.md`, owner checklist).
+   - Apple: make an app-specific password at account.apple.com, Dein Konto → Apple Kalender, then Kalender → Apple Kalender → on. Check that "MiniNode" appears on the iPhone, that an event made on the iPhone in "MiniNode" or in an iCloud calendar shows up here, and that moving one occurrence of a series on the iPhone arrives as a single event. This was never run against real iCloud (only against an in-memory CalDAV server), so report anything odd with the API log lines `acal_*`.
+   - Groups: with a second person, make a group, share "Meine Termine", plan an event, accept it on the other account.
 000. **Portal viewers (ADR 0032): try on the tablet after the deploy.** Close and reopen the installed MiniNode app, open Typetrainer: no light bar on top. Check sign-out from an app, a link from an app to another app, and (after switching on Verwaltung → Einstellungen → "Externe Seiten im eigenen Viewer") a Wikipedia link (opens with MiniNode's bar) and a GitHub link (opens under Chrome's bar). Android may take a day to pick up the dark `theme_color`.
 00. **Updates (ADR 0028) were never run against GitHub from here.** Try them once: Verwaltung → Updates → MiniNode (needs `LIBRARY_DISPATCH_TOKEN` and a release newer than the installed one), and with an app that has `"repository"` in its mininode.json. Optional: secret `INTEGRATE_TOKEN` with *Workflows: read and write* so workflow files update too (otherwise the pull request says they were skipped). The first platform update on an installation made before this change has no file list yet, so it removes nothing; later ones do.
 0. **Before merging the anywhere-installable work (ADR 0026), upgrade the physical server once:**
@@ -172,7 +178,8 @@ since the PR #12 deploy. Earlier deploys stopped at medialog and never shipped t
 3. **Google (sign-in, Gmail and Calendar in apps, Kalender sync):** the code is complete, but the
    deploy skips it because the GitHub environment `production` has no `GOOGLE_CLIENT_ID`,
    `GOOGLE_CLIENT_SECRET` or `GOOGLE_TOKEN_KEY` (checked in the 2026-10-20 deploy logs). Create the
-   OAuth client (`setup-cloudflare.md` (section 9, Google)), add the three secrets (`GOOGLE_TOKEN_KEY`: `openssl rand
+   OAuth client (`setup-cloudflare.md` (section 9, Google); consent screen **In production**, not Testing, or
+   refresh tokens expire after seven days), add the three secrets (`GOOGLE_TOKEN_KEY`: `openssl rand
    -base64 32`, keep a copy), run a deploy, then connect Google under "Dein Konto" and switch on
    "Google Kalender" in the Kalender. Until then *Dein Konto* shows the admin a card with these
    steps.
@@ -324,6 +331,12 @@ since the PR #12 deploy. Earlier deploys stopped at medialog and never shipped t
   - The container restarts now and then. Run both again when `docker ps` fails.
   - Integration tests: `scripts/with-local-supabase.sh pnpm --filter <pkg> exec vitest run <file>`.
   - e2e: `pnpm e2e <spec>`.
+  - Docker Hub rate limits can stop `supabase start` (realtime image) and `pnpm db:test` (pg_prove
+    image). Then set `[realtime] enabled = false` in `supabase/config.toml` for the start (do not
+    commit it), and run the pgTAP files with psql: `psql "$DB_URL" -f supabase/tests/00_helpers.test.sql`,
+    then each file, failing on `not ok` (all files pass this way).
+  - Locally no API Worker runs; the SDK calls `localhost:5173/api/…`. `e2e/kalender-groups.spec.ts`
+    answers those calls with the API app in the test process (`page.route` → `app.request`).
   - For screenshots: write a temporary spec under `e2e/` that saves into the scratchpad, run
     it, and delete it.
 - **Stale dev servers.**

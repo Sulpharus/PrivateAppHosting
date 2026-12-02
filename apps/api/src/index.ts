@@ -4,12 +4,14 @@ import { z } from 'zod';
 import type { ApiEnv } from './env.ts';
 import { type AppContext, problem, requireUser } from './lib/auth.ts';
 import { adminClient } from './lib/supabase.ts';
+import { acal, syncAppleDue } from './routes/acal.ts';
 import { apis } from './routes/apis.ts';
 import { backups } from './routes/backups.ts';
 import { appExports } from './routes/exports.ts';
 import { frameCheck } from './routes/frame-check.ts';
 import { GCAL_CRON, gcal, syncDue } from './routes/gcal.ts';
 import { google } from './routes/google.ts';
+import { groups } from './routes/groups.ts';
 import { hooks } from './routes/hooks.ts';
 import { image } from './routes/image.ts';
 import { confirmUrl, invites } from './routes/invites.ts';
@@ -72,6 +74,8 @@ app.route('/', image);
 app.route('/', frameCheck);
 app.route('/google/calendar', gcal);
 app.route('/google', google);
+app.route('/apple', acal);
+app.route('/kalender', groups);
 app.route('/hooks', hooks);
 app.route('/push', push);
 app.route('/invites', invites);
@@ -189,10 +193,16 @@ export async function maintenance(env: ApiEnv): Promise<void> {
 export default {
   fetch: app.fetch,
   async scheduled(controller, env, ctx) {
-    // Its own trigger (and so its own subrequest limit): one Google Calendar sync (ADR 0010).
+    // Its own trigger (and so its own subrequest limit): one calendar sync, Google (ADR 0010)
+    // or Apple (ADR 0033). Each gets the whole run; when both have someone due they take turns.
     if (controller.cron === GCAL_CRON) {
+      const appleFirst =
+        Math.floor(new Date(controller.scheduledTime).getUTCMinutes() / 5) % 2 === 1;
       ctx.waitUntil(
-        syncDue(env).catch((error: unknown) =>
+        (async () => {
+          if (appleFirst ? await syncAppleDue(env) : await syncDue(env)) return;
+          await (appleFirst ? syncDue(env) : syncAppleDue(env));
+        })().catch((error: unknown) =>
           console.error(JSON.stringify({ event: 'gcal_cron_failed', error: String(error) })),
         ),
       );
