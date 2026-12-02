@@ -7,6 +7,14 @@ summary: Was zuletzt neu im System ist, mit Datum und Fundort (neueste zuerst)
 
 Jede Änderung am System bekommt hier eine Zeile (siehe [Wissen aktuell halten](wiki:wissen-pflegen)). Neueste zuerst.
 
+## Dezember 2026
+
+| Datum | Neu | Wo |
+| --- | --- | --- |
+| 02.12. | **Gruppenkalender**: Im Kalender unter „Gruppen“ Gruppen mit anderen MiniNode-Personen anlegen, festlegen, was die anderen von deinem Kalender sehen (nur belegt oder mit Details), eigene Zeiten setzen und sehen, wann ihr gemeinsam frei seid (Woche, Liste auf dem Handy, 6 Wochen, „Termin finden“). Gemeinsame Termine mit Einladung: erst nach der Zusage stehen sie im eigenen Kalender. Rollen Inhaber, Mitinhaber, Mitglied; wer Termine anlegen darf, legen Inhaber und Mitinhaber fest. Termine haben neu „Ganztägig belegt“ bzw. „In Gruppen als frei zeigen“ | Kalender → Gruppen; [Gemeinsame Daten](wiki:gemeinsame-daten), ADR 0034 |
+| 02.12. | **Apple Kalender**: Der Kalender gleicht in beide Richtungen mit iCloud ab (iPhone, iPad, Mac), wie mit Google: wählen, was in den iCloud-Kalender „MiniNode“ geht und welche iCloud-Kalender hereinkommen. Verbinden unter *Dein Konto* mit Apple-ID und app-spezifischem Passwort | Dein Konto → Apple Kalender; Kalender → Apple Kalender; [Google, Apple und Kalender-Sync](wiki:google), ADR 0033 |
+| 02.12. | **Google Kalender geprüft**: Frei/belegt reist jetzt mit; der Rest des Syncs war fertig. Es fehlen nur die Zugangsdaten (Startup-Guide → Google verbinden), mit Veröffentlichungsstatus *In production* | [Google, Apple und Kalender-Sync](wiki:google) |
+
 ## Oktober 2026
 
 | Datum | Neu | Wo |

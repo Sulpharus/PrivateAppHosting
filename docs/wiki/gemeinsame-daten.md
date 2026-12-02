@@ -65,9 +65,31 @@ steht unter *Bereichs-Einstellungen → Geburtstage*. Die Apps brauchen dafür d
 Ein unbekanntes Jahr wird als 1904 geschrieben (das Alter bleibt dann leer); ein 29. Februar erscheint in der Wunschliste in Nicht-Schaltjahren am 28.,
 im Kalender nur in Schaltjahren. Die Geburtstage der MiniNode-Personen stehen unter *Dein Konto → Geburtstag* ([Anmeldung](wiki:anmeldung)).
 
-## Google Kalender
+## Google und Apple Kalender
 
-Der Kalender kann **in beide Richtungen** mit Google synchronisieren: siehe [Google](wiki:google) (ADR 0010).
+Der Kalender kann **in beide Richtungen** mit Google (ADR 0010) und mit Apple/iCloud (ADR 0033) synchronisieren: siehe [Google, Apple und Kalender-Sync](wiki:google).
+
+## Gruppenkalender (ADR 0034)
+
+Im Kalender unter **Gruppen** (Taste G) planen MiniNode-Personen gemeinsam, ohne einander ihren ganzen Kalender zu zeigen:
+
+- **Gruppe**: anlegen, Leute hinzufügen (alle, die den Kalender nutzen dürfen). Jede Person hat eine eigene Farbe und ihre Initialen.
+  Rollen: der **Inhaber** ernennt Mitinhaber, übergibt oder löscht die Gruppe; **Mitinhaber** fügen Leute hinzu, entfernen Mitglieder
+  (keine Mitinhaber) und legen fest, wer Termine anlegen darf; **Mitglieder** teilen ihre Zeit und sagen zu oder ab.
+- **Was ich teile**: je Gruppe und Quelle „nicht teilen“, „nur belegt“ (farbige Fläche ohne Titel und Ort) oder „mit Details“. Kalender,
+  die einem nicht gehören (Familienkalender, fremde Google-Kalender), gehen nur als „belegt“. Wer nichts teilt, gilt überall als frei.
+- **Meine Zeiten**: wann man grundsätzlich Zeit hat (Standard Mo–Fr 17–22 Uhr, Sa–So 9–22 Uhr), gilt für alle Gruppen.
+- **Belegt** sind Termine mit Uhrzeit; ganztägige wie Geburtstage stehen oben am Tag, machen aber nicht belegt, außer sie sind im Termin als
+  „Ganztägig belegt“ markiert (z. B. Urlaub). Ein Termin mit Uhrzeit lässt sich „in Gruppen als frei zeigen“.
+- **Ansicht**: je Person eine Spalte in ihrer Farbe, grün hinterlegt, wo die Gewählten gemeinsam frei sind (je kräftiger, desto mehr Leute;
+  Rand = alle). Personen lassen sich oben aus der Berechnung nehmen. Auf dem Handy eine Liste der freien Zeiten je Tag; dazu „6 Wochen“
+  mit den gemeinsamen freien Stunden je Tag. **Termin finden** schlägt die nächsten passenden Zeiten für Dauer und Personen vor.
+- **Gemeinsame Termine**: wer darf, plant einen Termin und wählt, wer dabei ist. Die anderen bekommen eine **Einladung** (Zahl am Tab
+  „Gruppen“). Erst nach „Zusagen“ steht der Termin in ihren „Meinen Terminen“ (und damit auch in Google oder Apple, wenn das abgeglichen
+  wird) und sie gelten in der Gruppe als „dabei“. Änderungen am Termin kommen bei allen an; im eigenen Kalender ist die Kopie schreibgeschützt,
+  „Absagen“ nimmt sie wieder heraus.
+
+Die Verfügbarkeit wird bei jedem Öffnen frisch vom Server geholt, nichts davon liegt zwischengespeichert bei anderen.
 
 ## SDK
 

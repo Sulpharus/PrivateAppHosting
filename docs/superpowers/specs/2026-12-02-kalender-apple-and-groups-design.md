@@ -297,3 +297,16 @@ Marked above as "builder's call":
 - Exact colours and visual details, within the UI rules.
 - Group join without acceptance.
 - How co-owners interact with the "may create" switch: they may set it (confirmed with the owner).
+
+## Built differently than drafted (recorded in ADR 0033 and 0034)
+
+- **Group data** lives in `platform.kal_*` (service role, behind `/kalender/*`), not `app_kalender`:
+  availability reads other people's records and accepting writes into their calendars, which only
+  the API can do safely.
+- **Series are expanded in the Kalender**, not the Worker: the Worker runs in UTC and `rrule.js`
+  keeps wall-clock times in the runtime's zone. The server still gathers and filters everything
+  fresh per request (approach A's point), so no shared code package was needed.
+- **Apple passwords are sealed with `VAULT_KEY`** (present on every installation), not a new key.
+- **`gcal_*` generalised with a `provider` column** (the tables held only Google rows), one engine.
+- **New members may create events** until the owner or a co-owner switches it off.
+- **No push notification for invitations** yet: a badge on the "Gruppen" tab.

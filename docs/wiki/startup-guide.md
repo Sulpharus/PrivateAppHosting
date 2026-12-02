@@ -88,7 +88,10 @@ In **Dein Konto**: *Benachrichtigungen* je Gerät einschalten (nötig für Erinn
 
 ## Google verbinden (optional)
 
-Für „Mit Google anmelden“, Gmail/Kalender in Apps und den Kalender-Sync: OAuth-Client einrichten, Geheimnisse setzen, danach unter *Dein Konto* Google verbinden ([Google](wiki:google)).
+Für „Mit Google anmelden“, Gmail/Kalender in Apps und den Kalender-Sync: OAuth-Client einrichten (Zustimmungsbildschirm auf **In production**,
+sonst bricht der Sync nach sieben Tagen ab), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` und `GOOGLE_TOKEN_KEY` als Geheimnisse setzen, Deploy
+starten, danach unter *Dein Konto* Google verbinden und im Kalender „Google Kalender“ einschalten ([Google](wiki:google)).
+Für iPhone, iPad und Mac braucht es nichts weiter: unter *Dein Konto → Apple Kalender* mit Apple-ID und app-spezifischem Passwort verbinden.
 
 ## Den Heimserver anschließen (optional)
 

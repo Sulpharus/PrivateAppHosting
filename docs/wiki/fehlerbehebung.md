@@ -79,7 +79,9 @@ Meist eine **zwischengespeicherte** PWA-Version: Seite neu laden oder die App sc
 | „Schlüssel fehlt“ in einer App | Verwaltung → API-Schlüssel: Schlüssel eintragen (oder Person trägt persönlichen ein) |
 | `budget_exceeded` | KI-Budget aufgebraucht: Verwaltung → KI-Proxy erhöhen |
 | Kalender zeigt nichts | Gemeinsame Daten genehmigen ([Gemeinsame Daten](wiki:gemeinsame-daten)) |
-| Google-Sync Fehler | [Google](wiki:google), Tabelle am Ende |
+| Google- oder Apple-Sync Fehler | [Google, Apple und Kalender-Sync](wiki:google), Tabellen dort |
+| In einer Gruppe ist jemand immer frei | die Person teilt dort nichts: sie wählt im Kalender unter Gruppen → **Was ich teile** ihre Kalender ([Gemeinsame Daten](wiki:gemeinsame-daten)) |
+| Gemeinsamer Termin fehlt im eigenen Kalender | erst nach **Zusagen** steht er dort (Einladungen oben unter Gruppen) |
 | Sicherung scheitert | Protokoll lesen: oft fehlt `BACKUP_PASSPHRASE` (16+ Zeichen) oder `SUPABASE_DB_URL` |
 | App gelöscht, kommt wieder | der Pull Request mit dem entfernten Code wurde nicht gemergt ([App löschen](wiki:app-loeschen)) |
 

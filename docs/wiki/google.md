@@ -1,17 +1,19 @@
 ---
-title: Google-Dienste und Kalender-Sync
+title: Google, Apple und Kalender-Sync
 category: daten
 order: 30
-summary: Mit Google anmelden, Gmail und Kalender in Apps, und der Sync des Kalenders
+summary: Mit Google anmelden, Gmail und Kalender in Apps, und der Sync des Kalenders mit Google und Apple
 ---
 
 ## Mit Google anmelden (optional)
 
-**Stand 21.10.2026:** Der Code ist fertig (Anmelden, Gmail und Kalender in Apps, Kalender-Sync). Auf {{domain}} fehlen noch die Zugangsdaten: die
-GitHub-Umgebung `production` hat weder `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` noch `GOOGLE_TOKEN_KEY`, darum überspringt der Deploy Google.
+**Stand 02.12.2026:** Der Code ist fertig und geprüft (Anmelden, Gmail und Kalender in Apps, Kalender-Sync in beide Richtungen, auch
+frei/belegt). Auf {{domain}} fehlen noch die Zugangsdaten: die GitHub-Umgebung `production` hat weder `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`
+noch `GOOGLE_TOKEN_KEY`, darum überspringt der Deploy Google.
 Solange Google aus ist, zeigt *Dein Konto* dem Admin eine Karte mit den Schritten; alle anderen sehen keinen Google-Bereich.
 
-Einrichten in der Google-Cloud-Konsole (OAuth-Zustimmungsbildschirm, Veröffentlichungsstatus *In production*, Gmail- und Calendar-API
+Einrichten in der Google-Cloud-Konsole (OAuth-Zustimmungsbildschirm, Veröffentlichungsstatus **In production**, nicht *Testing*: im
+Testmodus verfällt Googles Zugang nach sieben Tagen und der Kalender-Sync bricht jede Woche ab; Gmail- und Calendar-API
 aktivieren, OAuth-Client mit Rückleitung `https://<supabase>/auth/v1/callback`), danach `GOOGLE_CLIENT_ID` und `GOOGLE_CLIENT_SECRET` als
 GitHub-Geheimnisse; der nächste Deploy schaltet den Anbieter ein. Anleitung: Runbook `setup-cloudflare.md` (section 9, Google). Nicht zur Prüfung einreichen: die
 Warnung „Google hat diese App nicht überprüft“ ist hier normal (bis 100 Konten).
@@ -50,3 +52,31 @@ Voraussetzungen: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY` 
 | Ein Google-Kalender soll nicht herein | im Google-Kalender-Blatt ausschalten; seine Termine gehen in den Papierkorb, bei Google ändert sich nichts |
 
 Ausschalten lässt „MiniNode“ in Google stehen und entfernt die Google-Kalender aus MiniNode.
+
+Frei oder belegt („Verfügbarkeit“ in Google) reist mit: ein Termin, der in Google als *frei* steht, ist im Kalender „als frei gezeigt“ und
+zählt in [Gruppenkalendern](wiki:gemeinsame-daten) nicht als belegt.
+
+## Apple Kalender (ADR 0033)
+
+Der Kalender gleicht genauso mit dem Kalender von iPhone, iPad und Mac (iCloud) ab, in beide Richtungen. Apple bietet dafür nur CalDAV mit
+einem **app-spezifischen Passwort**; dein Apple-Passwort sieht MiniNode nie.
+
+1. Auf [account.apple.com](https://account.apple.com/account/manage) unter *Anmelden und Sicherheit → App-spezifische Passwörter* ein
+   Passwort erzeugen (Name z. B. „MiniNode“). Es sieht aus wie `abcd-efgh-ijkl-mnop`.
+2. Im Portal unter *Dein Konto → Apple Kalender* Apple-ID und dieses Passwort eintragen. MiniNode prüft es sofort bei iCloud und speichert
+   es verschlüsselt (mit `VAULT_KEY`, [Geheimnisse](wiki:geheimnisse)); nur die API kann es lesen.
+3. Im Kalender: **Apple Kalender** (Kopfzeile) einschalten und wählen, was nach iCloud soll und welche iCloud-Kalender herein sollen. Der
+   Sync legt in iCloud den Kalender „MiniNode“ an. Er läuft alle fünf Minuten (abwechselnd mit Google), beim Öffnen und nach Änderungen.
+
+Eine Einrichtung durch den Admin braucht es nicht: Der Schalter erscheint, sobald `VAULT_KEY` gesetzt ist (wie für API-Schlüssel).
+Wiederholungen mit einzeln verschobenen Terminen bleiben in iCloud erhalten; MiniNode ändert nur, was zum Termin gehört.
+
+| Symptom | Prüfen |
+| --- | --- |
+| „Apple hat die Anmeldung abgelehnt“ beim Verbinden | Apple-ID (E-Mail) und das **app-spezifische** Passwort prüfen, nicht das Apple-Passwort |
+| Status „Apple hat das Passwort abgelehnt“ | Das Passwort wurde widerrufen oder das Apple-Passwort geändert: unter *Dein Konto* neu verbinden |
+| Status „Fehler“ | API-Logs: `acal_sync_failed` nennt den Grund; nach einer Stunde neuer Versuch |
+| Ein iCloud-Termin fehlt | API-Logs: `acal_apply_failed` |
+
+*Dein Konto → Apple Kalender → Trennen* löscht das Passwort und schaltet den Sync aus; „MiniNode“ bleibt in iCloud stehen, die iCloud-Kalender
+verschwinden aus MiniNode.

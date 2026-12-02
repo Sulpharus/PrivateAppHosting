@@ -1,6 +1,6 @@
 # ADR 0010: Google Calendar sync for the Kalender
 
-- Status: accepted
+- Status: accepted (extended by ADR 0033: the tables and functions take a provider, Apple joins)
 - Date: 2026-09-30
 
 ## Context

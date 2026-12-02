@@ -149,9 +149,12 @@ DNS is explicit: CI creates one record per app. There is no wildcard catch-all.
   `mininode.json` (`suite.uses`); the admin grants them under Verwaltung → Gemeinsame Daten.
   Writes go only through `suite_upsert` / `suite_delete` (identity merge, per-field priority,
   JSON-schema check); deletes go to a 30-day bin. The Kalender reads everything dated from here.
-- **Google Calendar sync (ADR 0010):** `platform.gcal_*`, service role only; the API Worker
-  mirrors chosen Kalender sources into a Google calendar "MiniNode" and pulls the user's Google
-  calendars in, both ways.
+- **Calendar sync (ADR 0010, 0033):** `platform.gcal_*` per provider (Google, Apple over CalDAV),
+  service role only; the API Worker mirrors chosen Kalender sources into a calendar "MiniNode" and
+  pulls the user's calendars in, both ways.
+- **Group calendars (ADR 0034):** `platform.kal_*`, service role only, behind `/kalender/*` on the
+  API; availability is gathered per request, accepted shared events are copied into the
+  participant's own calendar.
 - **Migrations:** platform migrations live in `supabase/migrations`; each app's SQL lives in
   `hosted/<slug>/db/`. Both are applied by CI, first to staging, then to production.
 - **Backups and restore drill** as in §2. The drill restores the latest backup into a local
@@ -384,6 +387,8 @@ Everyday apps and platform features that grew next to the phases, each with its 
 | Suite core (shared records, collections, app grants) | done, lean phase | ADR 0002, `docs/suite/data-types.md` |
 | Kalender (own, shared and other apps' dates) | done | `hosted/kalender` |
 | Google Calendar two-way sync | done | ADR 0010, `docs/runbooks/kalender.md` |
+| Apple (iCloud) Calendar two-way sync over CalDAV | done | ADR 0033, `docs/runbooks/kalender.md` |
+| Group calendars: shared availability, free-time overlap, invitations | done | ADR 0034, `hosted/kalender/groups.js` |
 | Haushalt: PDF statements, fixed costs, Dein Monat, statistics | done | `hosted/haushalt` |
 | Sportplaner and Haushalt write their dates as suite records | done | planned sessions (`activity`), payments of fixed costs (`contract`) |
 | App library with one-click physical server installs (Jellyfin, n8n …) | done, needs the physical server | ADR 0011, `docs/runbooks/app-library.md` |
