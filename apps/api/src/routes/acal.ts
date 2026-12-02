@@ -45,7 +45,7 @@ export function caldavKey(env: ApiEnv): string | null {
   return env.VAULT_KEY || null;
 }
 
-interface Account {
+export interface Account {
   dav: CalDav;
   home: string;
 }
@@ -81,7 +81,7 @@ async function account(env: ApiEnv, db: Db, userId: string, budget: Budget): Pro
  * made by hand on the iPhone counts), else a new one. If iCloud refuses to create it, the person
  * is asked to make it themselves.
  */
-async function ensureTarget(a: Account, path: string | null): Promise<string> {
+export async function ensureTarget(a: Account, path: string | null): Promise<string> {
   if (path && (await a.dav.exists(new URL(path, a.home).toString()))) return path;
   const named = (await a.dav.calendars(a.home)).find(
     (c) => c.writable && c.name.trim().toLowerCase() === TARGET_NAME.toLowerCase(),
@@ -94,7 +94,7 @@ async function ensureTarget(a: Account, path: string | null): Promise<string> {
       `mininode-${crypto.randomUUID().slice(0, 8)}`,
     );
   } catch (err) {
-    if (err instanceof CalDavError && [400, 403, 405, 415, 501].includes(err.status))
+    if (err instanceof CalDavError && [400, 403, 405, 409, 415, 424, 501].includes(err.status))
       throw new SyncError('apple_no_target', err.message);
     throw err;
   }

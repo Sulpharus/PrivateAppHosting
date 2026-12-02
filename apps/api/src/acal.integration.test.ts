@@ -104,7 +104,10 @@ describe.skipIf(!enabled)('apple calendar sync', () => {
       );
     if (method === 'PROPFIND')
       return calendars.has(path)
-        ? ms(207, `<d:response><d:href>${path}</d:href></d:response>`)
+        ? ms(
+            207,
+            `<d:response><d:href>${path}</d:href><d:propstat><d:prop><d:resourcetype><d:collection/><c:calendar/></d:resourcetype></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`,
+          )
         : new Response('', { status: 404 });
     // the Workers runtime refuses MKCALENDAR as a method: calendars come from extended MKCOL
     if (method === 'MKCALENDAR') return new Response('', { status: 400 });

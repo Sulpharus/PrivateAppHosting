@@ -74,6 +74,9 @@ einem **app-spezifischen Passwort**; dein Apple-Passwort sieht MiniNode nie.
 3. Im Kalender: **Apple Kalender** (Kopfzeile) einschalten und wählen, was nach iCloud soll und welche iCloud-Kalender herein sollen. Der
    Sync legt in iCloud den Kalender „MiniNode“ an. Er läuft alle fünf Minuten (abwechselnd mit Google), beim Öffnen und nach Änderungen.
 
+Gibt es in iCloud schon einen Kalender „MiniNode“ (z. B. von Hand angelegt), nimmt der Abgleich ihn als Ziel; er erscheint dann nicht mehr
+zusätzlich unter „Aus iCloud zeigen“, seine Termine kommen über das Ziel herein.
+
 Eine Einrichtung durch den Admin braucht es nicht: Der Schalter erscheint, sobald `VAULT_KEY` gesetzt ist (wie für API-Schlüssel).
 Wiederholungen mit einzeln verschobenen Terminen bleiben in iCloud erhalten; MiniNode ändert nur, was zum Termin gehört.
 

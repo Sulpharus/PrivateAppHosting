@@ -125,7 +125,13 @@ describe('CalDAV client', () => {
   });
 
   it('creates calendars with extended MKCOL, never MKCALENDAR (Workers refuse that method)', async () => {
-    const f = fake(() => new Response(null, { status: 201 }));
+    const f = fake((call) =>
+      call.method === 'MKCOL'
+        ? new Response(null, { status: 201 })
+        : xml(
+            `<multistatus xmlns="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav"><response><href>/123/calendars/mn/</href><propstat><prop><resourcetype><collection/><C:calendar/></resourcetype></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>`,
+          ),
+    );
     const dav = new CalDav('a@b.c', 'x', f.take, f.fetcher);
     expect(
       await dav.mkcalendar('https://p42-caldav.icloud.com/123/calendars/', 'MiniNode', 'mn'),

@@ -87,7 +87,7 @@ google.post('/connect', requireUser(), async (c) => {
   if (badKey) {
     log('google_key_invalid', { problem: badKey });
     return problem(
-      500,
+      503,
       'google_key_invalid',
       `GOOGLE_TOKEN_KEY ist kein gültiger Schlüssel (${badKey}). Neu erzeugen mit „openssl rand -base64 32“, in GitHub ersetzen und Deploy starten.`,
     );
