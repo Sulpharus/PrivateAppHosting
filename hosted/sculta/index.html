@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="de" data-accent="teal">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title data-i18n="app.title">Sculta</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/_mininode/ui.css">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/_mininode/ui.js"></script>
+  <script src="/_mininode/i18n.js"></script>
+  <script src="/_mininode/sdk.js" defer></script>
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body class="mn-app">
+  <div class="mn-page">
+    <header class="mn-top"><div class="mn-top-inner">
+      <div class="mn-top-text"><a class="mn-home" href="/" data-i18n="nav.allAppsBack">← Alle Apps</a><h1 id="title" tabindex="-1" data-i18n="app.title">Sculta</h1><p class="mn-sub" id="subtitle"></p></div>
+      <div class="mn-top-tools sc-tools">
+        <label class="sc-select"><span class="mn-sr-only" data-i18n="project.label">Projekt</span>
+          <select id="project" class="mn-field"></select></label>
+        <button type="button" class="mn-btn mn-btn--primary" id="new" data-i18n="project.new">Neu</button>
+        <button type="button" class="mn-btn" id="rename" data-i18n="project.rename">Umbenennen</button>
+        <button type="button" class="mn-btn mn-btn--danger" id="remove" data-i18n="project.delete">Löschen</button>
+      </div>
+    </div></header>
+    <div class="mn-banner mn-banner--bad" id="fatal" role="alert" hidden></div>
+    <main class="mn-main sc-main" id="main" tabindex="-1">
+      <section class="mn-card sc-view" aria-labelledby="view-h">
+        <div class="sc-head">
+          <h2 id="view-h" data-i18n="view.title">Vorschau</h2>
+          <div class="mn-seg" id="views" role="toolbar" data-i18n-attr="aria-label:view.pick" aria-label="Ansicht"></div>
+        </div>
+        <div class="sc-stage"><img id="preview" alt="" hidden><p class="mn-muted sc-empty" id="empty" data-i18n="view.empty">Noch nichts zu sehen. Beschreibe ein Teil im Chat oder schreibe ein Skript.</p></div>
+        <p class="sc-status" id="status" role="status"></p>
+        <div id="parts"></div>
+        <div id="lint"></div>
+      </section>
+
+      <section class="mn-card sc-chat" aria-labelledby="chat-h">
+        <div class="sc-head">
+          <h2 id="chat-h" data-i18n="chat.title">Assistent</h2>
+          <label class="sc-inline"><span data-i18n="chat.model">Modell</span>
+            <select id="model" class="mn-field"></select></label>
+        </div>
+        <ol class="sc-messages" id="messages" aria-live="polite"></ol>
+        <div class="mn-chips" id="examples"></div>
+        <form id="ask" class="sc-ask">
+          <textarea id="request" class="mn-field" rows="3" data-i18n-attr="placeholder:chat.placeholder;aria-label:chat.title" placeholder="Beschreibe, was du bauen oder ändern willst …"></textarea>
+          <div class="sc-row">
+            <button type="submit" class="mn-btn mn-btn--primary" id="send" data-i18n="chat.send">Senden</button>
+            <button type="button" class="mn-btn" id="stop" hidden data-i18n="chat.stop">Abbrechen</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="mn-card sc-code" aria-labelledby="code-h">
+        <div class="sc-head">
+          <h2 id="code-h" data-i18n="code.title">Skript</h2>
+          <label class="sc-inline"><span data-i18n="code.unit">Einheit</span>
+            <select id="unit" class="mn-field"></select></label>
+        </div>
+        <textarea id="script" class="mn-field sc-script" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off" data-i18n-attr="aria-label:code.title"></textarea>
+        <div class="sc-row">
+          <button type="button" class="mn-btn mn-btn--primary" id="run" data-i18n="code.run">Ausführen</button>
+          <span class="mn-hint" data-i18n="code.hint">Strg+Enter führt das Skript aus.</span>
+        </div>
+        <h3 data-i18n="export.title">Exportieren</h3>
+        <div class="sc-row">
+          <label class="sc-inline"><span data-i18n="export.format">Format</span>
+            <select id="format" class="mn-field"></select></label>
+          <button type="button" class="mn-btn" id="download" data-i18n="export.download">Herunterladen</button>
+          <button type="button" class="mn-btn" id="save" data-i18n="export.save">In Dateien speichern</button>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
