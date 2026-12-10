@@ -48,7 +48,11 @@ while IFS= read -r line; do
 done < <(git log --format='%ae%n%ce%n%an%n%cn' | sort -u)
 
 # 3. No apps, no personal or generated files.
+# apps/mcp bundles the Sculta engine from hosted/sculta; keep just those files (the app itself is not shipped).
+mcp_keep="$work/mcp-keep"; mkdir -p "$mcp_keep"
+cp -r "$stage/hosted/sculta/js" "$stage/hosted/sculta/vendor" "$mcp_keep/"
 find "$stage/hosted" -mindepth 1 -delete
+mkdir -p "$stage/hosted/sculta" && cp -r "$mcp_keep/js" "$mcp_keep/vendor" "$stage/hosted/sculta/"
 cat > "$stage/hosted/README.md" <<'README'
 # hosted/
 
