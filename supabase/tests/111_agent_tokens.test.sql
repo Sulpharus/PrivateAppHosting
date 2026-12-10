@@ -7,6 +7,7 @@ select tests.reset();
 select tests.create_user('mia@example.com', 'Mia') as mia \gset
 select tests.create_user('ole@example.com', 'Ole') as ole \gset
 select tests.create_user('ada@example.com', 'Ada') as ada \gset
+update platform.profiles set role = 'user' where user_id in (:'mia', :'ole');
 update platform.profiles set role = 'trusted' where user_id = :'ada';
 insert into platform.apps (slug, name, description, kind, target, manifest, status) values
   ('sculta', 'Sculta', 'x', 'static', 'cloudflare', '{}', 'online'),
