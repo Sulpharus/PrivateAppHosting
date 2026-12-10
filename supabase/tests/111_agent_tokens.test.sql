@@ -17,7 +17,7 @@ insert into platform.app_grants (user_id, app_slug) values
 select tests.login(:'mia');
 select token as secret, id as token_id
   from platform.agent_token_create('Claude', '{"apps":[{"slug":"sculta","mode":"write"}],"builder":false}') \gset
-select like(:'secret', 'mnk\_%', 'the secret starts with mnk_');
+select like(:'secret'::text, 'mnk\_%', 'the secret starts with mnk_');
 select is(length(:'secret'), 47, 'and has 32 random bytes as base64url');
 select is((select count(*)::int from platform.agent_tokens), 1, 'the owner sees the token');
 select is((select last4 from platform.agent_tokens), right(:'secret', 4), 'with the last four characters');
