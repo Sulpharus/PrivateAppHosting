@@ -10,6 +10,7 @@
 | [`prompts/`](prompts/) | the prompt composer | App types and feature modules, composed in *Verwaltung → KI-Werkstatt* into the prompt that fits the chosen tool (ADR 0030) |
 | [`playbooks/`](playbooks/) | the integration agent | Step-by-step conversion per source type |
 | `mininode doctor` | agent, CI, humans | The deterministic definition of done |
+| [`.claude/skills/sculta`](../../.claude/skills/sculta/SKILL.md), [`sprite-stacking-stack`](../../.claude/skills/sprite-stacking-stack/SKILL.md) | Claude Code | Build and check 3D parts with the Sculta engine (`hosted/sculta`); plan sprite-stacking pipelines (source: wrong-nebula/skills, MIT) |
 | [`.claude/skills/integrate-app`](../../.claude/skills/integrate-app/SKILL.md) | Claude Code | Orchestrates classify → playbook → test → doctor |
 
 The easiest start is *Verwaltung → KI-Werkstatt* in the portal: it composes the prompt for your
@@ -23,3 +24,5 @@ Claude Code → review the PR → merge → deployed.
 
 When the spec changes in a way that old apps would violate, bump `CURRENT_SPEC_VERSION` in
 `packages/manifest` and `specVersion` here together.
+
+What comes next for AI in MiniNode (agent access, providers, tiers): [ROADMAP.md](ROADMAP.md).

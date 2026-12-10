@@ -1,0 +1,190 @@
+/* Sculta: only what the App Kit lacks. Colours, fonts, radii and spacing come from --mn-* tokens. */
+
+.sc-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mn-s2);
+  align-items: center;
+}
+.sc-select select {
+  min-width: 10em;
+  min-height: var(--mn-tap);
+}
+.sc-main {
+  display: grid;
+  gap: var(--mn-s4);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+@media (min-width: 960px) {
+  .sc-main {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-areas:
+      "view chat"
+      "code chat";
+  }
+  .sc-view {
+    grid-area: view;
+  }
+  .sc-code {
+    grid-area: code;
+  }
+  .sc-chat {
+    grid-area: chat;
+    position: sticky;
+    top: var(--mn-s4);
+  }
+}
+.sc-view,
+.sc-chat,
+.sc-code {
+  padding: var(--mn-s4);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mn-s3);
+}
+.sc-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mn-s3);
+  align-items: center;
+  justify-content: space-between;
+}
+.sc-head h2,
+.sc-code h3,
+.sc-view h3 {
+  margin: 0;
+}
+.sc-inline {
+  display: inline-flex;
+  gap: var(--mn-s2);
+  align-items: center;
+}
+.sc-inline select {
+  min-height: var(--mn-tap);
+}
+.sc-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mn-s3);
+  align-items: center;
+}
+.sc-stage {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  background: var(--mn-surface-2, var(--mn-bg));
+  border: 1px solid var(--mn-line);
+  border-radius: var(--mn-radius);
+  overflow: hidden;
+}
+.sc-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.sc-empty {
+  padding: var(--mn-s4);
+  text-align: center;
+}
+.sc-status {
+  margin: 0;
+  min-height: 1.5em;
+  overflow-wrap: anywhere;
+}
+.sc-status.is-bad {
+  color: var(--mn-bad);
+}
+.sc-table-wrap {
+  overflow-x: auto;
+}
+.sc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.sc-table th,
+.sc-table td {
+  padding: var(--mn-s2) var(--mn-s3);
+  text-align: left;
+  border-bottom: 1px solid var(--mn-line);
+  white-space: nowrap;
+}
+.sc-pre {
+  margin: 0;
+  padding: var(--mn-s3);
+  overflow-x: auto;
+  font-family: var(--mn-font-mono, "JetBrains Mono", monospace);
+  font-size: 0.85em;
+  background: var(--mn-surface-2, var(--mn-bg));
+  border-radius: var(--mn-radius);
+  white-space: pre-wrap;
+}
+.sc-script {
+  font-family: var(--mn-font-mono, "JetBrains Mono", monospace);
+  font-size: 0.9em;
+  line-height: 1.5;
+  tab-size: 2;
+  resize: vertical;
+  min-height: 12em;
+  white-space: pre;
+  overflow: auto;
+}
+.sc-messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--mn-s3);
+}
+.sc-scroll {
+  max-height: 24em;
+  overflow-y: auto;
+}
+.sc-msg {
+  display: grid;
+  gap: var(--mn-s1);
+  padding: var(--mn-s3);
+  border-radius: var(--mn-radius);
+  background: var(--mn-surface-2, var(--mn-bg));
+  justify-items: start;
+}
+.sc-msg--user {
+  background: var(--mn-accent-soft);
+}
+.sc-msg.is-failed {
+  border: 1px solid var(--mn-bad);
+}
+.sc-msg p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sc-who {
+  font-size: 0.8em;
+  color: var(--mn-muted, inherit);
+}
+.sc-ask {
+  display: grid;
+  gap: var(--mn-s2);
+}
+
+.sc-view,
+.sc-chat,
+.sc-code {
+  min-width: 0;
+}
+#views {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.sc-head > * {
+  min-width: 0;
+}
+#views {
+  flex: 1 1 100%;
+  display: flex;
+}
+#views > button {
+  flex: 1 0 auto;
+}

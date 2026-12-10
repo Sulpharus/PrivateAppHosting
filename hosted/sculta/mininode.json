@@ -1,0 +1,26 @@
+{
+  "$schema": "../../packages/manifest/schema.json",
+  "specVersion": 1,
+  "slug": "sculta",
+  "name": "Sculta",
+  "description": "3D-Teile per Skript oder KI-Chat bauen, prüfen, ansehen und als GLB, STL, STEP oder 3MF exportieren",
+  "kind": "static",
+  "target": "cloudflare",
+  "access": {
+    "default": true
+  },
+  "data": {
+    "mode": "private"
+  },
+  "ai": {
+    "models": ["gemini-flash", "gemini-pro", "claude-sonnet"],
+    "monthlyBudgetEur": 5,
+    "maxOutputTokens": 4000,
+    "search": false
+  },
+  "i18n": {
+    "languages": ["de", "en"],
+    "default": "de"
+  },
+  "wasm": true
+}

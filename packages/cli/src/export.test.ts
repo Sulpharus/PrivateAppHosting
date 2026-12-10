@@ -173,6 +173,7 @@ describe('mininode export', () => {
       'mininode.json': manifest,
       'backup.db': 'rows',
       'export.csv': 'name;amount',
+      'engine.wasm': Buffer.from([0, 0x61, 0x73, 0x6d]), // allowed: an app's WebAssembly engine
       'data.bin': Buffer.concat([Buffer.from([0]), Buffer.from(`ghp_${'a'.repeat(36)}`)]),
       'logo.png': Buffer.concat([Buffer.from([0]), Buffer.from(`sb_secret_${'b'.repeat(20)}`)]),
       'photo.jpg': Buffer.concat([Buffer.from([0xff, 0xd8, 0, 0]), Buffer.from('Exif\0\0')]),
@@ -181,7 +182,7 @@ describe('mininode export', () => {
     expect(rules(result).sort()).toEqual(
       [
         'backup.db:0 data file (exports carry code, never data)',
-        'data.bin:0 binary file (only images and fonts are exported)',
+        'data.bin:0 binary file (only images, fonts and WebAssembly are exported)',
         'export.csv:0 data file (exports carry code, never data)',
         'logo.png:1 Supabase secret key',
         'photo.jpg:0 image metadata (EXIF, may hold place and camera); strip it',

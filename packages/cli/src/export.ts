@@ -76,6 +76,7 @@ const BINARY_OK = new Set([
   '.woff2',
   '.ttf',
   '.otf',
+  '.wasm', // an app's engine (hosted/sculta); the scan for keys still reads it
 ]);
 
 function git(root: string, args: string[]): Buffer {
@@ -195,7 +196,11 @@ function checkFile(
   }
   const ext = extname(file).toLowerCase();
   if (!BINARY_OK.has(ext)) {
-    findings.push({ file, line: 0, rule: 'binary file (only images and fonts are exported)' });
+    findings.push({
+      file,
+      line: 0,
+      rule: 'binary file (only images, fonts and WebAssembly are exported)',
+    });
     return false;
   }
   if ((ext === '.jpg' || ext === '.jpeg') && content.includes('Exif\0\0'))
