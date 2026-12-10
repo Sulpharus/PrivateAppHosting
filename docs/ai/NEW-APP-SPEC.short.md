@@ -83,7 +83,7 @@ for await (const chunk of mn.ai.stream(messages, { system: '…' })) render(chun
 const data = await mn.ai.json<Recipe[]>('Drei Rezepte mit Reis', jsonSchema);
 // Current facts with sources (needs "search": true in the ai block): then structure with mn.ai.json
 const { text, sources } = await mn.ai.search('Wartungsintervalle VW Golf 8 2.0 TDI');
-// models: 'gemini-flash' | 'gemini-pro' | 'claude-haiku' | 'claude-sonnet' (declare in mininode.json)
+// models: 'gemini-flash' | 'gemini-pro' | 'claude-haiku' | 'claude-sonnet', or an alias the admin added such as 'free' or 'cheap' (declare in mininode.json)
 // errors: AiError with .code 'budget_exceeded' | 'model_not_allowed' | … → show a friendly message
 
 // Files (private per user; { shared: true } for shared files):

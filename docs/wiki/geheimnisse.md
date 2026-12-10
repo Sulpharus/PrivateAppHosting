@@ -30,7 +30,7 @@ Lege eine Kopie in den Passwortmanager. Neue Schlüssel entstehen nur bei einer 
 - **Cloudflare:** `CLOUDFLARE_API_TOKEN` (Deploys); Access-Token der Server-Hardware.
 - **Supabase:** Zugriffs-Token (`SUPABASE_ACCESS_TOKEN`), Secret Key, DB-URL, JWT-Signierschlüssel.
 - **GitHub-Token:** `LIBRARY_DISPATCH_TOKEN` (Workflows starten), `INTEGRATE_TOKEN` (Pull Requests für Einbau und Löschen), `EXPORT_REPO_TOKEN`, `CATALOG_TOKEN` (Server-Hardware).
-- **KI:** `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `AI_GATEWAY_TOKEN`.
+- **KI:** `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `AI_GATEWAY_TOKEN`; Schlüssel weiterer Anbieter `AI_KEY_OPENROUTER`, `AI_KEY_GROQ`, `AI_KEY_CEREBRAS`, `AI_KEY_DEEPSEEK`, `AI_KEY_MISTRAL`, `AI_KEY_TOGETHER`, `AI_KEY_CUSTOM1`, `AI_KEY_CUSTOM2` (ADR 0036).
 - **Server-Hardware:** `NUCBOX_CONTROL_TOKEN`, `GUACAMOLE_JSON_SECRET`, SSH-Deploy-Schlüssel, R2-Zugänge, Proxmox-Token, Windows-RDP-Passwort.
 
 ## Regeln

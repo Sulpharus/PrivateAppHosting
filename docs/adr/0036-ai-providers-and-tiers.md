@@ -1,6 +1,6 @@
 # ADR 0036: AI providers: free first, flagship by the meter
 
-- Status: proposed (design only; nothing below is built yet)
+- Status: accepted; items 1 to 5 built (2026-12-10), the paid-tier monthly cap and the cost view are not
 - Date: 2026-12-10
 
 ## Context
@@ -24,13 +24,13 @@ using the owner's own subscription, which costs MiniNode nothing.
    tier, provider, model id, prices, effort, fallback alias). The four existing aliases stay.
    New default aliases: `free` (best free model; fallback chain across providers), `cheap`
    (volume work), `smart` (best mid-price), `flagship` (top models, by the meter).
-   Manifests keep naming aliases; the schema accepts any alias that matches a pattern, and
-   `mininode doctor` warns about unknown ones.
+   Manifests keep naming aliases; the schema accepts any alias that matches a pattern (doctor cannot
+   know the admin's aliases; an unknown one is refused by the proxy at run time).
 4. **Tiers and money.** Each alias has a tier: `free`, `cheap`, `paid`. Free models are priced at
    a small notional amount (never 0, so the rate limits and budgets still hold, as in ADR 0031),
    and carry request limits per minute and day because free endpoints throttle. `paid` aliases
-   are off for an app until the manifest lists them and the admin allows them, and have their own
-   monthly cap per person in euro so a flagship model cannot be used up by accident.
+   are off for an app until the manifest lists them. A separate monthly cap per person for `paid`
+   aliases is still open: `ai_reserve` has no per-model scope yet.
 5. **Fallback.** A model row may name a fallback alias; on 429, 5xx or timeout the proxy tries
    the next in the chain, records which model answered, and never falls from a cheaper tier to a
    dearer one without the app's allow-list covering it.

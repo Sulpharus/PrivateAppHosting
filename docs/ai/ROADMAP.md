@@ -9,7 +9,7 @@ marked done.
 | # | Step | Why first | Status |
 | --- | --- | --- | --- |
 | 1 | Sculta app, skills `sculta` and `sprite-stacking-stack` | First app that is built for AI use; the test case for step 4 | done (PR 84, untested on the real stack) |
-| 2 | OpenAI-compatible provider, `ai_providers`, dynamic aliases, tiers (ADR 0036) | Self-contained, testable with unit tests, gives free and cheap models at once | open |
+| 2 | OpenAI-compatible provider, `ai_providers`, dynamic aliases, tiers, fallback (ADR 0036) | Self-contained, testable with unit tests, gives free and cheap models at once | built (unit tests; migration and admin page not yet run on the real stack). Open: per-person cap for paid aliases, gateway routing, cost view (step 7) |
 | 3 | `agent_tokens`, the account page, the spike for acting as the user (ADR 0035 §4) | Decides the whole MCP design; small | open |
 | 4 | `apps/mcp` with core tools, the manifest field `mcp`, Sculta tools | The connector; Sculta proves "as efficient as a dedicated server" | open |
 | 5 | Agent guides: a short `agent` section per app (`app_help`), `mininode doctor` checks it | Makes any app usable by an agent without reading its source | open |

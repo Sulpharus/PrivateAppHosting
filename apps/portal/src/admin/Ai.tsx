@@ -3,6 +3,7 @@ import { useStepUp } from '../auth/StepUp.tsx';
 import { platformDomain } from '../lib/host.ts';
 import { platform } from '../lib/supabase.ts';
 import { euro } from './AdminLayout.tsx';
+import { AiProviders } from './AiProviders.tsx';
 
 interface UsageRow {
   user_id: string;
@@ -283,6 +284,8 @@ export function Ai() {
           <p className="muted">Die Modelle werden geladen oder sind noch nicht eingerichtet.</p>
         )}
       </section>
+
+      <AiProviders />
 
       <section className="card" aria-labelledby="budgets-title">
         <h2 id="budgets-title" className="section-title">

@@ -1,6 +1,12 @@
 import type { MininodeConfig } from './config.ts';
 
-export type AiModel = 'gemini-flash' | 'gemini-pro' | 'claude-haiku' | 'claude-sonnet';
+/** The built-in aliases; the admin can add more (ADR 0036), for example `free`, `cheap` or `flagship`. */
+export type AiModel =
+  | 'gemini-flash'
+  | 'gemini-pro'
+  | 'claude-haiku'
+  | 'claude-sonnet'
+  | (string & {});
 
 export interface AiMessage {
   role: 'user' | 'assistant';

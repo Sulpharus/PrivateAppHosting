@@ -12,17 +12,22 @@ import {
   createModelCache,
   estimateTokens,
   type ModelAlias,
+  type ModelEntry,
   type ModelPatch,
   type ModelRow,
+  type ProviderRow,
   SEARCH_INPUT_ALLOWANCE,
   SEARCH_SURCHARGE_MICRO,
 } from './models.ts';
 import {
   anthropicProvider,
   type ChatRequest,
+  type ChatResult,
   geminiProvider,
+  openAiProvider,
   type Provider,
   ProviderError,
+  type StreamResult,
   type Usage,
 } from './providers.ts';
 
@@ -31,11 +36,16 @@ export interface ProxyEnv extends Env {
   ANTHROPIC_API_KEY?: string;
   GEMINI_API_KEY?: string;
   AI_GATEWAY_TOKEN?: string;
+  /** Keys of OpenAI-compatible providers the admin added (ADR 0036): one secret each. */
+  [secret: `AI_KEY_${string}`]: string | undefined;
 }
 
 const requestSchema = z.object({
   app: z.string().regex(/^[a-z][a-z0-9-]{0,30}[a-z0-9]$/),
-  model: z.enum(['gemini-flash', 'gemini-pro', 'claude-haiku', 'claude-sonnet']).optional(),
+  model: z
+    .string()
+    .regex(/^[a-z][a-z0-9-]{1,30}$/)
+    .optional(),
   system: z.string().max(20_000).optional(),
   messages: z
     .array(
@@ -59,7 +69,7 @@ interface Deps {
   appAi(slug: string): Promise<AppAi | null>;
   /** The admin's model settings (Verwaltung → KI-Proxy); empty when none can be read. */
   models(): Promise<ModelPatch>;
-  provider(kind: 'anthropic' | 'google'): Provider;
+  provider(model: ModelEntry): Provider;
 }
 
 const problem = (status: number, error: string, message: string, headers?: HeadersInit) =>
@@ -113,6 +123,11 @@ function buildDeps(env: ProxyEnv): Deps {
     gatewayToken: env.AI_GATEWAY_TOKEN,
     anthropicKey: env.ANTHROPIC_API_KEY,
     geminiKey: env.GEMINI_API_KEY,
+    // Only AI_KEY_* secrets can be named by a provider row (the database checks it as well).
+    secret: (name: string) =>
+      name.startsWith('AI_KEY_')
+        ? (env as unknown as Record<string, string | undefined>)[name]
+        : undefined,
   };
   return {
     verifier: createVerifier(env.SUPABASE_URL),
@@ -153,11 +168,58 @@ function buildDeps(env: ProxyEnv): Deps {
       const { data, error } = await db
         .schema('platform')
         .from('ai_models')
-        .select('alias, model_id, input_eur_per_mtok, output_eur_per_mtok, effort');
-      return { data: data as ModelRow[] | null, error };
+        .select(
+          'alias, model_id, input_eur_per_mtok, output_eur_per_mtok, effort, provider_id, tier, fallback_alias, enabled',
+        );
+      const providers = await db
+        .schema('platform')
+        .from('ai_providers')
+        .select('id, base_url, secret_name, enabled');
+      return {
+        data: data as ModelRow[] | null,
+        providers: providers.data as ProviderRow[] | null,
+        error: error ?? providers.error,
+      };
     }),
-    provider: (kind) => (kind === 'anthropic' ? anthropicProvider(keys) : geminiProvider(keys)),
+    provider: (model) =>
+      model.provider === 'anthropic'
+        ? anthropicProvider(keys)
+        : model.provider === 'openai'
+          ? openAiProvider(keys)
+          : geminiProvider(keys),
   };
+}
+
+/** Rate limits, timeouts and server errors are worth another model; a refusal or a bad request is not. */
+export const retryable = (error: unknown): boolean =>
+  !(error instanceof ProviderError) ||
+  error.status === 408 ||
+  error.status === 429 ||
+  error.status >= 500;
+
+/**
+ * The aliases to try, in order: the requested one, then its fallbacks. At most three, no
+ * repeats, only aliases the app may use, and only while `affordable` holds, so a fallback can
+ * never cost more than the amount that was reserved.
+ */
+export function fallbackChain(
+  alias: ModelAlias,
+  models: Record<string, ModelEntry | undefined>,
+  allowed: string[],
+  affordable: (model: ModelEntry) => boolean,
+): { alias: ModelAlias; model: ModelEntry }[] {
+  const chain: { alias: ModelAlias; model: ModelEntry }[] = [];
+  const seen = new Set<string>();
+  let next: string | undefined = alias;
+  while (next && !seen.has(next) && chain.length < 3) {
+    seen.add(next);
+    const model: ModelEntry | undefined = models[next];
+    if (!model) break;
+    if (chain.length === 0 || (allowed.includes(next) && affordable(model)))
+      chain.push({ alias: next, model });
+    next = model.fallback;
+  }
+  return chain;
 }
 
 export function createApp(depsFor: (env: ProxyEnv) => Deps = defaultDeps) {
@@ -240,7 +302,22 @@ export function createApp(depsFor: (env: ProxyEnv) => Deps = defaultDeps) {
           cors,
         );
       }
-      const model = catalog(c.env.MODEL_CATALOG || undefined, await deps.models())[alias];
+      const models = catalog(c.env.MODEL_CATALOG || undefined, await deps.models());
+      const model = models[alias];
+      if (!model)
+        return problem(
+          503,
+          'model_unavailable',
+          `Modell ${alias} ist gerade nicht eingerichtet.`,
+          cors,
+        );
+      if (input.search && model.provider === 'openai')
+        return problem(
+          400,
+          'invalid_request',
+          'Dieses Modell kann nicht im Web suchen. Nimm ein Gemini- oder Claude-Modell.',
+          cors,
+        );
       const maxOutputTokens = Math.min(
         input.maxOutputTokens ?? ai.maxOutputTokens,
         ai.maxOutputTokens,
@@ -253,15 +330,34 @@ export function createApp(depsFor: (env: ProxyEnv) => Deps = defaultDeps) {
       const surcharge = input.search ? SEARCH_SURCHARGE_MICRO : 0;
       // Search results are added to the prompt by the provider: reserve room for them as well.
       const searchTokens = input.search ? SEARCH_INPUT_ALLOWANCE : 0;
-      const reserve =
-        costMicro(model, estimateTokens(promptText) + searchTokens, maxOutputTokens) + surcharge;
-
-      const reservation = await deps.db.schema('platform').rpc('ai_reserve', {
-        p_user_id: verified.claims.sub,
-        p_app_slug: input.app,
-        p_model: alias,
-        p_max_micro: reserve,
-      });
+      const costOf = (m: ModelEntry) =>
+        costMicro(m, estimateTokens(promptText) + searchTokens, maxOutputTokens) + surcharge;
+      // Fallbacks (ADR 0036) can only answer if their worst case was reserved too. So reserve for
+      // the dearest model of the chain; when the budget cannot cover that, reserve for the
+      // requested model alone and drop the fallbacks that would cost more.
+      const candidates = fallbackChain(
+        alias,
+        models,
+        ai.models,
+        (m) => !(input.search && m.provider === 'openai'),
+      );
+      const reserveFor = async (amount: number) =>
+        deps.db.schema('platform').rpc('ai_reserve', {
+          p_user_id: verified.claims.sub,
+          p_app_slug: input.app,
+          p_model: alias,
+          p_max_micro: amount,
+        });
+      let reserve = Math.max(...candidates.map((step) => costOf(step.model)), costOf(model));
+      let reservation = await reserveFor(reserve);
+      if (
+        reservation.error &&
+        candidates.length > 1 &&
+        /budget_exceeded/.test(reservation.error.message)
+      ) {
+        reserve = costOf(model);
+        reservation = await reserveFor(reserve);
+      }
       if (reservation.error) {
         const scope = /budget_exceeded:(\w+)/.exec(reservation.error.message)?.[1];
         if (scope)
@@ -274,14 +370,6 @@ export function createApp(depsFor: (env: ProxyEnv) => Deps = defaultDeps) {
         return problem(500, 'db_error', reservation.error.message, cors);
       }
       const usageId = reservation.data as string;
-      const settle = (usage: Usage | null) =>
-        deps.db.schema('platform').rpc('ai_settle', {
-          p_usage_id: usageId,
-          p_cost_micro: usage ? costMicro(model, usage.input, usage.output) + surcharge : null,
-          p_input_tokens: usage?.input ?? null,
-          p_output_tokens: usage?.output ?? null,
-        });
-
       const request: ChatRequest = {
         model,
         system: input.system,
@@ -291,32 +379,69 @@ export function createApp(depsFor: (env: ProxyEnv) => Deps = defaultDeps) {
         schema: mode === 'json' ? input.schema : undefined,
         search: input.search,
       };
-      const provider = deps.provider(model.provider);
+      // The model that answers: the requested one, or a fallback when it is rate limited or down.
+      const chain = candidates.filter((step, i) => i === 0 || costOf(step.model) <= reserve);
+      let answered = chain[0] ?? { alias, model };
+      let failure: unknown;
+      let outcome:
+        | { kind: 'stream'; value: StreamResult }
+        | { kind: 'text'; value: ChatResult }
+        | undefined;
+      for (const step of chain) {
+        answered = step;
+        const provider = deps.provider(step.model);
+        const call: ChatRequest = { ...request, model: step.model };
+        try {
+          outcome =
+            mode === 'chat' && input.stream
+              ? { kind: 'stream', value: await provider.stream(call) }
+              : { kind: 'text', value: await provider.complete(call) };
+          break;
+        } catch (error) {
+          failure = error;
+          if (!retryable(error)) break;
+        }
+      }
+      const settleWith = (usage: Usage | null) =>
+        deps.db.schema('platform').rpc('ai_settle', {
+          p_usage_id: usageId,
+          p_cost_micro: usage
+            ? costMicro(answered.model, usage.input, usage.output) + surcharge
+            : null,
+          p_input_tokens: usage?.input ?? null,
+          p_output_tokens: usage?.output ?? null,
+        });
 
       try {
-        if (mode === 'chat' && input.stream) {
-          const result = await provider.stream(request);
+        if (!outcome) throw failure;
+        if (outcome.kind === 'stream') {
+          const result = outcome.value;
           c.executionCtx.waitUntil(
             result.usage.then(
-              (usage) => settle(usage),
-              () => settle(null),
+              (usage) => settleWith(usage),
+              () => settleWith(null),
             ),
           );
           return new Response(result.body, {
             headers: {
               'Content-Type': 'text/plain; charset=utf-8',
               'Cache-Control': 'no-store',
+              'X-MiniNode-Model': answered.alias,
               ...cors,
             },
           });
         }
 
-        const result = await provider.complete(request);
-        await settle(result.usage);
+        const result = outcome.value;
+        await settleWith(result.usage);
         const usage = { inputTokens: result.usage.input, outputTokens: result.usage.output };
         if (mode === 'json') {
           try {
-            return c.json({ json: JSON.parse(result.text) as unknown, usage }, 200, cors);
+            return c.json(
+              { json: JSON.parse(result.text) as unknown, usage, model: answered.alias },
+              200,
+              cors,
+            );
           } catch {
             return problem(
               502,
@@ -327,12 +452,17 @@ export function createApp(depsFor: (env: ProxyEnv) => Deps = defaultDeps) {
           }
         }
         return c.json(
-          { text: result.text, usage, ...(result.sources ? { sources: result.sources } : {}) },
+          {
+            text: result.text,
+            usage,
+            model: answered.alias,
+            ...(result.sources ? { sources: result.sources } : {}),
+          },
           200,
           cors,
         );
       } catch (error) {
-        await settle(null);
+        await settleWith(null);
         const status = error instanceof ProviderError ? error.status : 502;
         console.error(
           JSON.stringify({
