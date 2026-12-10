@@ -171,7 +171,7 @@ export function AiProviders() {
   return (
     <section className="card" aria-labelledby="providers-title">
       <h2 id="providers-title" className="section-title">
-        Weitere Anbieter und eigene Modelle
+        Weitere Anbieter
       </h2>
       <p className="muted">
         Anbieter mit OpenAI-kompatibler Schnittstelle (OpenRouter, Groq, Cerebras, DeepSeek, …) für

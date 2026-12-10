@@ -58,7 +58,7 @@ Noch nicht möglich: Bilder und Scans durch die KI lesen lassen (der Proxy leite
 ## Kostenlose, günstige und Flaggschiff-Modelle (ADR 0036)
 
 Neben Gemini und Claude kann der Proxy jeden Anbieter mit **OpenAI-kompatibler Schnittstelle** nutzen: OpenRouter (auch dessen kostenlose Modelle mit
-`:free` im Namen), Groq, Cerebras, DeepSeek, Mistral, Together. Unter Verwaltung → KI-Proxy → **Weitere Anbieter und eigene Modelle**:
+`:free` im Namen), Groq, Cerebras, DeepSeek, Mistral, Together. Unter Verwaltung → KI-Proxy → **Weitere Anbieter**:
 
 1. **Anbieter hinzufügen**: Kennung, Adresse der Schnittstelle (die Vorschläge in der Liste vorher mit der Anleitung des Anbieters prüfen) und einen
    **Schlüssel-Platz** (`AI_KEY_OPENROUTER`, `AI_KEY_GROQ`, …). Den Schlüssel selbst trägst du als GitHub-Geheimnis mit genau diesem Namen ein und
