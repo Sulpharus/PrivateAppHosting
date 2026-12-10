@@ -11,6 +11,7 @@ Jede Änderung am System bekommt hier eine Zeile (siehe [Wissen aktuell halten](
 
 | Datum | Neu | Wo |
 | --- | --- | --- |
+| 10.12. | **KI-Ausbau entworfen** (noch nichts davon gebaut): ein MCP-Server für alle Apps mit persönlichen Tokens und eigener Freigabe je Token (ADR 0035), kostenlose, günstige und Flaggschiff-Modelle über eine Anbieter-Liste (ADR 0036) | Wissen → KI-Proxy |
 | 10.12. | **Sculta**: 3D-Teile per Skript oder KI-Chat bauen, mit CAD-Kern im Browser geprüft und als GLB, STL, STEP, 3MF exportieren; Skills `sculta` und `sprite-stacking-stack` für KI-Agenten im Repository | Wissen → Sculta, `hosted/sculta`, `.claude/skills/` |
 | 02.12. | **Keine Schleifen beim Kalender-Abgleich**: Termine aus Google gehen nie nach iCloud und umgekehrt, und was MiniNode nach Google oder iCloud schickt, wird erkannt und nicht als Kopie zurückgeholt (auch nicht aus einem anderen Kalender dort); ältere Doppelte bitte von Hand löschen | Kalender → Google/Apple Kalender; [Google, Apple und Kalender-Sync](wiki:google) |
 | 02.12. | **Behoben: Apple Kalender brach immer ab** („Invalid HTTP method string: MKCALENDAR“): der iCloud-Kalender „MiniNode“ entsteht jetzt mit einer Anfrage, die Cloudflare zulässt; ein von Hand angelegter Kalender „MiniNode“ wird genutzt. **Google-Freigabe mit „internal“**: Ursache ist ein falsch erzeugter `GOOGLE_TOKEN_KEY`; *Dein Konto* und der Deploy sagen das jetzt | [Google, Apple und Kalender-Sync](wiki:google) |

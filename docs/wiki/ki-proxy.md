@@ -54,3 +54,9 @@ Proxy-Worker geht weiterhin vor (nur für Notfälle).
 
 GitHub-Geheimnisse `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` (Anbieter-Schlüssel) und `AI_GATEWAY_TOKEN` (Gateway-Einstellungen), siehe `setup-cloudflare.md`.
 Noch nicht möglich: Bilder und Scans durch die KI lesen lassen (der Proxy leitet nur Text weiter).
+
+## Geplant: mehr Anbieter und Agenten-Zugang
+
+Entworfen, noch nicht gebaut: kostenlose und günstige Anbieter über eine OpenAI-kompatible Schnittstelle, Flaggschiff-Modelle nur nach Verbrauch
+und mit eigener Monatsgrenze (ADR 0036); ein MCP-Server, über den Claude oder ein anderer Agent mit persönlichen Tokens die Daten und Werkzeuge
+deiner Apps nutzt, jeweils nur im Umfang, den du für das Token wählst (ADR 0035). Den Stand führt `docs/ai/ROADMAP.md`.

@@ -24,3 +24,5 @@ Claude Code → review the PR → merge → deployed.
 
 When the spec changes in a way that old apps would violate, bump `CURRENT_SPEC_VERSION` in
 `packages/manifest` and `specVersion` here together.
+
+What comes next for AI in MiniNode (agent access, providers, tiers): [ROADMAP.md](ROADMAP.md).
