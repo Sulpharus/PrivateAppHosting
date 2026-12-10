@@ -126,7 +126,7 @@ async function start() {
     );
   };
   const open = async (id) => {
-    flushSave();
+    await flushSave();
     s.project = s.projects.find((p) => p.id === id) ?? null;
     if (!s.project) return;
     $('#project').value = s.project.id;
@@ -166,18 +166,21 @@ async function start() {
 
   // ---- script, preview ---------------------------------------------------------------------
   const persist = async () => {
-    s.project = await store.saveProject({
-      ...s.project,
+    const project = s.project;
+    if (!project) return;
+    const saved = await store.saveProject({
+      ...project,
       script: $('#script').value,
       unit: $('#unit').value,
     });
+    // The person may have switched projects while this was saving: never revive the old row.
+    if (s.project?.id === saved.id) s.project = saved;
   };
-  const flushSave = () => {
-    if (s.saveTimer) {
-      clearTimeout(s.saveTimer);
-      s.saveTimer = 0;
-      persist().catch(() => {});
-    }
+  const flushSave = async () => {
+    if (!s.saveTimer) return;
+    clearTimeout(s.saveTimer);
+    s.saveTimer = 0;
+    await persist().catch(() => mnui.toast(t('common.saveError')));
   };
   const scheduleSave = () => {
     clearTimeout(s.saveTimer);
@@ -271,7 +274,7 @@ async function start() {
       el('h3', {}, t('parts.title')),
       el(
         'div',
-        { class: 'sc-table-wrap' },
+        { class: 'sc-table-wrap', tabindex: '0', role: 'region', 'aria-label': t('parts.title') },
         el(
           'table',
           { class: 'sc-table' },
@@ -395,7 +398,7 @@ async function start() {
       ),
     );
     $('#examples').hidden = s.messages.length > 0;
-    list.scrollTop = list.scrollHeight;
+    list.parentElement.scrollTop = list.parentElement.scrollHeight;
   }
   $('#examples').replaceChildren(
     ...EXAMPLES.map((name) =>
@@ -424,50 +427,79 @@ async function start() {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') $('#ask').requestSubmit();
   });
 
+  const lockProjects = (locked) => {
+    for (const id of ['#project', '#new', '#rename', '#remove', '#script', '#unit', '#run'])
+      $(id).disabled = locked;
+  };
+
   async function ask(request) {
     if (s.busy || !s.project) return;
-    $('#request').value = '';
-    await persist();
-    const history = s.messages.slice();
-    const unit = $('#unit').value;
-    controller = new AbortController();
-    const userRow = await store.addMessage(s.project.id, { role: 'user', text: request });
-    s.messages.push(userRow);
-    renderMessages();
+    const project = s.project;
     setBusy(t('chat.working'));
+    lockProjects(true);
+    controller = new AbortController();
+    let out = null;
+    let applied = false;
     try {
-      const out = await runAgent({
-        history,
-        script: $('#script').value,
-        request,
-        lang: window.mnI18n.lang,
-        chat: (messages) =>
-          mn.ai.chat(messages, {
-            model: store.settings.model,
-            system: buildSystem({ spec: engine.spec(), unit }),
-            maxOutputTokens: 4000,
-            temperature: 0.2,
-            signal: controller.signal,
-          }),
-        run: (script) => runScript(script, { unit }),
-        topic: (name) => (TOPICS.includes(name) ? engine.specTopic(name) : ''),
-        onStep: ({ round, phase }) =>
-          setBusy(
-            t(
-              phase === 'model' ? (round > 1 ? 'chat.retrying' : 'chat.working') : 'chat.checking',
-              { n: round },
+      await persist();
+      const history = s.messages.slice();
+      const unit = $('#unit').value;
+      const userRow = await store.addMessage(project.id, { role: 'user', text: request });
+      $('#request').value = '';
+      s.messages.push(userRow);
+      renderMessages();
+      try {
+        out = await runAgent({
+          history,
+          script: $('#script').value,
+          request,
+          lang: window.mnI18n.lang,
+          chat: (messages) =>
+            mn.ai.chat(messages, {
+              model: store.settings.model,
+              system: buildSystem({ spec: engine.spec(), unit }),
+              maxOutputTokens: 4000,
+              temperature: 0.2,
+              signal: controller.signal,
+            }),
+          run: (script) => runScript(script, { unit }),
+          topic: (name) => (TOPICS.includes(name) ? engine.specTopic(name) : ''),
+          onStep: ({ round, phase }) =>
+            setBusy(
+              t(
+                phase === 'model'
+                  ? round > 1
+                    ? 'chat.retrying'
+                    : 'chat.working'
+                  : 'chat.checking',
+                {
+                  n: round,
+                },
+              ),
             ),
-          ),
-      });
+        });
+      } catch (err) {
+        const row = await store.addMessage(project.id, {
+          role: 'assistant',
+          text: t(aiErrorKey(err)),
+          failed: true,
+        });
+        s.messages.push(row);
+        showStatus(t(aiErrorKey(err)), true);
+        return;
+      }
+
       let text = out.reply;
       if (out.result) {
         $('#script').value = out.script;
         await persist();
         setResult(out.result);
-        showStatus(t('status.ok', { ms: Math.round(out.result.obs.elapsed_ms) }));
+        out.result = null; // owned by the view now
+        applied = true;
+        showStatus(t('status.ok', { ms: Math.round(s.result.obs.elapsed_ms) }));
         text ||= t('chat.applied');
         // Answers of clearance(), section() and features() statements belong to the reply.
-        const queries = out.result.obs.text
+        const queries = s.result.obs.text
           .split('\n')
           .filter((line) => line.startsWith('query:'))
           .map((line) => line.slice(6).trim());
@@ -475,23 +507,19 @@ async function start() {
       } else if (out.script) {
         text = `${text ? `${text}\n` : ''}${t('chat.failed', { error: out.error })}`;
       }
-      const row = await store.addMessage(s.project.id, {
+      const row = await store.addMessage(project.id, {
         role: 'assistant',
         text: text || t('chat.noAnswer'),
         script: out.script,
-        failed: Boolean(out.script && !out.result),
+        failed: Boolean(out.script && !applied),
       });
       s.messages.push(row);
-    } catch (err) {
-      showStatus(t(aiErrorKey(err)), true);
-      const row = await store.addMessage(s.project.id, {
-        role: 'assistant',
-        text: t(aiErrorKey(err)),
-        failed: true,
-      });
-      s.messages.push(row);
+    } catch {
+      mnui.toast(t('common.saveError'));
     } finally {
+      out?.result?.session.free();
       controller = null;
+      lockProjects(false);
       setBusy(null);
       renderMessages();
       if (s.result) showStatus(t('status.ok', { ms: Math.round(s.result.obs.elapsed_ms) }));
@@ -502,7 +530,9 @@ async function start() {
   await refreshProjects();
   if (s.projects[0]) await open(s.projects[0].id);
   else await create(t('project.defaultName'), STARTER);
-  window.addEventListener('pagehide', flushSave);
+  window.addEventListener('pagehide', () => {
+    flushSave();
+  });
 }
 
 start().catch((err) => {

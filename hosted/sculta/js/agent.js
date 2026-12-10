@@ -85,6 +85,22 @@ export function extractTopics(text) {
   return [...found];
 }
 
+/**
+ * The last turns of a chat as provider messages: no error placeholders, starting with the person,
+ * strictly alternating (providers reject two turns of one role in a row).
+ */
+export function cleanHistory(history) {
+  const out = [];
+  for (const m of history.filter((h) => !(h.failed && !h.script)).slice(-8)) {
+    const last = out.at(-1);
+    if (last?.role === m.role) last.content += `\n${m.text}`;
+    else out.push({ role: m.role, content: m.text });
+  }
+  while (out[0]?.role === 'assistant') out.shift();
+  if (out.at(-1)?.role === 'user') out.pop(); // the new request follows as a user turn
+  return out;
+}
+
 /** The turn that carries the current script and the person's request. */
 export function userTurn({ script, request, lang }) {
   const code = script?.trim()
@@ -117,7 +133,7 @@ export async function runAgent({
   onStep = () => {},
 }) {
   const messages = [
-    ...history.slice(-6).map((m) => ({ role: m.role, content: m.text })),
+    ...cleanHistory(history),
     { role: 'user', content: userTurn({ script, request, lang }) },
   ];
   let lastScript = null;

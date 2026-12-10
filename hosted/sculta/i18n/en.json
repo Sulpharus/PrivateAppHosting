@@ -34,6 +34,8 @@
   "lint.fix": "Let the assistant fix them",
   "lint.request": "Fix these findings of the design check without changing anything else:\n{text}",
   "chat.title": "Assistant",
+  "chat.history": "History",
+  "chat.input": "Message to the assistant",
   "chat.model": "Model",
   "chat.placeholder": "Describe what you want to build or change …",
   "chat.send": "Send",

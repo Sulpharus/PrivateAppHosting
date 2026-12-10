@@ -18,7 +18,8 @@ summary: Die App Sculta baut 3D-Teile aus einem kurzen Skript oder aus einem Cha
 ## Gut zu wissen
 
 - Die Vorschau ist ein gerendertes Bild, noch keine drehbare 3D-Ansicht.
-- Die Engine steht unter GPL-3.0; die App ist privat. Wer sie als eigenes Projekt exportiert (siehe [Apps exportieren](wiki:apps-exportieren-releases)), braucht eine dazu passende Lizenz.
+- Die App ist neu und noch nicht gegen die echte Plattform und den echten KI-Proxy getestet (siehe Stand in `docs/STATUS.md`): probiere zuerst eine kleine Anfrage aus.
+- Die Engine steht unter GPL-3.0 (Quelle und Prüfsumme: `hosted/sculta/vendor/README.md`); die App ist privat. Wer sie als eigenes Projekt exportiert (siehe [Apps exportieren](wiki:apps-exportieren-releases)), braucht eine dazu passende Lizenz.
 
 ## Für KI-Agenten im Repository
 

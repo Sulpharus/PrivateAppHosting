@@ -43,10 +43,10 @@
           <label class="sc-inline"><span data-i18n="chat.model">Modell</span>
             <select id="model" class="mn-field"></select></label>
         </div>
-        <ol class="sc-messages" id="messages" aria-live="polite"></ol>
+        <div class="sc-scroll" role="region" tabindex="0" data-i18n-attr="aria-label:chat.history" aria-label="Verlauf"><ol class="sc-messages" id="messages" aria-live="polite"></ol></div>
         <div class="mn-chips" id="examples"></div>
         <form id="ask" class="sc-ask">
-          <textarea id="request" class="mn-field" rows="3" data-i18n-attr="placeholder:chat.placeholder;aria-label:chat.title" placeholder="Beschreibe, was du bauen oder ändern willst …"></textarea>
+          <textarea id="request" class="mn-field" rows="3" data-i18n-attr="placeholder:chat.placeholder;aria-label:chat.input" placeholder="Beschreibe, was du bauen oder ändern willst …"></textarea>
           <div class="sc-row">
             <button type="submit" class="mn-btn mn-btn--primary" id="send" data-i18n="chat.send">Senden</button>
             <button type="button" class="mn-btn" id="stop" hidden data-i18n="chat.stop">Abbrechen</button>

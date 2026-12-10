@@ -40,6 +40,7 @@
 .sc-code {
   padding: var(--mn-s4);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--mn-s3);
 }
 .sc-head {
@@ -92,7 +93,7 @@
   overflow-wrap: anywhere;
 }
 .sc-status.is-bad {
-  color: var(--mn-bad, #b3261e);
+  color: var(--mn-bad);
 }
 .sc-table-wrap {
   overflow-x: auto;
@@ -135,6 +136,8 @@
   padding: 0;
   display: grid;
   gap: var(--mn-s3);
+}
+.sc-scroll {
   max-height: 24em;
   overflow-y: auto;
 }
@@ -150,7 +153,7 @@
   background: var(--mn-accent-soft);
 }
 .sc-msg.is-failed {
-  border: 1px solid var(--mn-bad, #b3261e);
+  border: 1px solid var(--mn-bad);
 }
 .sc-msg p {
   margin: 0;
@@ -174,4 +177,14 @@
 #views {
   max-width: 100%;
   overflow-x: auto;
+}
+.sc-head > * {
+  min-width: 0;
+}
+#views {
+  flex: 1 1 100%;
+  display: flex;
+}
+#views > button {
+  flex: 1 0 auto;
 }

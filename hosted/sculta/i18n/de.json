@@ -34,6 +34,8 @@
   "lint.fix": "Vom Assistenten beheben lassen",
   "lint.request": "Behebe diese Hinweise der Konstruktionsprüfung, ohne sonst etwas zu ändern:\n{text}",
   "chat.title": "Assistent",
+  "chat.history": "Verlauf",
+  "chat.input": "Nachricht an den Assistenten",
   "chat.model": "Modell",
   "chat.placeholder": "Beschreibe, was du bauen oder ändern willst …",
   "chat.send": "Senden",

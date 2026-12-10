@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   buildSystem,
+  cleanHistory,
   extractScript,
   extractTopics,
   runAgent,
@@ -46,6 +47,23 @@ describe('reading answers', () => {
     expect(system).toContain(spec);
     for (const rule of ['on(base, gap=0)', 'These do NOT exist', '180/z2', 'TOPIC: <name>'])
       expect(system).toContain(rule);
+  });
+});
+
+describe('history', () => {
+  it('drops errors, leading assistant turns and repeated roles', () => {
+    const h = [
+      { role: 'assistant', text: 'alt' },
+      { role: 'user', text: 'a' },
+      { role: 'assistant', text: 'KI nicht erreichbar', failed: true },
+      { role: 'user', text: 'b' },
+      { role: 'assistant', text: 'ok', script: 'x = box(1,1,1)' },
+      { role: 'user', text: 'lone' },
+    ];
+    expect(cleanHistory(h)).toEqual([
+      { role: 'user', content: 'a\nb' },
+      { role: 'assistant', content: 'ok' },
+    ]);
   });
 });
 
