@@ -1,7 +1,7 @@
 -- The AI models the proxy calls (Verwaltung → KI-Proxy): admins read and change them with a recent
 -- sign-in; nobody else sees or changes them.
 begin;
-select plan(24);
+select plan(25);
 select tests.reset();
 
 select tests.create_user('admin@example.com', 'Admin') as admin_id \gset
@@ -56,6 +56,10 @@ select throws_ok(
   $$insert into platform.ai_providers (id, name, base_url, secret_name)
     values ('ip', 'Ip', 'https://10.0.0.5/v1', 'AI_KEY_IP')$$,
   '23514', null, 'a provider cannot be an IP address');
+select throws_ok(
+  $$insert into platform.ai_providers (id, name, base_url, secret_name)
+    values ('hex', 'Hex', 'https://0x7f.0.0.1/v1', 'AI_KEY_HEX')$$,
+  '23514', null, 'a provider cannot be an IP written in hex');
 select throws_ok(
   $$insert into platform.ai_providers (id, name, base_url, secret_name)
     values ('loc', 'Loc', 'https://db.internal/v1', 'AI_KEY_LOC')$$,

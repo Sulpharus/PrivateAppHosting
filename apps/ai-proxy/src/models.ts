@@ -105,6 +105,7 @@ export interface ProviderRow {
 /** Same rules as the database checks: a plain https host and an `AI_KEY_` secret. */
 const BASE_URL =
   /^https:\/\/[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(\/[A-Za-z0-9._~-]+)*$/;
+const TLD_IS_NAME = /^https:\/\/[^/]*\.[a-z][a-z0-9-]*(\/|$)/;
 const SECRET_NAME = /^AI_KEY_[A-Z0-9_]{1,40}$/;
 
 /**
@@ -138,7 +139,12 @@ export function patchFromRows(rows: ModelRow[], providers: ProviderRow[] = []): 
       continue;
     }
     const provider = row.provider_id ? byId.get(row.provider_id) : undefined;
-    if (!provider || !BASE_URL.test(provider.base_url) || !SECRET_NAME.test(provider.secret_name))
+    if (
+      !provider ||
+      !BASE_URL.test(provider.base_url) ||
+      !TLD_IS_NAME.test(provider.base_url) ||
+      !SECRET_NAME.test(provider.secret_name)
+    )
       continue;
     patch[alias] = {
       ...common,

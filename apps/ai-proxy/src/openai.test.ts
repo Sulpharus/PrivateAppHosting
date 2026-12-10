@@ -71,6 +71,7 @@ describe('rows to aliases', () => {
     expect(keys([{ ...provider, secret_name: 'SUPABASE_SECRET_KEY' }])).not.toContain('free');
     expect(keys([{ ...provider, base_url: 'http://openrouter.ai/v1' }])).not.toContain('free');
     expect(keys([{ ...provider, base_url: 'https://10.0.0.1/v1' }])).not.toContain('free');
+    expect(keys([{ ...provider, base_url: 'https://0x7f.0.0.1/v1' }])).not.toContain('free');
   });
 
   it('keeps the price and model of a built-in alias editable but its provider fixed', () => {
@@ -195,12 +196,14 @@ describe('fallback chain', () => {
 });
 
 describe('proxy with a fallback', () => {
-  function run(first: () => Promise<never>) {
+  function run(first: () => Promise<never>, reserveLimit = Number.POSITIVE_INFINITY) {
     const calls: { fn: string; args: Record<string, unknown> }[] = [];
     const db = {
       schema: () => ({
         rpc: async (fn: string, args: Record<string, unknown>) => {
           calls.push({ fn, args });
+          if (fn === 'ai_reserve' && Number(args.p_max_micro) > reserveLimit)
+            return { data: null, error: { message: 'budget_exceeded:user' } };
           return { data: fn === 'ai_reserve' ? 'u1' : null, error: null };
         },
       }),
@@ -278,5 +281,29 @@ describe('proxy with a fallback', () => {
     expect((await post()).status).toBe(422);
     expect(used).toEqual(['free-model']);
     expect(calls.at(-1)?.args.p_cost_micro).toBeNull();
+  });
+
+  it('reserves for the requested model alone when the budget cannot cover the dearer fallback', async () => {
+    const { post, calls, used } = run(async () => {
+      throw new ProviderError('limit', 429);
+    }, 100);
+    const res = await post();
+    // The free model fails and its dearer fallback was dropped: nothing answers, nothing is charged.
+    expect(res.status).toBe(502);
+    expect(used).toEqual(['free-model']);
+    const reserves = calls
+      .filter((c) => c.fn === 'ai_reserve')
+      .map((c) => Number(c.args.p_max_micro));
+    expect(reserves).toHaveLength(2);
+    expect(reserves[1]).toBeLessThan(reserves[0] ?? 0);
+    expect(calls.at(-1)?.args.p_cost_micro).toBeNull();
+  });
+
+  it('records the model that answered when settling', async () => {
+    const { post, calls } = run(async () => {
+      throw new ProviderError('limit', 429);
+    });
+    await post();
+    expect(calls.find((c) => c.fn === 'ai_settle')?.args.p_model).toBe('gemini-flash');
   });
 });

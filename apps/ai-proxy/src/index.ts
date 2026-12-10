@@ -410,6 +410,7 @@ export function createApp(depsFor: (env: ProxyEnv) => Deps = defaultDeps) {
             : null,
           p_input_tokens: usage?.input ?? null,
           p_output_tokens: usage?.output ?? null,
+          p_model: answered.alias,
         });
 
       try {

@@ -10,7 +10,7 @@ create table platform.ai_providers (
   -- https only, a plain host name (no IP literal, no port, no credentials, no query), no trailing slash.
   base_url text not null
     check (base_url ~ '^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(/[A-Za-z0-9._~-]+)*$'
-      and base_url !~ '^https://[0-9.]+(/|$)'
+      and base_url ~ '^https://[^/]*\.[a-z][a-z0-9-]*(/|$)'   -- the last label is a name, so no IP form such as 0x7f.1
       and base_url !~ '(^|\.)(localhost|local|internal|lan)(/|$)'),
   -- The Worker secret that holds the key. Only AI_KEY_* names, so a row can never point at another secret.
   secret_name text not null check (secret_name ~ '^AI_KEY_[A-Z0-9_]{1,40}$'),

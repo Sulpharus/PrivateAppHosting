@@ -51,15 +51,9 @@ export const dataModeSchema = z.enum([
   'team',
 ]);
 /**
- * The built-in aliases; the admin can add more in Verwaltung → KI-Proxy (ADR 0036), so any
- * well-formed alias is accepted here and `mininode doctor` warns about names it does not know.
+ * The admin can add model aliases in Verwaltung → KI-Proxy (ADR 0036), so any well-formed alias
+ * is accepted here; the proxy refuses an alias that is not set up.
  */
-export const BUILTIN_AI_MODELS = [
-  'gemini-flash',
-  'gemini-pro',
-  'claude-haiku',
-  'claude-sonnet',
-] as const;
 export const aiModelSchema = z.string().regex(/^[a-z][a-z0-9-]{1,30}$/, 'Ungültiger KI-Modellname');
 
 const accessSchema = z
