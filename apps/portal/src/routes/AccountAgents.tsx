@@ -43,6 +43,7 @@ export function AccountAgents() {
   const [created, setCreated] = useState<{ name: string; secret: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
   const canBuild = profile?.role === 'admin' || profile?.role === 'trusted';
 
   const load = useCallback(async () => {
@@ -67,6 +68,7 @@ export function AccountAgents() {
   const create = async (form: FormData) => {
     setError(null);
     setCreated(null);
+    setCopied(false);
     const name = String(form.get('name') ?? '').trim();
     if (!name) return setError('Gib dem Token einen Namen, z. B. „Claude“.');
     const selected = apps.flatMap((app) => {
@@ -88,8 +90,17 @@ export function AccountAgents() {
       });
       if (row) setCreated({ name, secret: row.token });
       await load();
-    } catch {
-      setError('Das Token konnte nicht angelegt werden. Du kannst höchstens 20 gültige haben.');
+    } catch (failed) {
+      const code = (failed as { code?: string } | null)?.code;
+      setError(
+        code === '53400'
+          ? 'Du hast schon 20 gültige Tokens. Widerrufe eines, um ein neues anzulegen.'
+          : code === '42501'
+            ? 'Dafür fehlt dir die Berechtigung oder die frische Anmeldung. Versuche es noch einmal.'
+            : code === '22023'
+              ? 'Die Eingaben passen nicht: Name, Ablauf und Apps prüfen.'
+              : 'Das Token konnte nicht angelegt werden.',
+      );
     } finally {
       setBusy(false);
     }
@@ -128,7 +139,12 @@ export function AccountAgents() {
         )}
 
         {created && (
-          <section className="card stack" aria-labelledby="secret-title" style={{ gap: 10 }}>
+          <section
+            className="card stack"
+            aria-labelledby="secret-title"
+            aria-live="polite"
+            style={{ gap: 10 }}
+          >
             <h2 id="secret-title" className="section-title">
               Token „{created.name}“ ist fertig
             </h2>
@@ -147,9 +163,22 @@ export function AccountAgents() {
               <button
                 type="button"
                 className="button small"
-                onClick={() => void navigator.clipboard?.writeText(created.secret)}
+                onClick={() =>
+                  void (
+                    navigator.clipboard?.writeText(created.secret).then(
+                      () => setCopied(true),
+                      () =>
+                        setError(
+                          'Kopieren ging nicht. Markiere das Token und kopiere es von Hand.',
+                        ),
+                    ) ??
+                    setError(
+                      'Kopieren geht hier nicht. Markiere das Token und kopiere es von Hand.',
+                    )
+                  )
+                }
               >
-                Kopieren
+                {copied ? 'Kopiert' : 'Kopieren'}
               </button>
               <button type="button" className="button small" onClick={() => setCreated(null)}>
                 Habe ich gesichert

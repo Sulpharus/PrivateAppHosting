@@ -51,5 +51,5 @@ Sculta-Projekt kommen als Nächstes; der Weg dafür ist noch nicht entschieden (
 
 - Das Rechnen im Worker braucht CPU-Zeit; auf dem kostenlosen Cloudflare-Tarif kann ein großes Skript das Zeitlimit reißen.
 - Sculta steht unter GPL: der MCP-Worker enthält dieselbe Engine wie die App (siehe `hosted/sculta/vendor/README.md`).
-- Der Server ist zustandslos (keine Sitzungen, kein Strom vom Server) und begrenzt Aufrufe je Token (120 pro Minute und Worker).
+- Der Server ist zustandslos (keine Sitzungen, kein Strom vom Server) und begrenzt Aufrufe je Token (120 pro Minute und Worker; das Limit gilt je Cloudflare-Instanz, für eine harte Grenze eine Rate-Limit-Regel auf `mcp.<domain>` anlegen).
 - Nicht in der Desktop-Version.

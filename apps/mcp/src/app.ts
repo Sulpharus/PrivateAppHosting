@@ -26,6 +26,8 @@ export async function hashToken(token: string): Promise<string> {
 
 const TOKEN = /^mnk_[A-Za-z0-9_-]{43}$/;
 const MAX_BODY = 200_000;
+/** A batch is an old-protocol feature; more messages than this are refused. */
+const MAX_BATCH = 10;
 
 /** Calls per token and minute (per isolate): a guard against runaway loops, not a quota. */
 const RATE = 120;
@@ -60,33 +62,76 @@ export function createApp(depsFor: (env: McpEnv) => Deps) {
     // A malformed token never reaches the database.
     if (!TOKEN.test(token)) return unauthorized();
     const hash = await hashToken(token);
-    const principal = await deps.verify(hash, c.req.header('User-Agent')?.slice(0, 80) ?? null);
+    let principal: Principal | null;
+    try {
+      principal = await deps.verify(hash, c.req.header('User-Agent')?.slice(0, 80) ?? null);
+    } catch {
+      // The database is unreachable: not the caller's fault, and not a reason to drop the token.
+      return c.json({ error: 'unavailable', message: 'Try again shortly.' }, 503, {
+        'Retry-After': '10',
+      });
+    }
     if (!principal) return unauthorized();
-    if (!allowed(principal.tokenId))
-      return Response.json(
-        { error: 'rate_limited', message: 'Too many calls.' },
-        { status: 429, headers: { 'Retry-After': '30' } },
-      );
+    const who = principal;
 
-    const length = Number(c.req.header('Content-Length') ?? '0');
-    if (length > MAX_BODY) return c.json({ error: 'too_large' }, 413);
-    const body = await c.req.json().catch(() => undefined);
-    if (body === undefined)
+    const text = await readCapped(c.req.raw, MAX_BODY);
+    if (text === null) return c.json({ error: 'too_large' }, 413);
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
       return c.json(
         { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } },
         400,
       );
+    }
     // Batches were dropped in protocol 2025-06-18; older clients may still send one.
     const messages: unknown[] = Array.isArray(body) ? body : [body];
+    if (messages.length > MAX_BATCH)
+      return c.json(
+        { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Batch too large' } },
+        400,
+      );
+    // Every message counts, so a batch cannot get around the limit.
+    if (!messages.every(() => allowed(who.tokenId)))
+      return Response.json(
+        { error: 'rate_limited', message: 'Too many calls.' },
+        { status: 429, headers: { 'Retry-After': '30' } },
+      );
     const tools = [...coreTools(deps.directory, () => deps.appTools), ...deps.appTools];
     const replies = (
-      await Promise.all(messages.map((message) => handleMessage(message, principal, tools)))
+      await Promise.all(messages.map((message) => handleMessage(message, who, tools)))
     ).filter((reply) => reply !== null);
     if (replies.length === 0) return c.body(null, 202);
     return c.json(Array.isArray(body) ? replies : replies[0]);
   });
 
   return app;
+}
+
+/** The request body as text, or null when it is longer than `max` bytes (whatever its headers say). */
+export async function readCapped(request: Request, max: number): Promise<string | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return '';
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const chunk of chunks) {
+    all.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  return new TextDecoder().decode(all);
 }
 
 /** Lists what a token sees, for tests and logs. */

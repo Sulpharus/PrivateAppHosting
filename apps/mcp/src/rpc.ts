@@ -76,6 +76,9 @@ export async function handleMessage(
   principal: Principal,
   tools: Tool[],
 ): Promise<Reply | null> {
+  // A JSON-RPC response from the client (the server never asks for one) is acknowledged only.
+  if (raw && typeof raw === 'object' && !('method' in raw) && ('result' in raw || 'error' in raw))
+    return null;
   const parsed = messageSchema.safeParse(raw);
   if (!parsed.success) return fail(null, -32600, 'Invalid request');
   const { id, method, params } = parsed.data;

@@ -1,7 +1,7 @@
 -- Personal tokens for agents (ADR 0035): the secret is shown once and only its hash is stored, a
 -- token never exceeds its owner, and creating or changing one needs a recent sign-in.
 begin;
-select plan(24);
+select plan(32);
 select tests.reset();
 
 select tests.create_user('mia@example.com', 'Mia') as mia \gset
@@ -75,6 +75,32 @@ select tests.login(:'ada');
 select lives_ok($$select platform.agent_token_create('Builder', '{"apps":[{"slug":"sculta","mode":"read"}],"builder":true}')$$,
   'a trusted user may ask for builder tools');
 select tests.logout();
+-- Changing a scope, limits, and a demoted owner.
+select tests.login(:'mia');
+select id as t2 from platform.agent_token_create('Second', '{"apps":[{"slug":"wunsch","mode":"read"}]}') \gset
+select lives_ok(format($$select platform.agent_token_set_scope(%L, '{"apps":[{"slug":"wunsch","mode":"write"}]}')$$, :'t2'),
+  'the owner may change the scope');
+select is((select scope -> 'apps' -> 0 ->> 'mode' from platform.agent_tokens where id = :'t2'), 'write', 'and it sticks');
+select throws_ok($$select platform.agent_token_create('x', '{"apps":[{"slug":"wunsch","mode":"read"},{"slug":"wunsch","mode":"write"}]}')$$,
+  '22023', null, 'an app may appear once in a scope');
+select throws_ok($$select platform.agent_token_create('x', '{"apps":[]}', now() - interval '1 day')$$,
+  '22023', null, 'an expiry in the past is refused');
+select tests.login(:'ole');
+select throws_ok(format($$select platform.agent_token_set_scope(%L, '{"apps":[]}')$$, :'t2'), 'P0002', null,
+  'another person cannot change it');
+select tests.login(:'mia');
+select platform.agent_token_create('t' || g, '{"apps":[]}') from generate_series(1, 19) g;
+select throws_ok($$select platform.agent_token_create('one too many', '{"apps":[]}')$$, '53400', null,
+  'a person may hold at most twenty valid tokens');
+select tests.logout();
+select tests.login(:'ada');
+select token as ada_secret from platform.agent_token_create('Builder2', '{"apps":[],"builder":true}') \gset
+select tests.logout();
+select is((select (scope ->> 'builder')::boolean from platform.agent_token_verify(sha256(convert_to(:'ada_secret', 'UTF8')))),
+  true, 'a trusted owner keeps builder tools');
+update platform.profiles set role = 'user' where user_id = :'ada';
+select is((select coalesce((scope ->> 'builder')::boolean, false) from platform.agent_token_verify(sha256(convert_to(:'ada_secret', 'UTF8')))),
+  false, 'a demoted owner loses them');
 select ok(not has_function_privilege('anon', 'platform.agent_token_create(text, jsonb, timestamptz)', 'EXECUTE')
   and not has_function_privilege('authenticated', 'platform.agent_token_verify(bytea, text)', 'EXECUTE'),
   'anon cannot create tokens and users cannot verify them');

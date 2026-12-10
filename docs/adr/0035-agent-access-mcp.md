@@ -105,3 +105,5 @@ becomes what OAuth issues.
   `mcp` handler and the browser use the same `runScript`.
 - Needs: migration `agent_tokens` with pgTAP, `apps/mcp` with its CI smoke test, a manifest field
   `mcp` (schema, doctor, docs/ai spec), the account page, wiki articles.
+- The per-token rate limit is per isolate; a hard limit is a Cloudflare rate-limit rule on `mcp.<domain>`.
+- No CORS or Origin handling: browser clients are not supported, only agents that send the bearer header.

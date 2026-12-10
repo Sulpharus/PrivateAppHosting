@@ -47,7 +47,8 @@ begin
   if jsonb_typeof(p_scope) is distinct from 'object' then
     raise exception 'invalid_scope' using errcode = '22023';
   end if;
-  if jsonb_typeof(p_scope -> 'apps') is distinct from 'array' or jsonb_array_length(p_scope -> 'apps') > 50 then
+  if jsonb_typeof(p_scope -> 'apps') is distinct from 'array'
+     or case when jsonb_typeof(p_scope -> 'apps') = 'array' then jsonb_array_length(p_scope -> 'apps') > 50 else true end then
     raise exception 'invalid_scope: apps' using errcode = '22023';
   end if;
   for v_app in select * from jsonb_array_elements(p_scope -> 'apps') loop
@@ -67,7 +68,8 @@ begin
     v_apps := v_apps || jsonb_build_array(jsonb_build_object('slug', v_app ->> 'slug', 'mode', v_app ->> 'mode'));
   end loop;
   if p_scope ? 'records' then
-    if jsonb_typeof(p_scope -> 'records') is distinct from 'array' or jsonb_array_length(p_scope -> 'records') > 50 then
+    if jsonb_typeof(p_scope -> 'records') is distinct from 'array'
+       or case when jsonb_typeof(p_scope -> 'records') = 'array' then jsonb_array_length(p_scope -> 'records') > 50 else true end then
       raise exception 'invalid_scope: records' using errcode = '22023';
     end if;
     for v_app in select * from jsonb_array_elements(p_scope -> 'records') loop
@@ -108,7 +110,7 @@ begin
     raise exception 'unauthenticated' using errcode = '42501';
   end if;
   if not (select platform.mfa_ok()) or not (select platform.recent_auth(600)) then
-    raise exception 'reauth_required' using errcode = '42501';
+    raise exception 'recent sign-in required' using errcode = '42501';
   end if;
   p_name := btrim(coalesce(p_name, ''));
   if char_length(p_name) not between 1 and 60 then
@@ -146,7 +148,7 @@ begin
     raise exception 'unauthenticated' using errcode = '42501';
   end if;
   if not (select platform.mfa_ok()) or not (select platform.recent_auth(600)) then
-    raise exception 'reauth_required' using errcode = '42501';
+    raise exception 'recent sign-in required' using errcode = '42501';
   end if;
   v_scope := platform.agent_scope_clean(p_scope);
   update platform.agent_tokens set scope = v_scope

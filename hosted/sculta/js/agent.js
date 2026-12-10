@@ -5,7 +5,6 @@
 
 export const TOPICS = ['deform', 'curves', 'uv', 'remesh', 'scene'];
 
-/** The system prompt: rules for working with the engine, the engine's own spec, working recipes. */
 /** The rules for writing a script: verified against the engine, shared by the app and the MCP server. */
 export function scriptRules({ unit }) {
   return `Rules for the script:

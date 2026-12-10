@@ -99,6 +99,59 @@ describe('authentication', () => {
   });
 });
 
+describe('limits', () => {
+  it('refuses a body over the cap even without a Content-Length, and a batch over ten messages', async () => {
+    const { post } = harness(principal([]));
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          new TextEncoder().encode(
+            `{"jsonrpc":"2.0","id":1,"method":"ping","x":"${'a'.repeat(250_000)}"}`,
+          ),
+        );
+        controller.close();
+      },
+    });
+    const app = createApp(() => ({
+      appTools,
+      verify: async () => principal([]),
+      directory: { describe: async () => [] },
+    }));
+    const res = await app.fetch(
+      new Request('https://mcp.example.org/mcp', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${SECRET}` },
+        body: stream,
+        duplex: 'half',
+      } as RequestInit),
+      { SUPABASE_SECRET_KEY: 'x' } as McpEnv,
+    );
+    expect(res.status).toBe(413);
+    const batch = Array.from({ length: 11 }, (_, id) => ({ jsonrpc: '2.0', id, method: 'ping' }));
+    expect((await post(batch)).status).toBe(400);
+    expect((await post(batch.slice(0, 3))).status).toBe(200);
+  });
+
+  it('answers 503, not 401, when the database cannot be asked', async () => {
+    const app = createApp(() => ({
+      appTools,
+      verify: async () => {
+        throw new Error('down');
+      },
+      directory: { describe: async () => [] },
+    }));
+    const res = await app.fetch(
+      new Request('https://mcp.example.org/mcp', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${SECRET}` },
+        body: '{}',
+      }),
+      { SUPABASE_SECRET_KEY: 'x' } as McpEnv,
+    );
+    expect(res.status).toBe(503);
+  });
+});
+
 describe('protocol', () => {
   it('initializes with a version the client asked for, or the newest', async () => {
     const { rpc } = harness(principal([]));
@@ -116,6 +169,7 @@ describe('protocol', () => {
   it('answers a notification with 202 and an unknown method with an error', async () => {
     const { post, rpc } = harness(principal([]));
     expect((await post({ jsonrpc: '2.0', method: 'notifications/initialized' })).status).toBe(202);
+    expect((await post({ jsonrpc: '2.0', id: 9, result: {} })).status).toBe(202);
     expect((await rpc('resources/list')).error?.code).toBe(-32601);
     expect((await post('{not json')).status).toBe(200); // valid JSON, not a message
     const invalid = (await (await post('x')).json()) as { error: { code: number } };
