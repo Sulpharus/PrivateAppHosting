@@ -7,9 +7,8 @@ import { scultaTools } from './sculta.ts';
 // Node compiles the bytes; the Worker imports the same file as a module.
 const compile = (WebAssembly as unknown as { compile(bytes: Buffer): Promise<WebAssembly.Module> })
   .compile;
-const wasm = compile(
-  readFileSync(new URL('../../../hosted/sculta/vendor/sculta.wasm', import.meta.url)),
-);
+const wasmUrl = new URL('../../../hosted/sculta/vendor/sculta.wasm', import.meta.url);
+const wasm = compile(readFileSync(wasmUrl));
 const appTools = scultaTools(() => wasm);
 
 const SECRET = `mnk_${'a'.repeat(43)}`;
