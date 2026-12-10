@@ -1,0 +1,15 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "mininode-mcp",
+  "account_id": "d690896e2d267adb0dd97027832767e5",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-09-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [{ "pattern": "mcp.mininode.app", "custom_domain": true }],
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+  "vars": {
+    "PORTAL_URL": "https://mininode.app",
+    "SUPABASE_URL": "https://ojicmpgqvoyakigvubek.supabase.co"
+  }
+  // Secrets: SUPABASE_SECRET_KEY (verifies agent tokens through platform.agent_token_verify)
+}

@@ -38,6 +38,7 @@ function scratch(): string {
     'apps/portal/wrangler.jsonc',
     'apps/api/wrangler.jsonc',
     'apps/ai-proxy/wrangler.jsonc',
+    'apps/mcp/wrangler.jsonc',
     'supabase/config.toml',
   ]) {
     mkdirSync(join(root, file, '..'), { recursive: true });
@@ -53,7 +54,7 @@ describe('configure', () => {
       root,
       buildConfig({ ...answers, updatesSource: 'upstream/mininode' }),
     );
-    expect(changed).toHaveLength(4);
+    expect(changed).toHaveLength(5);
     const portal = readFileSync(join(root, 'apps/portal/wrangler.jsonc'), 'utf8');
     expect(portal).toContain('"pattern": "tests.example.net"');
     expect(portal).toContain('"COOKIE_DOMAIN": ".tests.example.net"');
@@ -65,6 +66,8 @@ describe('configure', () => {
     expect(api).toContain('"NUCBOX_CONTROL_URL": "https://control.tests.example.net"');
     const ai = readFileSync(join(root, 'apps/ai-proxy/wrangler.jsonc'), 'utf8');
     expect(ai).toContain('gateway.ai.cloudflare.com/v1/f1e2d3c4b5a6f1e2d3c4b5a6f1e2d3c4/mininode');
+    const mcp = readFileSync(join(root, 'apps/mcp/wrangler.jsonc'), 'utf8');
+    expect(mcp).toContain('"pattern": "mcp.tests.example.net"');
     const toml = readFileSync(join(root, 'supabase/config.toml'), 'utf8');
     expect(toml).toContain('project_id = "zyxwvutsrqponmlkjihg"');
     expect(toml).toContain('rp_id = "tests.example.net"');
@@ -86,6 +89,7 @@ describe('configure', () => {
       'apps/portal/wrangler.jsonc',
       'apps/api/wrangler.jsonc',
       'apps/ai-proxy/wrangler.jsonc',
+      'apps/mcp/wrangler.jsonc',
       'supabase/config.toml',
     ]
       .map((file) => readFileSync(join(root, file), 'utf8'))
@@ -110,7 +114,7 @@ describe('configure', () => {
       configureInstance(root, buildConfig({ ...answers, domain: 'other.example.org' }), {
         check: true,
       }).changed,
-    ).toHaveLength(4);
+    ).toHaveLength(5);
     expect(configureInstance(root, config, { check: true }).changed).toEqual([]);
   });
 

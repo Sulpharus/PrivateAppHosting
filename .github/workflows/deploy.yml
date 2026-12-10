@@ -165,6 +165,9 @@ jobs:
       - name: AI proxy
         working-directory: apps/ai-proxy
         run: pnpm exec wrangler deploy
+      - name: MCP server for agents
+        working-directory: apps/mcp
+        run: pnpm exec wrangler deploy
       - name: Worker secrets from the GitHub environment
         # Only secrets that are set are uploaded; provider keys can be added later.
         env:
@@ -225,6 +228,7 @@ jobs:
           done
           upload apps/api SUPABASE_SECRET_KEY GUACAMOLE_JSON_SECRET NUCBOX_CONTROL_TOKEN ACCESS_CLIENT_ID ACCESS_CLIENT_SECRET \
             GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GOOGLE_TOKEN_KEY VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY VAULT_KEY GITHUB_DISPATCH_TOKEN
+          upload apps/mcp SUPABASE_SECRET_KEY
           upload apps/ai-proxy SUPABASE_SECRET_KEY ANTHROPIC_API_KEY GEMINI_API_KEY AI_GATEWAY_TOKEN \
             AI_KEY_OPENROUTER AI_KEY_GROQ AI_KEY_CEREBRAS AI_KEY_DEEPSEEK AI_KEY_MISTRAL AI_KEY_TOGETHER AI_KEY_CUSTOM1 AI_KEY_CUSTOM2
 

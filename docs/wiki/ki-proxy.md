@@ -75,4 +75,4 @@ Eine Ablehnung des Modells (422) löst keinen Ersatz aus.
 Grenzen: **Websuche** (`search`) geht nur mit Gemini oder Claude. Eine Antwort im JSON-Format verlangt das Modell per Anweisung; kleine Gratis-Modelle halten
 sich nicht immer daran, dann kommt `invalid_json`. Gratis-Anbieter drosseln und ändern ihre Bedingungen ohne Vorwarnung: für zuverlässige Antworten ein
 günstiges Modell wählen. Die Aufrufe laufen direkt zum Anbieter, nicht über das AI Gateway. Ein Schlüssel-Platz wird an die Adresse des Anbieters geschickt, dem du ihn zuordnest: trage nur Adressen ein, denen du den Schlüssel anvertraust (Anlegen und Ändern verlangt eine frische Anmeldung). Eine **eigene Monatsgrenze für Flaggschiff-Modelle** gibt es noch nicht
-(Budgets je Nutzer und App gelten); den Agenten-Zugang über MCP (ADR 0035) gibt es noch nicht, er ist nur entworfen. Stand: `docs/ai/ROADMAP.md`.
+(Budgets je Nutzer und App gelten); den Agenten-Zugang über MCP (ADR 0035) beschreibt [Agenten und MCP-Server](wiki:agenten). Stand: `docs/ai/ROADMAP.md`.

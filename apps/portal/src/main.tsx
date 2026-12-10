@@ -19,6 +19,7 @@ import { initSupabase } from './lib/supabase.ts';
 import { applyStoredTheme } from './lib/theme.ts';
 import { loadInstanceSettings, viewerRoute } from './lib/viewer.ts';
 import { Account } from './routes/Account.tsx';
+import { AccountAgents } from './routes/AccountAgents.tsx';
 import { AccountKeys } from './routes/AccountKeys.tsx';
 import { AuthConfirm, AuthRefresh } from './routes/AuthPages.tsx';
 import { Home } from './routes/Home.tsx';
@@ -130,6 +131,7 @@ const router = createBrowserRouter([
       { path: '/welcome', element: <Welcome /> },
       { path: '/account', element: <Account /> },
       { path: '/account/keys', element: <AccountKeys /> },
+      { path: '/account/agents', element: <AccountAgents /> },
       { path: '/games', element: <Games /> },
       { path: '/games/:slug', element: <GameProfile /> },
       { path: '/a/:slug/*', element: <AppViewer /> },
