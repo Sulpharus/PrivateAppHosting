@@ -48,7 +48,7 @@ begin
     raise exception 'invalid_scope' using errcode = '22023';
   end if;
   if jsonb_typeof(p_scope -> 'apps') is distinct from 'array'
-     or case when jsonb_typeof(p_scope -> 'apps') = 'array' then jsonb_array_length(p_scope -> 'apps') > 50 else true end then
+     or (case when jsonb_typeof(p_scope -> 'apps') = 'array' then jsonb_array_length(p_scope -> 'apps') > 50 else true end) then
     raise exception 'invalid_scope: apps' using errcode = '22023';
   end if;
   for v_app in select * from jsonb_array_elements(p_scope -> 'apps') loop
@@ -69,7 +69,7 @@ begin
   end loop;
   if p_scope ? 'records' then
     if jsonb_typeof(p_scope -> 'records') is distinct from 'array'
-       or case when jsonb_typeof(p_scope -> 'records') = 'array' then jsonb_array_length(p_scope -> 'records') > 50 else true end then
+       or (case when jsonb_typeof(p_scope -> 'records') = 'array' then jsonb_array_length(p_scope -> 'records') > 50 else true end) then
       raise exception 'invalid_scope: records' using errcode = '22023';
     end if;
     for v_app in select * from jsonb_array_elements(p_scope -> 'records') loop
