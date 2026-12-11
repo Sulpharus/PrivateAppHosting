@@ -6,3 +6,15 @@ e416136e710827dacd21d2e04b727c0d25064803:packages/cli/src/export.test.ts:generic
 4164be6342492d8fcf201a65798943888e2aef0f:apps/api/src/personal-keys.integration.test.ts:generic-api-key:202
 6b4b4bd0d42ef8d6130d6a72b8446177668e6461:packages/manifest/src/instance.test.ts:generic-api-key:61
 8b744bd272dec3070fd39d149c07e36228f0af9a:packages/manifest/src/instance.test.ts:generic-api-key:61
+
+# Fake key fixtures in the own-key tests of ADR 0037 (apps/ai-proxy), already in history; the file
+# now builds them from repeated letters.
+aa51415b084a558a18e5981ff0a97a54864cbda4:apps/ai-proxy/src/userkeys.test.ts:generic-api-key:283
+d60f4e8fa61233cb5325593bb59f704476dab85c:apps/ai-proxy/src/userkeys.test.ts:generic-api-key:13
+d60f4e8fa61233cb5325593bb59f704476dab85c:apps/ai-proxy/src/userkeys.test.ts:generic-api-key:17
+d60f4e8fa61233cb5325593bb59f704476dab85c:apps/ai-proxy/src/userkeys.test.ts:generic-api-key:178
+d60f4e8fa61233cb5325593bb59f704476dab85c:apps/ai-proxy/src/userkeys.test.ts:generic-api-key:182
+d60f4e8fa61233cb5325593bb59f704476dab85c:apps/ai-proxy/src/userkeys.test.ts:generic-api-key:183
+d60f4e8fa61233cb5325593bb59f704476dab85c:apps/ai-proxy/src/userkeys.test.ts:generic-api-key:193
+d60f4e8fa61233cb5325593bb59f704476dab85c:apps/ai-proxy/src/userkeys.test.ts:generic-api-key:202
+d60f4e8fa61233cb5325593bb59f704476dab85c:apps/ai-proxy/src/userkeys.test.ts:generic-api-key:21
