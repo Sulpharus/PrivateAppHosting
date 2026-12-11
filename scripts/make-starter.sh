@@ -48,6 +48,11 @@ while IFS= read -r line; do
 done < <(git log --format='%ae%n%ce%n%an%n%cn' | sort -u)
 
 # 3. No apps, no personal or generated files.
+# apps/mcp bundles the Sculta engine from hosted/sculta. hosted/ ships empty, so the starter gets a
+# copy under apps/mcp/engine and the imports point there.
+mkdir -p "$stage/apps/mcp/engine"
+cp -r "$stage/hosted/sculta/js" "$stage/hosted/sculta/vendor" "$stage/apps/mcp/engine/"
+sed -i 's|\.\./\.\./\.\./hosted/sculta/|../engine/|g' "$stage"/apps/mcp/src/*.ts
 find "$stage/hosted" -mindepth 1 -delete
 cat > "$stage/hosted/README.md" <<'README'
 # hosted/

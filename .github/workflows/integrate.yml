@@ -253,7 +253,7 @@ jobs:
             pnpm exec biome format --write biome.json
           fi
           git config user.name "mininode-integrate"
-          git config user.email "integrate@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "auto/$slug-$short"
           git add "hosted/$slug" pnpm-lock.yaml biome.json
           # Nothing else may be part of the commit.
@@ -294,7 +294,7 @@ jobs:
           filename=$(cat artifacts/upload/filename.txt)
           branch="review/$short"
           git config user.name "mininode-integrate"
-          git config user.email "integrate@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
           mkdir -p "review-inbox/$short"
           cp artifacts/upload/upload.zip "review-inbox/$short/$filename"

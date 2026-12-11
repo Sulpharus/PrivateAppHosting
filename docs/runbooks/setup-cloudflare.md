@@ -93,6 +93,7 @@ Restrict the environment to the `main` branch.
 | `SUPABASE_DB_URL` | step 2.5, with the password URL-encoded | apps with own tables |
 | `VAULT_KEY` | `openssl rand -base64 32` (encrypts the API keys entered in Verwaltung; **keep a copy**) | apps with external APIs |
 | `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` | provider keys for the AI proxy | AI features |
+| `AI_KEY_OPENROUTER`, `AI_KEY_GROQ`, `AI_KEY_CEREBRAS`, `AI_KEY_DEEPSEEK`, `AI_KEY_MISTRAL`, `AI_KEY_TOGETHER`, `AI_KEY_CUSTOM1`, `AI_KEY_CUSTOM2` | keys of OpenAI-compatible providers (ADR 0036); the slot a provider row in Verwaltung → KI-Proxy names | free and cheap models |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_TOKEN_KEY` | section 9 | Google |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | `node scripts/vapid-keys.ts` | push notifications |
 | `BACKUP_PASSPHRASE` | 24+ random characters, **keep a copy** | backups from Verwaltung |

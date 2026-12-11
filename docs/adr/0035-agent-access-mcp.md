@@ -1,6 +1,6 @@
 # ADR 0035: Agent access: one MCP server for all of MiniNode, with personal tokens
 
-- Status: proposed (design only; nothing below is built yet)
+- Status: accepted; built so far: tokens (§2, §3 apps and builder flag) and `apps/mcp` with `apps` and the Sculta tools (§1). Not built: data tools (§4), builder tools, record scopes, OAuth (§5)
 - Date: 2026-12-10
 
 ## Context
@@ -64,26 +64,34 @@ Per token, chosen by the user in a checklist:
 - **AI budget**: calls the agent makes through MiniNode's AI proxy count against the person's
   budget and optionally a per-token monthly cap.
 
-### 4. How the Worker acts as the user
+### 4. How the Worker acts as the user (open: data tools)
 
-The Worker must not hold a broader right than the user, and RLS stays the boundary
-(`platform.app_access(slug)` needs user and calling app). On each call, after the token and the
-scope are checked, the Worker gets a **short-lived user session** from the service role
-(`auth.admin.generateLink` + `verifyOtp`, cached about 50 minutes per token in the isolate) and
-calls PostgREST with `Origin: https://<slug>.<domain>` of the app the tool belongs to. Then every
-existing policy, trigger and constraint applies unchanged; no second copy of the access rules
-exists. The scope is an additional filter in the Worker, never the only check.
+The Sculta tools only compute, so they need no database access beyond verifying the token. The
+tools that read or write app data (tables, kv, files, suite records) must act as the user without
+weakening RLS, which needs `platform.app_access(slug)` (user and calling app) and, through
+`has_grant`, `platform.mfa_ok()`.
 
-Risks to verify with a spike before building the rest: whether sessions from `verifyOtp` satisfy
-policies that require recent sign-in or `aal2`; rate limits of `generateLink`; and whether
-`calling_app()` accepts the Worker's request (it reads the forwarded `Origin`). If the spike fails,
-the fallback is security-definer functions `platform.agent_*` that take the user id, each calling
-`app_access` explicitly, with a pgTAP meta-test that every one does.
+Findings from reading the code (not yet tried against a real stack):
+
+- The idea of minting a short-lived user session (`generateLink` + `verifyOtp`) **does not work for
+  people with an authenticator app**: such a session is aal1 and `mfa_ok()` turns every
+  `has_grant` into false. The Worker also cannot sign its own JWTs (the project verifies with
+  asymmetric keys, JWKS only).
+- So the data tools need `security definer` functions `platform.agent_*` that take the token's user
+  (never a parameter the Worker may choose freely), check scope and the owner's current grant
+  (`agent_token_verify` already cuts the scope down), and repeat the access rules of the data mode
+  they touch. The second factor was proven when the token was created (`mfa_ok` and a recent
+  sign-in are required there), which is the reason a token may skip it afterwards.
+- Every such function needs a pgTAP test per data mode (private, group, team, readonly,
+  shared-account) and a meta-test that none runs without a scope check. That is the real work and
+  it should start with `kv` and records, where the rules are in one place, not with typed tables.
 
 ### 5. Authorisation to the connector
 
-claude.ai custom connectors accept a pasted bearer token, so the token is the whole
-authentication; no OAuth server is needed now. OAuth (so a person signs in with the MiniNode login
+Claude Code and other clients that take a header send the token as `Authorization: Bearer`. For the
+connector UI of claude.ai this is **unverified**: it may accept only no authentication or OAuth. If
+it does, the way in is a small OAuth 2.1 layer (authorization code with PKCE and dynamic client
+registration) whose consent step is "pick or create a token"; the token stays what is checked. OAuth (so a person signs in with the MiniNode login
 and approves scopes on a consent screen) can be added later without changing tokens: the token
 becomes what OAuth issues.
 
@@ -97,3 +105,5 @@ becomes what OAuth issues.
   `mcp` handler and the browser use the same `runScript`.
 - Needs: migration `agent_tokens` with pgTAP, `apps/mcp` with its CI smoke test, a manifest field
   `mcp` (schema, doctor, docs/ai spec), the account page, wiki articles.
+- The per-token rate limit is per isolate; a hard limit is a Cloudflare rate-limit rule on `mcp.<domain>`.
+- No CORS or Origin handling: browser clients are not supported, only agents that send the bearer header.

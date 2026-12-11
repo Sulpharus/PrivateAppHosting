@@ -16,6 +16,7 @@
       "!fixtures/*/input",
       "!graphify-out",
       "!hosted/*/vendor",
+      "!apps/mcp/engine/vendor",
       "!hosted/bill-the-splitter"
     ]
   },

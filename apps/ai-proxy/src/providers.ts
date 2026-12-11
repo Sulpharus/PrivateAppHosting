@@ -1,7 +1,7 @@
 // Provider adapters. Both go through Cloudflare AI Gateway (logs, caching, rate limits).
 
 import Anthropic from '@anthropic-ai/sdk';
-import type { ModelEntry } from './models.ts';
+import { estimateTokens, type ModelEntry } from './models.ts';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -52,6 +52,8 @@ interface ProviderKeys {
   gatewayToken?: string | undefined;
   anthropicKey?: string | undefined;
   geminiKey?: string | undefined;
+  /** Key of an OpenAI-compatible provider by the name of its Worker secret (`AI_KEY_*`). */
+  secret?: ((name: string) => string | undefined) | undefined;
 }
 
 export class ProviderError extends Error {
@@ -300,6 +302,123 @@ export function geminiProvider(keys: ProviderKeys, fetcher: typeof fetch = fetch
         },
       });
 
+      return {
+        body: response.body.pipeThrough(new TextDecoderStream()).pipeThrough(transform),
+        usage,
+      };
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// OpenAI-compatible chat completions (OpenRouter, Groq, Cerebras, DeepSeek, Mistral, Together, ...)
+// ---------------------------------------------------------------------------
+
+interface OpenAiResponse {
+  choices?: { message?: { content?: string | null }; delta?: { content?: string | null } }[];
+  usage?: { prompt_tokens?: number; completion_tokens?: number } | null;
+  error?: { message?: string };
+}
+
+/**
+ * The chat-completions body. A schema is sent as `json_object` plus the schema in the system
+ * message: `json_schema` is not supported by every model behind these providers, and the proxy
+ * validates nothing either way (the app does, as with the other providers).
+ */
+export const openAiBody = (request: ChatRequest, stream: boolean) => {
+  const system = [
+    request.system ?? '',
+    request.schema
+      ? `Answer only with one JSON value that matches this JSON Schema, with no other text:\n${JSON.stringify(request.schema)}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  return {
+    model: request.model.id,
+    messages: [...(system ? [{ role: 'system', content: system }] : []), ...request.messages],
+    max_tokens: request.maxOutputTokens,
+    ...(request.temperature !== undefined ? { temperature: request.temperature } : {}),
+    ...(request.schema ? { response_format: { type: 'json_object' } } : {}),
+    ...(stream ? { stream: true, stream_options: { include_usage: true } } : {}),
+  };
+};
+
+export function openAiProvider(keys: ProviderKeys, fetcher: typeof fetch = fetch): Provider {
+  const call = async (request: ChatRequest, stream: boolean) => {
+    const target = request.model.target;
+    if (!target) throw new ProviderError('model has no provider', 500);
+    const key = keys.secret?.(target.secretName);
+    if (!key) throw new ProviderError(`${target.secretName} is not set`, 503);
+    let response: Response;
+    try {
+      response = await fetcher(`${target.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+        body: JSON.stringify(openAiBody(request, stream)),
+      });
+    } catch (error) {
+      throw new ProviderError(`provider unreachable: ${String(error)}`, 502);
+    }
+    if (!response.ok) throw new ProviderError(await response.text(), response.status);
+    return response;
+  };
+
+  // Some providers leave usage out; the cost is then estimated from the text, never 0.
+  const promptOf = (request: ChatRequest) =>
+    [request.system ?? '', ...request.messages.map((m) => m.content)].join('\n');
+  const usageOf = (data: OpenAiResponse | undefined, request: ChatRequest, text: string): Usage =>
+    data?.usage?.prompt_tokens !== undefined && data.usage.completion_tokens !== undefined
+      ? { input: data.usage.prompt_tokens, output: data.usage.completion_tokens }
+      : { input: estimateTokens(promptOf(request)), output: estimateTokens(text) };
+
+  return {
+    async complete(request) {
+      const response = await call(request, false);
+      const data = (await response.json()) as OpenAiResponse;
+      if (data.error) throw new ProviderError(data.error.message ?? 'provider error', 502);
+      const text = data.choices?.[0]?.message?.content ?? '';
+      return { text, usage: usageOf(data, request, text) };
+    },
+
+    async stream(request) {
+      const response = await call(request, true);
+      if (!response.body) throw new ProviderError('empty response', 502);
+      const encoder = new TextEncoder();
+      let buffer = '';
+      let text = '';
+      let last: OpenAiResponse | undefined;
+      let resolveUsage: (usage: Usage) => void = () => {};
+      const usage = new Promise<Usage>((resolve) => {
+        resolveUsage = resolve;
+      });
+      const transform = new TransformStream<string, Uint8Array>({
+        transform(chunk, controller) {
+          buffer += chunk;
+          const lines = buffer.split('\n');
+          buffer = lines.pop() ?? '';
+          for (const line of lines) {
+            if (!line.startsWith('data:')) continue;
+            const payload = line.slice(5).trim();
+            if (!payload || payload === '[DONE]') continue;
+            let data: OpenAiResponse;
+            try {
+              data = JSON.parse(payload) as OpenAiResponse;
+            } catch {
+              continue;
+            }
+            const delta = data.choices?.[0]?.delta?.content;
+            if (delta) {
+              text += delta;
+              controller.enqueue(encoder.encode(delta));
+            }
+            if (data.usage) last = data;
+          }
+        },
+        flush() {
+          resolveUsage(usageOf(last, request, text));
+        },
+      });
       return {
         body: response.body.pipeThrough(new TextDecoderStream()).pipeThrough(transform),
         usage,

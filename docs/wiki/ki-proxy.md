@@ -37,7 +37,7 @@ Kosten diesen Monat, Anfragen, Verbrauch je App und die **Budgets** zum Einstell
 
 ### Modelle aktuell halten (ADR 0031)
 
-Apps wählen nur einen der vier Namen `gemini-flash`, `gemini-pro`, `claude-haiku` und `claude-sonnet`. Unter **Modelle** legst du für jeden
+Apps wählen einen der vier festen Namen `gemini-flash`, `gemini-pro`, `claude-haiku` und `claude-sonnet`. Unter **Modelle** legst du für jeden
 fest, welches Modell der Anbieter wirklich aufruft:
 
 | Feld | Bedeutung |
@@ -55,8 +55,24 @@ Proxy-Worker geht weiterhin vor (nur für Notfälle).
 GitHub-Geheimnisse `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` (Anbieter-Schlüssel) und `AI_GATEWAY_TOKEN` (Gateway-Einstellungen), siehe `setup-cloudflare.md`.
 Noch nicht möglich: Bilder und Scans durch die KI lesen lassen (der Proxy leitet nur Text weiter).
 
-## Geplant: mehr Anbieter und Agenten-Zugang
+## Kostenlose, günstige und Flaggschiff-Modelle (ADR 0036)
 
-Entworfen, noch nicht gebaut: kostenlose und günstige Anbieter über eine OpenAI-kompatible Schnittstelle, Flaggschiff-Modelle nur nach Verbrauch
-und mit eigener Monatsgrenze (ADR 0036); ein MCP-Server, über den Claude oder ein anderer Agent mit persönlichen Tokens die Daten und Werkzeuge
-deiner Apps nutzt, jeweils nur im Umfang, den du für das Token wählst (ADR 0035). Den Stand führt `docs/ai/ROADMAP.md`.
+Neben Gemini und Claude kann der Proxy jeden Anbieter mit **OpenAI-kompatibler Schnittstelle** nutzen: OpenRouter (auch dessen kostenlose Modelle mit
+`:free` im Namen), Groq, Cerebras, DeepSeek, Mistral, Together. Unter Verwaltung → KI-Proxy → **Weitere Anbieter**:
+
+1. **Anbieter hinzufügen**: Kennung, Adresse der Schnittstelle (die Vorschläge in der Liste vorher mit der Anleitung des Anbieters prüfen) und einen
+   **Schlüssel-Platz** (`AI_KEY_OPENROUTER`, `AI_KEY_GROQ`, …). Den Schlüssel selbst trägst du als GitHub-Geheimnis mit genau diesem Namen ein und
+   startest *Deploy*; in der Datenbank steht nur der Name des Platzes.
+2. **Modell hinzufügen**: ein eigener Name (z. B. `free`, `cheap`, `flagship`), der Anbieter, die Modell-ID dort, die Preise, die **Stufe** (gratis, günstig,
+   bezahlt) und ein **Ersatz-Modell**. Gratis-Modelle bekommen einen kleinen Preis (z. B. 0,01 €), nie 0: sonst würden Budgets nichts zählen.
+3. Eine App nutzt es, wenn der Name in `mininode.json` unter `ai.models` steht, wie bei den vier festen Namen.
+
+**Ersatz:** Ist ein Modell überlastet (Limit, Server-Fehler, nicht erreichbar), probiert der Proxy das Ersatz-Modell, höchstens zwei Schritte weit und nur
+Modelle, die die App benutzen darf. Reserviert wird der Worst Case der ganzen Kette; reicht das Budget dafür nicht, wird nur das gewünschte Modell reserviert
+und teurere Ersatz-Modelle entfallen. Abgerechnet wird, was geantwortet hat; die Antwort nennt es im Feld `model`.
+Eine Ablehnung des Modells (422) löst keinen Ersatz aus.
+
+Grenzen: **Websuche** (`search`) geht nur mit Gemini oder Claude. Eine Antwort im JSON-Format verlangt das Modell per Anweisung; kleine Gratis-Modelle halten
+sich nicht immer daran, dann kommt `invalid_json`. Gratis-Anbieter drosseln und ändern ihre Bedingungen ohne Vorwarnung: für zuverlässige Antworten ein
+günstiges Modell wählen. Die Aufrufe laufen direkt zum Anbieter, nicht über das AI Gateway. Ein Schlüssel-Platz wird an die Adresse des Anbieters geschickt, dem du ihn zuordnest: trage nur Adressen ein, denen du den Schlüssel anvertraust (Anlegen und Ändern verlangt eine frische Anmeldung). Eine **eigene Monatsgrenze für Flaggschiff-Modelle** gibt es noch nicht
+(Budgets je Nutzer und App gelten); den Agenten-Zugang über MCP (ADR 0035) beschreibt [Agenten und MCP-Server](wiki:agenten). Stand: `docs/ai/ROADMAP.md`.

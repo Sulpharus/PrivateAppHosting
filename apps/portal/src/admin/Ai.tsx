@@ -3,6 +3,7 @@ import { useStepUp } from '../auth/StepUp.tsx';
 import { platformDomain } from '../lib/host.ts';
 import { platform } from '../lib/supabase.ts';
 import { euro } from './AdminLayout.tsx';
+import { AiProviders } from './AiProviders.tsx';
 
 interface UsageRow {
   user_id: string;
@@ -192,11 +193,12 @@ export function Ai() {
           Modelle
         </h2>
         <p className="muted">
-          Apps wählen eines von vier Modellen (in ihrer <code>mininode.json</code>). Hier legst du
-          fest, welches Modell der Anbieter dafür wirklich aufruft und was es kostet. Wenn ein
-          Anbieter ein neues Modell herausbringt, trägst du hier seine ID und die Preise ein; das
-          gilt nach spätestens einer Minute für alle Apps. Die Preise rechnen die Budgets: nimm die
-          Listenpreise des Anbieters in Dollar als Euro, dann reicht ein Budget sicher.
+          Apps wählen eines der vier festen Modelle oder eines deiner eigenen (in ihrer{' '}
+          <code>mininode.json</code>). Hier legst du fest, welches Modell der Anbieter dafür
+          wirklich aufruft und was es kostet. Wenn ein Anbieter ein neues Modell herausbringt,
+          trägst du hier seine ID und die Preise ein; das gilt nach spätestens einer Minute für alle
+          Apps. Die Preise rechnen die Budgets: nimm die Listenpreise des Anbieters in Dollar als
+          Euro, dann reicht ein Budget sicher.
         </p>
         <p className="muted" role="status" aria-live="polite">
           {saved}
@@ -283,6 +285,8 @@ export function Ai() {
           <p className="muted">Die Modelle werden geladen oder sind noch nicht eingerichtet.</p>
         )}
       </section>
+
+      <AiProviders />
 
       <section className="card" aria-labelledby="budgets-title">
         <h2 id="budgets-title" className="section-title">

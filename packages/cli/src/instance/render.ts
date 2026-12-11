@@ -83,6 +83,14 @@ function renderAiProxy(text: string, env: ResolvedEnvironment): string {
   });
 }
 
+function renderMcp(text: string, env: ResolvedEnvironment): string {
+  return renderWorker(text, env, {
+    pattern: `mcp.${env.domain}`,
+    PORTAL_URL: env.portalUrl,
+    SUPABASE_URL: env.supabaseUrl,
+  });
+}
+
 function renderSupabaseConfig(text: string, config: InstanceConfig): string {
   const production = resolveEnvironment(config, 'production');
   let out = setTomlValue(
@@ -129,6 +137,7 @@ const TARGETS: Target[] = [
     path: 'apps/ai-proxy/wrangler.jsonc',
     render: (t, c) => renderAiProxy(t, resolveEnvironment(c)),
   },
+  { path: 'apps/mcp/wrangler.jsonc', render: (t, c) => renderMcp(t, resolveEnvironment(c)) },
   { path: 'supabase/config.toml', render: renderSupabaseConfig },
 ];
 

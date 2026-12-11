@@ -107,12 +107,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": [
-              "gemini-flash",
-              "gemini-pro",
-              "claude-haiku",
-              "claude-sonnet"
-            ]
+            "pattern": "^[a-z][a-z0-9-]{1,30}$"
           }
         },
         "monthlyBudgetEur": {

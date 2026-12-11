@@ -13,6 +13,7 @@ Alles liegt in einem Monorepo (pnpm, Turborepo): im Repository deiner Installati
 │  ├─ portal/            Startseite, /login, Konto, Verwaltung (React + Vite auf einem Worker)
 │  ├─ api/               Plattform-API (Hono-Worker): Einladungen, Schlüssel, Uploads, Sicherung, …
 │  ├─ ai-proxy/          KI-Proxy (Hono-Worker)
+│  ├─ mcp/               MCP-Server für Agenten (Hono-Worker, Token)
 │  ├─ desktop-host/      Desktop-Version: führt Portal, API, KI-Proxy und App-Schranken auf einem Computer aus (Node + workerd)
 │  └─ nucbox-control/    VM-Strom, Warteschlange, Guacamole-Token, Deploy-Skript (Node)
 ├─ hosted/               Nutzer-Apps, je ein Ordner mit mininode.json
