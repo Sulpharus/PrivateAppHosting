@@ -5,20 +5,26 @@ import { patchFromRows } from './models.ts';
 import { type Provider, ProviderError } from './providers.ts';
 import { checkOpenAiKey, decryptKey, encryptKey, KEY_PATTERN } from './userkeys.ts';
 
+// Repeated letters: obviously fake, and quiet for the secret scan.
+const KEY_ONE = '1'.repeat(20);
+const KEY_GOOGLE = 'g'.repeat(20);
+const KEY_GROQ = 'q'.repeat(20);
+const KEY_OWN = 'o'.repeat(20);
+const KEY_ROUTER = 'r'.repeat(20);
 const SECRET = btoa(String.fromCharCode(...new Uint8Array(32).fill(7)));
 const OTHER = btoa(String.fromCharCode(...new Uint8Array(32).fill(9)));
 
 describe('encryption of own keys', () => {
   it('round-trips and never stores the key in the clear', async () => {
-    const sealed = await encryptKey(SECRET, 'fake-provider-key-one', 'u1', 'google');
-    expect(sealed).not.toContain('fake-provider');
-    expect(await decryptKey(SECRET, sealed, 'u1', 'google')).toBe('fake-provider-key-one');
+    const sealed = await encryptKey(SECRET, KEY_ONE, 'u1', 'google');
+    expect(sealed).not.toContain(KEY_ONE);
+    expect(await decryptKey(SECRET, sealed, 'u1', 'google')).toBe(KEY_ONE);
     // A fresh IV each time.
-    expect(await encryptKey(SECRET, 'fake-provider-key-one', 'u1', 'google')).not.toBe(sealed);
+    expect(await encryptKey(SECRET, KEY_ONE, 'u1', 'google')).not.toBe(sealed);
   });
 
   it('does not open for another owner, another provider, another secret or a damaged row', async () => {
-    const sealed = await encryptKey(SECRET, 'fake-provider-key-one', 'u1', 'google');
+    const sealed = await encryptKey(SECRET, KEY_ONE, 'u1', 'google');
     expect(await decryptKey(SECRET, sealed, 'u2', 'google')).toBeNull();
     expect(await decryptKey(SECRET, sealed, 'u1', 'anthropic')).toBeNull();
     expect(await decryptKey(OTHER, sealed, 'u1', 'google')).toBeNull();
@@ -31,7 +37,7 @@ describe('encryption of own keys', () => {
   });
 
   it('accepts what keys look like and nothing else', () => {
-    expect(KEY_PATTERN.test('fake-router-key-cccc')).toBe(true);
+    expect(KEY_PATTERN.test(KEY_ROUTER)).toBe(true);
     expect(KEY_PATTERN.test('short')).toBe(false);
     expect(KEY_PATTERN.test('has space in it 123')).toBe(false);
     expect(KEY_PATTERN.test(`new\nline${'x'.repeat(10)}`)).toBe(false);
@@ -175,22 +181,20 @@ const chat = { app: 'rezepte', messages: [{ role: 'user', content: 'Hi' }] };
 
 describe('/v1/keys', () => {
   it('lists providers and never returns a key', async () => {
-    const { send } = setup({ keys: { google: 'fake-google-key-aaaa' } });
+    const { send } = setup({ keys: { google: KEY_GOOGLE } });
     const res = await send('GET', '/v1/keys');
     expect(res.status).toBe(200);
-    expect(JSON.stringify(await res.json())).not.toContain('fake-google-key');
+    expect(JSON.stringify(await res.json())).not.toContain(KEY_GOOGLE);
   });
 
   it('saves and removes a key; refuses a bad key, an unknown provider and anonymous calls', async () => {
     const { send, stored } = setup();
-    const saved = await send('PUT', '/v1/keys/google', { key: 'fake-google-key-aaaa' });
-    expect(await saved.json()).toEqual({ ok: true, last4: 'aaaa' });
-    expect(stored.get('google')).toBe('fake-google-key-aaaa');
+    const saved = await send('PUT', '/v1/keys/google', { key: KEY_GOOGLE });
+    expect(await saved.json()).toEqual({ ok: true, last4: 'gggg' });
+    expect(stored.get('google')).toBe(KEY_GOOGLE);
     expect((await send('PUT', '/v1/keys/google', { key: 'bad key' })).status).toBe(400);
-    expect((await send('PUT', '/v1/keys/nope', { key: 'fake-google-key-aaaa' })).status).toBe(404);
-    expect(
-      (await send('PUT', '/v1/keys/google', { key: 'fake-google-key-aaaa' }, 'bad')).status,
-    ).toBe(401);
+    expect((await send('PUT', '/v1/keys/nope', { key: KEY_GOOGLE })).status).toBe(404);
+    expect((await send('PUT', '/v1/keys/google', { key: KEY_GOOGLE }, 'bad')).status).toBe(401);
     expect((await send('DELETE', '/v1/keys/google')).status).toBe(200);
     expect(stored.has('google')).toBe(false);
   });
@@ -198,25 +202,23 @@ describe('/v1/keys', () => {
   it('is off until the encryption secret is set', async () => {
     const { send } = setup({ enabled: false });
     expect((await send('GET', '/v1/keys')).status).toBe(503);
-    expect((await send('PUT', '/v1/keys/google', { key: 'fake-google-key-aaaa' })).status).toBe(
-      503,
-    );
+    expect((await send('PUT', '/v1/keys/google', { key: KEY_GOOGLE })).status).toBe(503);
   });
 });
 
 describe('chat with an own key', () => {
   it('uses the key, reserves nothing and logs the call at no cost to the pool', async () => {
-    const { send, calls, logged, used } = setup({ keys: { groq: 'fake-groq-key-bbbbbb' } });
+    const { send, calls, logged, used } = setup({ keys: { groq: KEY_GROQ } });
     const res = await send('POST', '/v1/chat', { ...chat, model: 'fast' });
     expect(res.status).toBe(200);
-    expect(used).toEqual([{ model: 'fast-model', key: 'fake-groq-key-bbbbbb' }]);
+    expect(used).toEqual([{ model: 'fast-model', key: KEY_GROQ }]);
     expect(calls).toEqual([]);
     expect(logged).toEqual([{ app: 'rezepte', model: 'fast' }]);
   });
 
   it('falls back only to models the person also has a key for', async () => {
     const { send, used } = setup({
-      keys: { groq: 'fake-groq-key-bbbbbb' },
+      keys: { groq: KEY_GROQ },
       fail: { 'fast-model': 429, 'backup-model': 503 },
     });
     // fast → backup (same provider, same key) → gemini-flash (no own key: not tried).
@@ -227,7 +229,7 @@ describe('chat with an own key', () => {
 
   it('says so when the provider turns the own key down, and does not fall back to the pool', async () => {
     const { send, calls } = setup({
-      keys: { groq: 'fake-groq-key-bbbbbb' },
+      keys: { groq: KEY_GROQ },
       fail: { 'fast-model': 401 },
     });
     const res = await send('POST', '/v1/chat', { ...chat, model: 'fast' });
@@ -238,7 +240,7 @@ describe('chat with an own key', () => {
 
   it('stays on the pool when only the fallback has a key', async () => {
     // gemini-flash has no key; groq (a fallback elsewhere) does: the call is not an own-key call.
-    const { send, calls, used, logged } = setup({ keys: { groq: 'fake-groq-key-bbbbbb' } });
+    const { send, calls, used, logged } = setup({ keys: { groq: KEY_GROQ } });
     const res = await send('POST', '/v1/chat', { ...chat, model: 'gemini-flash' });
     expect(res.status).toBe(200);
     expect(used.every((u) => u.key === undefined)).toBe(true);
@@ -254,7 +256,7 @@ describe('chat with an own key', () => {
   });
 
   it('keeps the pool path for a provider without an own key', async () => {
-    const { send, calls, used, logged } = setup({ keys: { groq: 'fake-groq-key-bbbbbb' } });
+    const { send, calls, used, logged } = setup({ keys: { groq: KEY_GROQ } });
     const res = await send('POST', '/v1/chat', { ...chat, model: 'gemini-flash' });
     expect(res.status).toBe(200);
     expect(used).toEqual([{ model: expect.any(String), key: undefined }]);
@@ -282,9 +284,9 @@ describe('userKeysFor', () => {
   };
 
   it('reads only columns the table has, and opens the stored key', async () => {
-    const sealed = await encryptKey(SECRET, 'fake-own-key-dddddd', 'u1', 'groq');
+    const sealed = await encryptKey(SECRET, KEY_OWN, 'u1', 'groq');
     const { db, selected } = fakeDb({ data: { ciphertext: sealed }, error: null });
-    expect(await userKeysFor(db, SECRET).get('u1', 'groq')).toBe('fake-own-key-dddddd');
+    expect(await userKeysFor(db, SECRET).get('u1', 'groq')).toBe(KEY_OWN);
     expect(selected).toEqual(['ciphertext']);
   });
 
