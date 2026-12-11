@@ -77,7 +77,6 @@ export function AccountAiKeys() {
     try {
       const result = await aiFetch<{ providers: ProviderKey[] }>('/v1/keys');
       setProviders(result.providers);
-      setError(null);
     } catch (caught) {
       setProviders([]);
       setError(

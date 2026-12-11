@@ -258,7 +258,9 @@ describe('sign in with OpenRouter', () => {
     expect((await down.send('POST', '/v1/keys/openrouter/exchange', exchange)).status).toBe(502);
     const odd = setup({ exchange: Response.json({ key: 'no way' }) });
     expect((await odd.send('POST', '/v1/keys/openrouter/exchange', exchange)).status).toBe(502);
-    expect(refused.stored.size + down.stored.size + odd.stored.size).toBe(0);
+    const busy = setup({ exchange: new Response('', { status: 429 }) });
+    expect((await busy.send('POST', '/v1/keys/openrouter/exchange', exchange)).status).toBe(502);
+    expect(refused.stored.size + busy.stored.size + down.stored.size + odd.stored.size).toBe(0);
   });
 });
 

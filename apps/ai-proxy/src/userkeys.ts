@@ -117,6 +117,8 @@ export async function exchangeOpenRouterCode(
       redirect: 'manual',
       signal: AbortSignal.timeout(10_000),
     });
+    // 408 and 429 say "try again", not "this code is bad".
+    if (response.status === 408 || response.status === 429) return { status: 'unavailable' };
     if (response.status >= 400 && response.status < 500) return { status: 'rejected' };
     if (!response.ok) return { status: 'unavailable' };
     const body = (await response.json().catch(() => null)) as { key?: unknown } | null;

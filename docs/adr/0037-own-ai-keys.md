@@ -51,6 +51,8 @@ verifier is not the key) and sends the person to `openrouter.ai/auth` with `call
 like a pasted one, so the key never reaches the browser. A refused code (4xx) is `code_rejected`; an
 unreachable provider is 502. The code is single-use and expires after 10 minutes (per the provider's
 docs, read 2026-12-11). The person can revoke or cap the key at OpenRouter.
+Not yet tried against a real OpenRouter account; the callback is the portal's own `https` address, and
+OpenRouter's rules for `localhost` callbacks may make the flow unusable in local development.
 
 ## Not built
 
