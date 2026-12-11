@@ -18,5 +18,5 @@
     // provider renames a model: {"gemini-flash":{"id":"gemini-x-flash","input":0.75,"output":3.75}}
     "MODEL_CATALOG": ""
   }
-  // Secrets: SUPABASE_SECRET_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, AI_GATEWAY_TOKEN (optional), AI_KEY_* (OpenAI-compatible providers)
+  // Secrets: SUPABASE_SECRET_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, AI_GATEWAY_TOKEN (optional), AI_KEY_* (OpenAI-compatible providers), VAULT_KEY (encrypts people's own AI keys, ADR 0037)
 }

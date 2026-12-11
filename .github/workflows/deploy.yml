@@ -230,7 +230,7 @@ jobs:
             GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GOOGLE_TOKEN_KEY VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY VAULT_KEY GITHUB_DISPATCH_TOKEN
           upload apps/mcp SUPABASE_SECRET_KEY
           upload apps/ai-proxy SUPABASE_SECRET_KEY ANTHROPIC_API_KEY GEMINI_API_KEY AI_GATEWAY_TOKEN \
-            AI_KEY_OPENROUTER AI_KEY_GROQ AI_KEY_CEREBRAS AI_KEY_DEEPSEEK AI_KEY_MISTRAL AI_KEY_TOGETHER AI_KEY_CUSTOM1 AI_KEY_CUSTOM2
+            AI_KEY_OPENROUTER AI_KEY_GROQ AI_KEY_CEREBRAS AI_KEY_DEEPSEEK AI_KEY_MISTRAL AI_KEY_TOGETHER AI_KEY_CUSTOM1 AI_KEY_CUSTOM2 VAULT_KEY
 
   # Which apps this run ships, before anything is built: the program builds (MuseScore takes hours
   # on a cold cache, each patched Craft app minutes) run only for an app that ships, and such an

@@ -74,6 +74,14 @@ verursacht ein neues Modell nie von allein Kosten. Preise nennt nur OpenRouter (
 bei den anderen Anbietern trägst du den Preis selbst ein. Fehlt der Schlüssel oder antwortet der Anbieter nicht, steht der Grund am Anbieter. Ein
 Abruf pro Anbieter und Minute genügt, öfter wird übersprungen.
 
+**Eigene Schlüssel (ADR 0037):** Wer ein Konto bei einem KI-Anbieter hat, hinterlegt unter *Konto → Eigene KI-Schlüssel* den API-Schlüssel für Gemini,
+Claude oder einen deiner Anbieter. Aufrufe mit einem Modell dieses Anbieters laufen dann über den Schlüssel der Person, kosten das gemeinsame Budget nichts und
+stehen mit Kosten 0 in der Nutzung. Der Schlüssel wird mit `VAULT_KEY` verschlüsselt, nie wieder angezeigt (nur die letzten vier Zeichen) und gilt nur für
+diese Person und diesen Anbieter; ohne `VAULT_KEY` ist die Funktion aus. Lehnt der Anbieter den Schlüssel ab, kommt der Fehler `own_key_rejected`; der Proxy
+weicht nie heimlich auf den gemeinsamen Topf aus. Ersatz-Modelle gelten nur, wenn die Person auch dafür einen Schlüssel hat. Ein **Abo** (ChatGPT Plus, Claude
+Pro, Gemini Advanced) ist kein API-Schlüssel: dafür den MCP-Zugang nutzen ([Agenten und MCP-Server](wiki:agenten)). „Mit OpenRouter anmelden“ (ohne
+Kopieren) ist noch nicht gebaut.
+
 **Ersatz:** Ist ein Modell überlastet (Limit, Server-Fehler, nicht erreichbar), probiert der Proxy das Ersatz-Modell, höchstens zwei Schritte weit und nur
 Modelle, die die App benutzen darf. Reserviert wird der Worst Case der ganzen Kette; reicht das Budget dafür nicht, wird nur das gewünschte Modell reserviert
 und teurere Ersatz-Modelle entfallen. Abgerechnet wird, was geantwortet hat; die Antwort nennt es im Feld `model`.
