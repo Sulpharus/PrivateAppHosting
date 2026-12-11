@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStepUp } from '../auth/StepUp.tsx';
-import { platform } from '../lib/supabase.ts';
+import { runtimeConfig } from '../config.ts';
+import { platform, supabase } from '../lib/supabase.ts';
 
 // ADR 0036: providers that speak the OpenAI chat protocol, and the admin's own model aliases.
 
@@ -10,6 +11,28 @@ interface ProviderRow {
   base_url: string;
   secret_name: string;
   enabled: boolean;
+  last_sync_at: string | null;
+  last_sync_error: string | null;
+}
+
+/** A model a provider lists (filled by the proxy's nightly pull); USD per million tokens. */
+interface CatalogRow {
+  provider_id: string;
+  model_id: string;
+  name: string | null;
+  input_per_mtok: number | string | null;
+  output_per_mtok: number | string | null;
+  free: boolean;
+}
+
+interface Draft {
+  key: number;
+  provider: string;
+  model: string;
+  alias: string;
+  input: string;
+  output: string;
+  tier: AliasRow['tier'];
 }
 
 interface AliasRow {
@@ -59,6 +82,24 @@ const ALIAS = /^[a-z][a-z0-9-]{1,30}$/;
 const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/-]{1,99}$/;
 const BUILTIN = ['gemini-flash', 'gemini-pro', 'claude-haiku', 'claude-sonnet'];
 
+const SHOWN = 30;
+
+/** A short alias from a model id (`meta/llama-3.3-70b:free` → `llama-3-3-70b`); empty if it would not fit. */
+export function suggestAlias(modelId: string, taken: string[]): string {
+  const last = modelId.split('/').pop() ?? '';
+  const alias = last
+    .toLowerCase()
+    .replace(/:.*$/, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 30)
+    .replace(/-+$/, '');
+  return ALIAS.test(alias) && !taken.includes(alias) ? alias : '';
+}
+
+const decimal = (value: number | string | null) =>
+  value === null || value === '' ? '' : String(Number(value)).replace('.', ',');
+
 const price = (form: FormData, name: string) => {
   const text = String(form.get(name) ?? '')
     .trim()
@@ -72,12 +113,19 @@ export function AiProviders() {
   const [aliases, setAliases] = useState<AliasRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState('');
+  const [catalog, setCatalog] = useState<CatalogRow[]>([]);
+  const [shown, setShown] = useState('');
+  const [search, setSearch] = useState('');
+  const [onlyFree, setOnlyFree] = useState(false);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [pulling, setPulling] = useState(false);
+  const aliasInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     const [p, a] = await Promise.all([
       platform()
         .from('ai_providers')
-        .select('id, name, base_url, secret_name, enabled')
+        .select('id, name, base_url, secret_name, enabled, last_sync_at, last_sync_error')
         .order('id'),
       platform()
         .from('ai_models')
@@ -95,6 +143,30 @@ export function AiProviders() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const catalogProvider = shown || providers[0]?.id || '';
+  const [catalogTick, setCatalogTick] = useState(0);
+  // One provider at a time: each can list up to a thousand models, more than one query returns.
+  useEffect(() => {
+    void catalogTick;
+    if (!catalogProvider) return;
+    let current = true;
+    void platform()
+      .from('ai_model_catalog')
+      .select('provider_id, model_id, name, input_per_mtok, output_per_mtok, free')
+      .eq('provider_id', catalogProvider)
+      .order('first_seen_at', { ascending: false })
+      .order('model_id')
+      .limit(1000)
+      .then(({ data, error: failed }) => {
+        if (!current) return;
+        setCatalog((data as CatalogRow[] | null) ?? []);
+        if (failed) setError('Die Modell-Liste konnte nicht geladen werden.');
+      });
+    return () => {
+      current = false;
+    };
+  }, [catalogProvider, catalogTick]);
 
   const change = async (message: string, work: () => Promise<{ error: unknown }>) => {
     setError(null);
@@ -166,6 +238,66 @@ export function AiProviders() {
     );
   };
 
+  /** "Modelle abrufen": the proxy pulls each provider's list now instead of tonight. */
+  const pull = async (only?: string) => {
+    setError(null);
+    setSaved('');
+    setPulling(true);
+    try {
+      const { data } = await supabase().auth.getSession();
+      const token = data.session?.access_token;
+      const base = runtimeConfig()?.aiUrl;
+      if (!token || !base) throw new Error('no session');
+      const response = await fetch(`${base}/v1/sync`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(only ? { provider: only } : {}),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      const { results } = (await response.json()) as {
+        results: { provider: string; ok: boolean; models?: number; skipped?: string }[];
+      };
+      const failed = results.filter((r) => !r.ok).map((r) => r.provider);
+      await load();
+      setCatalogTick((n) => n + 1);
+      if (failed.length)
+        setError(`Abruf fehlgeschlagen bei: ${failed.join(', ')} (Details am Anbieter).`);
+      else if (results.length > 0 && results.every((r) => r.skipped === 'cooldown'))
+        setSaved('Gerade erst abgerufen: in einer Minute geht es wieder.');
+      else setSaved(`Modelle abgerufen (${results.reduce((n, r) => n + (r.models ?? 0), 0)}).`);
+    } catch {
+      setError('Der Abruf ist nicht gelungen. Melde dich ggf. neu an und versuche es noch einmal.');
+    } finally {
+      setPulling(false);
+    }
+  };
+
+  const adopt = (row: CatalogRow) => {
+    // The listed price is in US dollars; used as euros it is the safe side (a dollar is worth
+    // less than a euro), and a free model gets 0,01 because 0 would switch the budgets off.
+    const free = row.free;
+    setDraft({
+      key: Date.now(),
+      provider: row.provider_id,
+      model: row.model_id,
+      alias: suggestAlias(row.model_id, allAliases),
+      input: free ? '0,01' : decimal(row.input_per_mtok),
+      output: free ? '0,01' : decimal(row.output_per_mtok),
+      tier: free ? 'free' : 'paid',
+    });
+    setSaved('Modell übernommen: prüfe die Felder und klicke „Modell hinzufügen“.'); // The form is far below the list: move the keyboard there once it has the new values.
+    setTimeout(() => aliasInput.current?.focus(), 0);
+  };
+
+  const needle = search.trim().toLowerCase();
+  const matches = catalog.filter(
+    (m) =>
+      m.provider_id === catalogProvider &&
+      (!onlyFree || m.free) &&
+      (!needle || `${m.model_id} ${m.name ?? ''}`.toLowerCase().includes(needle)),
+  );
+  const have = new Set(aliases.map((a) => `${a.provider_id}/${a.model_id}`));
+
   const allAliases = [...BUILTIN, ...aliases.map((a) => a.alias)];
 
   return (
@@ -198,7 +330,21 @@ export function AiProviders() {
           <strong>{p.name}</strong>
           <span className="mono muted" style={{ flex: 1 }}>
             {p.id} · {p.base_url} · {p.secret_name}
+            <br />
+            {p.last_sync_error
+              ? p.last_sync_error
+              : p.last_sync_at
+                ? `Modelle abgerufen am ${new Date(p.last_sync_at).toLocaleString('de-DE')}`
+                : 'Modelle noch nicht abgerufen'}
           </span>
+          <button
+            type="button"
+            className="button small"
+            disabled={pulling || !p.enabled}
+            onClick={() => void pull(p.id)}
+          >
+            Modelle abrufen
+          </button>
           <button
             type="button"
             className="button small"
@@ -267,6 +413,79 @@ export function AiProviders() {
         </button>
       </form>
 
+      {providers.length > 0 && (
+        <>
+          <h3>Verfügbare Modelle</h3>
+          <p className="muted">
+            Was der Anbieter anbietet, wird jede Nacht abgerufen. Neue Modelle sind nur Vorschläge:
+            benutzbar wird eines erst, wenn du es unten übernimmst und als Namen für Apps anlegst.
+            Preise sind US-Dollar je Million Tokens, wie sie der Anbieter nennt.
+          </p>
+          <div className="model-fields">
+            <label className="field">
+              <span>Anbieter</span>
+              <select value={catalogProvider} onChange={(event) => setShown(event.target.value)}>
+                {providers.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>Suchen</span>
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </label>
+            <label className="field">
+              <span>Nur kostenlose</span>
+              <input
+                type="checkbox"
+                checked={onlyFree}
+                onChange={(event) => setOnlyFree(event.target.checked)}
+              />
+            </label>
+          </div>
+          {matches.length === 0 && (
+            <p className="muted">
+              Keine Modelle. Trage den Schlüssel ein, starte Deploy und klicke „Modelle abrufen“.
+            </p>
+          )}
+          {matches.slice(0, SHOWN).map((m) => (
+            <div key={m.model_id} className="row" style={{ flexWrap: 'wrap' }}>
+              <span className="mono" style={{ flex: 1 }}>
+                {m.model_id}
+                <br />
+                <span className="muted">
+                  {m.name && m.name !== m.model_id ? `${m.name} · ` : ''}
+                  {m.free
+                    ? 'kostenlos'
+                    : m.input_per_mtok === null
+                      ? 'Preis unbekannt'
+                      : `$${Number(m.input_per_mtok)} / $${Number(m.output_per_mtok)} je Mio.`}
+                </span>
+              </span>
+              <button
+                type="button"
+                className="button small"
+                disabled={have.has(`${m.provider_id}/${m.model_id}`)}
+                onClick={() => adopt(m)}
+              >
+                {have.has(`${m.provider_id}/${m.model_id}`) ? 'Schon angelegt' : 'Übernehmen'}
+              </button>
+            </div>
+          ))}
+          {matches.length > SHOWN && (
+            <p className="muted">{matches.length - SHOWN} weitere: grenze die Suche ein.</p>
+          )}
+        </>
+      )}
+
       <h3>Eigene Modelle</h3>
       {aliases.length === 0 && <p className="muted">Noch keine eigenen Modelle.</p>}
       {aliases.map((a) => (
@@ -305,6 +524,7 @@ export function AiProviders() {
       ))}
       {providers.length > 0 && (
         <form
+          key={draft?.key ?? 0}
           className="model-fields"
           onSubmit={(event) => {
             event.preventDefault();
@@ -313,11 +533,19 @@ export function AiProviders() {
         >
           <label className="field">
             <span>Name in der App</span>
-            <input name="alias" placeholder="free" autoComplete="off" spellCheck={false} required />
+            <input
+              ref={aliasInput}
+              name="alias"
+              placeholder="free"
+              defaultValue={draft?.alias ?? ''}
+              autoComplete="off"
+              spellCheck={false}
+              required
+            />
           </label>
           <label className="field">
             <span>Anbieter</span>
-            <select name="provider">
+            <select name="provider" defaultValue={draft?.provider ?? providers[0]?.id}>
               {providers.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -327,19 +555,25 @@ export function AiProviders() {
           </label>
           <label className="field">
             <span>Modell-ID beim Anbieter</span>
-            <input name="model" autoComplete="off" spellCheck={false} required />
+            <input
+              name="model"
+              defaultValue={draft?.model ?? ''}
+              autoComplete="off"
+              spellCheck={false}
+              required
+            />
           </label>
           <label className="field">
             <span>Eingabe, € pro Mio. Tokens</span>
-            <input name="input" inputMode="decimal" required />
+            <input name="input" inputMode="decimal" defaultValue={draft?.input ?? ''} required />
           </label>
           <label className="field">
             <span>Ausgabe, € pro Mio. Tokens</span>
-            <input name="output" inputMode="decimal" required />
+            <input name="output" inputMode="decimal" defaultValue={draft?.output ?? ''} required />
           </label>
           <label className="field">
             <span>Stufe</span>
-            <select name="tier" defaultValue="free">
+            <select name="tier" defaultValue={draft?.tier ?? 'free'}>
               {TIERS.map(([value, text]) => (
                 <option key={value} value={value}>
                   {text}

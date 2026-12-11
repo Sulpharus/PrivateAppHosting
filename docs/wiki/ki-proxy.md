@@ -67,6 +67,13 @@ Neben Gemini und Claude kann der Proxy jeden Anbieter mit **OpenAI-kompatibler S
    bezahlt) und ein **Ersatz-Modell**. Gratis-Modelle bekommen einen kleinen Preis (z. B. 0,01 €), nie 0: sonst würden Budgets nichts zählen.
 3. Eine App nutzt es, wenn der Name in `mininode.json` unter `ai.models` steht, wie bei den vier festen Namen.
 
+**Neue Modelle finden:** Jeder Anbieter nennt seine Modelle unter `<Adresse>/models`. Der Proxy ruft diese Liste **jede Nacht** (03:17 UTC) ab und auf
+Knopfdruck (**Modelle abrufen** am Anbieter). Unter **Verfügbare Modelle** kannst du sie durchsuchen oder nur die kostenlosen zeigen und mit **Übernehmen**
+das Formular für ein eigenes Modell vorausfüllen. Die Liste ist nur ein Vorschlag: ein Modell ist erst benutzbar, wenn du es als Namen anlegst, deshalb
+verursacht ein neues Modell nie von allein Kosten. Preise nennt nur OpenRouter (US-Dollar je Million Tokens, als Euro übernommen, das ist die vorsichtige Seite);
+bei den anderen Anbietern trägst du den Preis selbst ein. Fehlt der Schlüssel oder antwortet der Anbieter nicht, steht der Grund am Anbieter. Ein
+Abruf pro Anbieter und Minute genügt, öfter wird übersprungen.
+
 **Ersatz:** Ist ein Modell überlastet (Limit, Server-Fehler, nicht erreichbar), probiert der Proxy das Ersatz-Modell, höchstens zwei Schritte weit und nur
 Modelle, die die App benutzen darf. Reserviert wird der Worst Case der ganzen Kette; reicht das Budget dafür nicht, wird nur das gewünschte Modell reserviert
 und teurere Ersatz-Modelle entfallen. Abgerechnet wird, was geantwortet hat; die Antwort nennt es im Feld `model`.

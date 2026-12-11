@@ -11,6 +11,7 @@ Jede Änderung am System bekommt hier eine Zeile (siehe [Wissen aktuell halten](
 
 | Datum | Neu | Wo |
 | --- | --- | --- |
+| 11.12. | **Neue KI-Modelle finden**: der KI-Proxy ruft jede Nacht (und auf Knopfdruck) die Modell-Liste jedes Anbieters ab; unter *Verfügbare Modelle* übernimmst du eines mit einem Klick als eigenen Namen, nichts wird von allein freigeschaltet | Wissen → KI-Proxy |
 | 10.12. | **Kostenlose und günstige KI-Modelle**: Verwaltung → KI-Proxy → *Weitere Anbieter* nimmt Anbieter mit OpenAI-kompatibler Schnittstelle (OpenRouter, Groq, Cerebras, DeepSeek, …) auf, mit eigenen Modell-Namen, Stufen und Ersatz-Modell bei Überlastung (ADR 0036); der Schlüssel kommt als GitHub-Geheimnis `AI_KEY_…` | Wissen → KI-Proxy |
 | 10.12. | **Agenten-Zugang (MCP)**: Dein Konto → *Agenten* legt persönliche Tokens an (einmal sichtbar, widerrufbar, je Token wählbare Apps); Claude Code und andere Clients nutzen damit `mcp.{{domain}}`, zuerst die Werkzeuge von Sculta (ADR 0035). Nicht geprüft gegen das echte System; Zugriff auf App-Daten und claude.ai-Connector fehlen noch | Wissen → Agenten und MCP-Server |
 | 10.12. | **Sculta**: 3D-Teile per Skript oder KI-Chat bauen, mit CAD-Kern im Browser geprüft und als GLB, STL, STEP, 3MF exportieren; Skills `sculta` und `sprite-stacking-stack` für KI-Agenten im Repository | Wissen → Sculta, `hosted/sculta`, `.claude/skills/` |

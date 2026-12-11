@@ -65,6 +65,8 @@ function harness(
     },
     db,
     checkGrant: async () => options.grant ?? true,
+    isAdmin: async () => false,
+    sync: async () => [],
     appAi: async (slug: string) =>
       slug === 'rezepte'
         ? {

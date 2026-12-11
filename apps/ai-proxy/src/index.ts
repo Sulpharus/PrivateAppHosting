@@ -30,6 +30,7 @@ import {
   type StreamResult,
   type Usage,
 } from './providers.ts';
+import { type SyncResult, syncCatalog } from './sync.ts';
 
 export interface ProxyEnv extends Env {
   SUPABASE_SECRET_KEY: string;
@@ -66,6 +67,9 @@ interface Deps {
   verifier: Verifier;
   db: SupabaseClient;
   checkGrant(token: string, slug: string): Promise<boolean>;
+  isAdmin(token: string): Promise<boolean>;
+  /** Pull the providers' model lists into the catalog (all enabled providers, or one). */
+  sync(only?: string): Promise<SyncResult[]>;
   appAi(slug: string): Promise<AppAi | null>;
   /** The admin's model settings (Verwaltung → KI-Proxy); empty when none can be read. */
   models(): Promise<ModelPatch>;
@@ -140,6 +144,15 @@ function buildDeps(env: ProxyEnv): Deps {
       const { data } = await asUser.schema('platform').rpc('has_grant', { p_slug: slug });
       return data === true;
     },
+    async isAdmin(token) {
+      const asUser = createClient(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY, {
+        global: { headers: { Authorization: `Bearer ${token}` } },
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data } = await asUser.schema('platform').rpc('is_admin');
+      return data === true;
+    },
+    sync: (only) => syncCatalog(db, keys.secret, only ? { only } : {}),
     async appAi(slug) {
       const hit = appCache.get(slug);
       if (hit && hit.expires > Date.now()) return hit.value;
@@ -239,6 +252,33 @@ export function createApp(depsFor: (env: ProxyEnv) => Deps = defaultDeps) {
   });
 
   app.get('/health', (c) => c.json({ ok: true }));
+
+  // Verwaltung → KI-Proxy: "Modelle abrufen". Admin only; the nightly cron does the same.
+  app.post('/v1/sync', async (c) => {
+    const deps = depsFor(c.env);
+    const origin = c.req.header('Origin') ?? null;
+    const cors =
+      origin && isPlatformOrigin(origin, c.env.PORTAL_URL)
+        ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' }
+        : undefined;
+    const token = (c.req.header('Authorization') ?? '').replace(/^Bearer /, '');
+    if (!token) return problem(401, 'unauthenticated', 'Anmeldung erforderlich.', cors);
+    const verified = await deps.verifier.verify(token);
+    if (verified.status !== 'valid')
+      return problem(401, 'unauthenticated', 'Sitzung abgelaufen.', cors);
+    if (!(await deps.isAdmin(token))) return problem(403, 'forbidden', 'Nur für Admins.', cors);
+    const body = z
+      .object({
+        provider: z
+          .string()
+          .regex(/^[a-z][a-z0-9-]{1,30}$/)
+          .optional(),
+      })
+      .safeParse(await c.req.json().catch(() => ({})));
+    if (!body.success) return problem(400, 'invalid_request', 'Ungültige Anfrage.', cors);
+    const results = await deps.sync(body.data.provider);
+    return c.json({ results }, 200, cors);
+  });
 
   const handle = (mode: 'chat' | 'json') =>
     app.post(`/v1/${mode}`, async (c) => {
@@ -492,4 +532,15 @@ const app = createApp();
 
 export default {
   fetch: app.fetch,
+  // Nightly: refresh the models every provider offers (wrangler.jsonc: triggers.crons).
+  scheduled(_controller, env, ctx) {
+    ctx.waitUntil(
+      defaultDeps(env)
+        .sync()
+        .then((results) => {
+          for (const r of results)
+            if (!r.ok) console.warn('model sync failed', r.provider, r.error);
+        }),
+    );
+  },
 } satisfies ExportedHandler<ProxyEnv>;

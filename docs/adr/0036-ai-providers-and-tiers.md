@@ -37,6 +37,15 @@ using the owner's own subscription, which costs MiniNode nothing.
 6. **Visibility.** Verwaltung → KI-Proxy shows cost and calls per alias and per person; the
    portal shows people their own spend. Responses carry the model that answered.
 
+## Addendum: finding models (2026-12-11)
+
+The proxy pulls `GET <base_url>/models` of every enabled provider nightly (cron `17 3 * * *`) and on
+demand (`POST /v1/sync`, admin only) into `platform.ai_model_catalog`. The catalog only suggests: a
+model is usable once the admin makes an alias of it, so nothing new is switched on or charged by
+itself. Prices are stored as listed (USD per million tokens, only OpenRouter gives them); adopting
+a model prefills them as euros, which errs on the safe side, and free models get 0.01. A pull that
+fails keeps the old catalog and records the reason on the provider. One pull per provider per minute.
+
 ## Consequences
 
 - Cheap and free models are an admin setting, no deploy; adding a provider is a row and a secret.
