@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
-import { createApp, type ProxyEnv, type UserKeys } from './index.ts';
+import { createApp, type ProxyEnv, type UserKeys, userKeysFor } from './index.ts';
 import { patchFromRows } from './models.ts';
 import { type Provider, ProviderError } from './providers.ts';
 import { checkOpenAiKey, decryptKey, encryptKey, KEY_PATTERN } from './userkeys.ts';
@@ -63,7 +63,12 @@ describe('checkOpenAiKey', () => {
 
 /** A proxy with in-memory own keys, a recording database and a scripted provider. */
 function setup(
-  options: { keys?: Record<string, string>; enabled?: boolean; fail?: Record<string, number> } = {},
+  options: {
+    keys?: Record<string, string>;
+    enabled?: boolean;
+    fail?: Record<string, number>;
+    unreadable?: boolean;
+  } = {},
 ) {
   const stored = new Map<string, string>(Object.entries(options.keys ?? {}));
   const calls: string[] = [];
@@ -86,7 +91,10 @@ function setup(
     ],
     put: async (_u, provider, key) => void stored.set(provider, key),
     remove: async (_u, provider) => void stored.delete(provider),
-    get: async (_u, provider) => stored.get(provider) ?? null,
+    get: async (_u, provider) => {
+      if (options.unreadable) throw new Error('own key unreadable');
+      return stored.get(provider) ?? null;
+    },
   };
   const row = (alias: string, extra: object = {}) => ({
     alias,
@@ -226,6 +234,23 @@ describe('chat with an own key', () => {
     expect(calls).toEqual([]);
   });
 
+  it('stays on the pool when only the fallback has a key', async () => {
+    // gemini-flash has no key; groq (a fallback elsewhere) does: the call is not an own-key call.
+    const { send, calls, used, logged } = setup({ keys: { groq: 'gsk-mine-123456' } });
+    const res = await send('POST', '/v1/chat', { ...chat, model: 'gemini-flash' });
+    expect(res.status).toBe(200);
+    expect(used.every((u) => u.key === undefined)).toBe(true);
+    expect(calls).toEqual(['ai_reserve', 'ai_settle']);
+    expect(logged).toEqual([]);
+  });
+
+  it('says so when the keys cannot be read, instead of using the pool', async () => {
+    const { send, calls } = setup({ keys: { groq: 'x' }, unreadable: true });
+    const res = await send('POST', '/v1/chat', { ...chat, model: 'fast' });
+    expect(res.status).toBe(503);
+    expect(calls).toEqual([]);
+  });
+
   it('keeps the pool path for a provider without an own key', async () => {
     const { send, calls, used, logged } = setup({ keys: { groq: 'gsk-mine-123456' } });
     const res = await send('POST', '/v1/chat', { ...chat, model: 'gemini-flash' });
@@ -233,5 +258,46 @@ describe('chat with an own key', () => {
     expect(used).toEqual([{ model: expect.any(String), key: undefined }]);
     expect(calls).toEqual(['ai_reserve', 'ai_settle']);
     expect(logged).toEqual([]);
+  });
+});
+
+describe('userKeysFor', () => {
+  /** A database double that records the columns read and can answer or fail. */
+  const fakeDb = (answer: { data: unknown; error: unknown }) => {
+    const selected: string[] = [];
+    const db = {
+      schema: () => ({
+        from: () => ({
+          select: (columns: string) => {
+            selected.push(columns);
+            const chain = { eq: () => chain, maybeSingle: async () => answer };
+            return chain;
+          },
+        }),
+      }),
+    } as unknown as SupabaseClient;
+    return { db, selected };
+  };
+
+  it('reads only columns the table has, and opens the stored key', async () => {
+    const sealed = await encryptKey(SECRET, 'sk-mine-123456', 'u1', 'groq');
+    const { db, selected } = fakeDb({ data: { ciphertext: sealed }, error: null });
+    expect(await userKeysFor(db, SECRET).get('u1', 'groq')).toBe('sk-mine-123456');
+    expect(selected).toEqual(['ciphertext']);
+  });
+
+  it('gives null when there is no key and throws when the read fails, never "no key"', async () => {
+    expect(
+      await userKeysFor(fakeDb({ data: null, error: null }).db, SECRET).get('u1', 'groq'),
+    ).toBeNull();
+    await expect(
+      userKeysFor(fakeDb({ data: null, error: { message: 'boom' } }).db, SECRET).get('u1', 'groq'),
+    ).rejects.toThrow('unreadable');
+  });
+
+  it('is off without the secret', async () => {
+    const { db } = fakeDb({ data: null, error: null });
+    expect(userKeysFor(db, undefined).enabled).toBe(false);
+    expect(await userKeysFor(db, undefined).get('u1', 'groq')).toBeNull();
   });
 });

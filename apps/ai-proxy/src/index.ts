@@ -81,7 +81,7 @@ interface Deps {
   /** The admin's model settings (Verwaltung → KI-Proxy); empty when none can be read. */
   models(): Promise<ModelPatch>;
   provider(model: ModelEntry, ownKey?: string): Provider;
-  /** People's own provider keys (ADR 0037); `enabled` is false until USER_KEY_SECRET is set. */
+  /** People's own provider keys (ADR 0037); `enabled` is false until VAULT_KEY is set. */
   userKeys: UserKeys;
   /** A call made with the person's own key: logged at 0 cost, outside the budgets. */
   logOwn(userId: string, app: string, model: string, usage: Usage | null): Promise<void>;
@@ -247,7 +247,7 @@ const BUILTIN_KEY_PROVIDERS = [
   { id: 'anthropic', name: 'Anthropic Claude (Schlüssel aus der Anthropic Console)' },
 ];
 
-function userKeysFor(db: SupabaseClient, secret: string | undefined): UserKeys {
+export function userKeysFor(db: SupabaseClient, secret: string | undefined): UserKeys {
   const table = () => db.schema('platform').from('user_ai_keys');
   return {
     enabled: Boolean(secret),
@@ -297,11 +297,13 @@ function userKeysFor(db: SupabaseClient, secret: string | undefined): UserKeys {
     },
     async get(userId, providerId) {
       if (!secret) return null;
-      const { data } = await table()
-        .select('ciphertext, last_used_at')
+      const { data, error } = await table()
+        .select('ciphertext')
         .eq('user_id', userId)
         .eq('provider_id', providerId)
         .maybeSingle();
+      // A read that failed is not "no key": the call must not quietly go to the pool instead.
+      if (error) throw new Error('own key unreadable');
       if (!data) return null;
       return decryptKey(secret, data.ciphertext as string, userId, providerId);
     },
@@ -557,11 +559,16 @@ export function createApp(depsFor: (env: ProxyEnv) => Deps = defaultDeps) {
         const id = providerOf(m);
         return id ? deps.userKeys.get(verified.claims.sub, id) : null;
       };
-      const ownChain = (
-        await Promise.all(
-          candidates.map(async (step) => ({ ...step, key: await ownKeyOf(step.model) })),
-        )
-      ).filter((step): step is typeof step & { key: string } => step.key !== null);
+      let ownChain: { alias: ModelAlias; model: ModelEntry; key: string }[];
+      try {
+        ownChain = (
+          await Promise.all(
+            candidates.map(async (step) => ({ ...step, key: await ownKeyOf(step.model) })),
+          )
+        ).filter((step): step is typeof step & { key: string } => step.key !== null);
+      } catch {
+        return problem(503, 'keys_unavailable', 'Eigene Schlüssel sind gerade nicht lesbar.', cors);
+      }
       const own = ownChain[0]?.alias === alias;
       const reserveFor = async (amount: number) =>
         deps.db.schema('platform').rpc('ai_reserve', {
@@ -571,6 +578,7 @@ export function createApp(depsFor: (env: ProxyEnv) => Deps = defaultDeps) {
           p_max_micro: amount,
         });
       let reserve = Math.max(...candidates.map((step) => costOf(step.model)), costOf(model));
+      // Only set on the pool path; an own-key call reserves nothing and settles by logging.
       let usageId = '';
       if (!own) {
         let reservation = await reserveFor(reserve);
@@ -712,7 +720,12 @@ export function createApp(depsFor: (env: ProxyEnv) => Deps = defaultDeps) {
             app: input.app,
             model: alias,
             status,
-            error: String(error),
+            // An own-key call is made with the person's key: keep the provider's text out of the log.
+            error: own
+              ? error instanceof ProviderError
+                ? `HTTP ${error.status}`
+                : 'error'
+              : String(error),
           }),
         );
         return problem(

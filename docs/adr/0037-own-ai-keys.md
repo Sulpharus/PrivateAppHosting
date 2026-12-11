@@ -36,8 +36,14 @@ covered by the MCP server (ADR 0035).
 6. A provider's `base_url` is where the person's key goes, exactly as for the pool key (ADR 0036);
    the admin sets those addresses (recent sign-in), people cannot.
 
+7. The pool's AI Gateway token is still sent with an own-key call (the gateway only logs and
+   rate-limits); the person's key replaces the provider key. A key that cannot be read (database
+   error) fails the call with 503, never a silent switch to the pool.
+
 ## Not built
 
+- A rejected Claude key on a **streamed** call shows up as a broken stream, not `own_key_rejected`
+  (the error arrives after the 200 header). Non-streamed calls report it.
 - **Sign in with OpenRouter** (OAuth PKCE, a key without copy and paste): the provider's docs could
   not be read in the build session, so nothing was written from memory. Next step once the flow is
   checked: a callback page and a code exchange in the proxy that stores the result like a pasted key.

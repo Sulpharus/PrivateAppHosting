@@ -78,7 +78,7 @@ Abruf pro Anbieter und Minute genügt, öfter wird übersprungen.
 Claude oder einen deiner Anbieter. Aufrufe mit einem Modell dieses Anbieters laufen dann über den Schlüssel der Person, kosten das gemeinsame Budget nichts und
 stehen mit Kosten 0 in der Nutzung. Der Schlüssel wird mit `VAULT_KEY` verschlüsselt, nie wieder angezeigt (nur die letzten vier Zeichen) und gilt nur für
 diese Person und diesen Anbieter; ohne `VAULT_KEY` ist die Funktion aus. Lehnt der Anbieter den Schlüssel ab, kommt der Fehler `own_key_rejected`; der Proxy
-weicht nie heimlich auf den gemeinsamen Topf aus. Ersatz-Modelle gelten nur, wenn die Person auch dafür einen Schlüssel hat. Ein **Abo** (ChatGPT Plus, Claude
+weicht nie heimlich auf den gemeinsamen Topf aus (bei einem Claude-Aufruf mit Stream zeigt sich ein abgelehnter Schlüssel nur als abgebrochene Antwort). Ersatz-Modelle gelten nur, wenn die Person auch dafür einen Schlüssel hat. Ein **Abo** (ChatGPT Plus, Claude
 Pro, Gemini Advanced) ist kein API-Schlüssel: dafür den MCP-Zugang nutzen ([Agenten und MCP-Server](wiki:agenten)). „Mit OpenRouter anmelden“ (ohne
 Kopieren) ist noch nicht gebaut.
 
