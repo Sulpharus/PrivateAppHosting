@@ -11,6 +11,7 @@ Jede Änderung am System bekommt hier eine Zeile (siehe [Wissen aktuell halten](
 
 | Datum | Neu | Wo |
 | --- | --- | --- |
+| 11.12. | **Mit OpenRouter anmelden**: bei OpenRouter erzeugt die Anmeldung den eigenen Schlüssel, ohne Kopieren (OAuth PKCE, ADR 0037) | Konto → Eigene KI-Schlüssel, Wissen → KI-Proxy |
 | 11.12. | **Eigene KI-Schlüssel**: unter *Konto → Eigene KI-Schlüssel* hinterlegt jede Person den API-Schlüssel ihres Anbieters (Gemini, Claude, OpenRouter, …); ihre KI-Aufrufe laufen darüber und zählen nicht gegen das gemeinsame Budget (ADR 0037); braucht `VAULT_KEY` | Konto, Wissen → KI-Proxy |
 | 11.12. | **Neue KI-Modelle finden**: der KI-Proxy ruft jede Nacht (und auf Knopfdruck) die Modell-Liste jedes Anbieters ab; unter *Verfügbare Modelle* übernimmst du eines mit einem Klick als eigenen Namen, nichts wird von allein freigeschaltet | Wissen → KI-Proxy |
 | 10.12. | **Kostenlose und günstige KI-Modelle**: Verwaltung → KI-Proxy → *Weitere Anbieter* nimmt Anbieter mit OpenAI-kompatibler Schnittstelle (OpenRouter, Groq, Cerebras, DeepSeek, …) auf, mit eigenen Modell-Namen, Stufen und Ersatz-Modell bei Überlastung (ADR 0036); der Schlüssel kommt als GitHub-Geheimnis `AI_KEY_…` | Wissen → KI-Proxy |

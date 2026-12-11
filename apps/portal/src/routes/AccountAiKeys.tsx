@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { TopBar } from '../components/TopBar.tsx';
 import { runtimeConfig } from '../config.ts';
+import { createPkce, openRouterAuthUrl, randomState } from '../lib/pkce.ts';
 import { supabase } from '../lib/supabase.ts';
 
 // "Dein Konto → Eigene KI-Schlüssel" (ADR 0037): a person's own key for Gemini, Claude or one of the
@@ -10,6 +11,7 @@ import { supabase } from '../lib/supabase.ts';
 interface ProviderKey {
   id: string;
   name: string;
+  baseUrl?: string;
   last4?: string;
   createdAt?: string;
 }
@@ -45,6 +47,19 @@ async function aiFetch<T>(
   return payload as T;
 }
 
+const PKCE_STORE = 'mn-openrouter-pkce';
+
+/** Providers whose keys a person can create by signing in there (OpenRouter). */
+const offersSignIn = (p: ProviderKey) => {
+  try {
+    return p.baseUrl !== undefined && new URL(p.baseUrl).hostname === 'openrouter.ai';
+  } catch {
+    return false;
+  }
+};
+
+const callbackUrl = () => `${window.location.origin}/account/ai-keys`;
+
 const HELP: Record<string, string> = {
   google:
     'Einen Schlüssel erzeugst du in Google AI Studio (aistudio.google.com → API-Schlüssel erstellen).',
@@ -76,6 +91,55 @@ export function AccountAiKeys() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Back from the sign-in: trade the one-time code for the key (done by the proxy, never here).
+  const returned = useRef(false);
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const code = query.get('code');
+    if (!code || returned.current) return;
+    returned.current = true;
+    window.history.replaceState(null, '', '/account/ai-keys');
+    const stored = sessionStorage.getItem(PKCE_STORE);
+    sessionStorage.removeItem(PKCE_STORE);
+    let pending: { verifier: string; state: string; provider: string } | null = null;
+    try {
+      pending = stored ? JSON.parse(stored) : null;
+    } catch {
+      pending = null;
+    }
+    if (!pending || pending.state !== query.get('state')) {
+      setError('Die Anmeldung gehört nicht zu dieser Sitzung. Starte sie bitte neu.');
+      return;
+    }
+    const { verifier, provider } = pending;
+    void (async () => {
+      setBusy(true);
+      try {
+        await aiFetch(`/v1/keys/${encodeURIComponent(provider)}/exchange`, {
+          method: 'POST',
+          body: { code, verifier },
+        });
+        await load();
+        setSaved('Angemeldet. Der Schlüssel ist gespeichert.');
+      } catch (caught) {
+        setError(
+          caught instanceof KeysError && caught.code === 'code_rejected'
+            ? 'Die Anmeldung ist abgelaufen oder ungültig. Starte sie neu.'
+            : 'Die Anmeldung hat nicht geklappt. Versuche es noch einmal.',
+        );
+      } finally {
+        setBusy(false);
+      }
+    })();
+  }, [load]);
+
+  const signIn = async (provider: ProviderKey) => {
+    const { verifier, challenge } = await createPkce();
+    const state = randomState();
+    sessionStorage.setItem(PKCE_STORE, JSON.stringify({ verifier, state, provider: provider.id }));
+    window.location.assign(openRouterAuthUrl(callbackUrl(), challenge, state));
+  };
 
   const act = async (message: string, work: () => Promise<unknown>) => {
     setBusy(true);
@@ -165,6 +229,24 @@ export function AccountAiKeys() {
                   });
                 }}
               >
+                {offersSignIn(p) && (
+                  <>
+                    <p className="muted">
+                      Am einfachsten meldest du dich bei OpenRouter an und erlaubst MiniNode, einen
+                      Schlüssel für dich zu erzeugen. Du kannst ihn dort jederzeit sperren oder mit
+                      einem Limit versehen.
+                    </p>
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={busy}
+                      onClick={() => void signIn(p)}
+                    >
+                      Mit OpenRouter anmelden
+                    </button>
+                    <p className="muted">Oder füge einen vorhandenen Schlüssel ein:</p>
+                  </>
+                )}
                 {HELP[p.id] && <p className="muted">{HELP[p.id]}</p>}
                 <label className="field">
                   <span>Schlüssel</span>

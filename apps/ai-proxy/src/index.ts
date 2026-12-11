@@ -31,7 +31,16 @@ import {
   type Usage,
 } from './providers.ts';
 import { type SyncResult, syncCatalog } from './sync.ts';
-import { checkOpenAiKey, decryptKey, encryptKey, KEY_PATTERN } from './userkeys.ts';
+import {
+  AUTH_CODE_PATTERN,
+  checkOpenAiKey,
+  decryptKey,
+  encryptKey,
+  exchangeOpenRouterCode,
+  KEY_PATTERN,
+  supportsOAuth,
+  VERIFIER_PATTERN,
+} from './userkeys.ts';
 
 export interface ProxyEnv extends Env {
   SUPABASE_SECRET_KEY: string;
@@ -85,6 +94,8 @@ interface Deps {
   userKeys: UserKeys;
   /** A call made with the person's own key: logged at 0 cost, outside the budgets. */
   logOwn(userId: string, app: string, model: string, usage: Usage | null): Promise<void>;
+  /** For calls to the sign-in provider; tests pass their own. */
+  fetcher?: typeof fetch;
 }
 
 export interface UserKeys {
@@ -440,6 +451,41 @@ export function createApp(depsFor: (env: ProxyEnv) => Deps = defaultDeps) {
       return problem(500, 'db_error', 'Der Schlüssel konnte nicht gespeichert werden.', s.cors);
     }
     return c.json({ ok: true, last4: body.data.key.slice(-4) }, 200, s.cors);
+  });
+
+  // "Mit OpenRouter anmelden": the portal sends the one-time code and the PKCE verifier; the key is
+  // fetched here and stored like a pasted one, so it never passes through the browser.
+  app.post('/v1/keys/:provider/exchange', async (c) => {
+    const s = await session(c);
+    if (s.error) return s.error;
+    const body = z
+      .object({
+        code: z.string().regex(AUTH_CODE_PATTERN),
+        verifier: z.string().regex(VERIFIER_PATTERN),
+      })
+      .safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return problem(400, 'invalid_request', 'Ungültige Anfrage.', s.cors);
+    const provider = (await s.deps.userKeys.list(s.userId)).find(
+      (p) => p.id === c.req.param('provider'),
+    );
+    if (!provider || !supportsOAuth(provider.baseUrl))
+      return problem(404, 'unknown_provider', 'Dieser Anbieter bietet keine Anmeldung an.', s.cors);
+    const result = await exchangeOpenRouterCode(body.data.code, body.data.verifier, s.deps.fetcher);
+    if (result.status === 'rejected')
+      return problem(
+        400,
+        'code_rejected',
+        'Die Anmeldung ist abgelaufen oder ungültig. Starte sie neu.',
+        s.cors,
+      );
+    if (result.status === 'unavailable')
+      return problem(502, 'provider_unavailable', 'Der Anbieter antwortet gerade nicht.', s.cors);
+    try {
+      await s.deps.userKeys.put(s.userId, provider.id, result.key);
+    } catch {
+      return problem(500, 'db_error', 'Der Schlüssel konnte nicht gespeichert werden.', s.cors);
+    }
+    return c.json({ ok: true, last4: result.key.slice(-4) }, 200, s.cors);
   });
 
   app.delete('/v1/keys/:provider', async (c) => {

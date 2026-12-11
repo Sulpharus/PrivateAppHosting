@@ -79,8 +79,9 @@ Claude oder einen deiner Anbieter. Aufrufe mit einem Modell dieses Anbieters lau
 stehen mit Kosten 0 in der Nutzung. Der Schlüssel wird mit `VAULT_KEY` verschlüsselt, nie wieder angezeigt (nur die letzten vier Zeichen) und gilt nur für
 diese Person und diesen Anbieter; ohne `VAULT_KEY` ist die Funktion aus. Lehnt der Anbieter den Schlüssel ab, kommt der Fehler `own_key_rejected`; der Proxy
 weicht nie heimlich auf den gemeinsamen Topf aus (bei einem Claude-Aufruf mit Stream zeigt sich ein abgelehnter Schlüssel nur als abgebrochene Antwort). Ersatz-Modelle gelten nur, wenn die Person auch dafür einen Schlüssel hat. Ein **Abo** (ChatGPT Plus, Claude
-Pro, Gemini Advanced) ist kein API-Schlüssel: dafür den MCP-Zugang nutzen ([Agenten und MCP-Server](wiki:agenten)). „Mit OpenRouter anmelden“ (ohne
-Kopieren) ist noch nicht gebaut.
+Pro, Gemini Advanced) ist kein API-Schlüssel: dafür den MCP-Zugang nutzen ([Agenten und MCP-Server](wiki:agenten)). Bei **OpenRouter** gibt es zusätzlich „Mit OpenRouter anmelden“: Du meldest dich dort an, erlaubst MiniNode, einen Schlüssel für dich zu erzeugen, und kommst zurück,
+ohne etwas zu kopieren. Den Schlüssel holt der Proxy selbst ab (der Browser sieht ihn nie); bei OpenRouter kannst du ihn jederzeit sperren oder mit einem Limit versehen.
+Läuft die Anmeldung länger als 10 Minuten oder wird die Seite neu geladen, starte sie neu.
 
 **Ersatz:** Ist ein Modell überlastet (Limit, Server-Fehler, nicht erreichbar), probiert der Proxy das Ersatz-Modell, höchstens zwei Schritte weit und nur
 Modelle, die die App benutzen darf. Reserviert wird der Worst Case der ganzen Kette; reicht das Budget dafür nicht, wird nur das gewünschte Modell reserviert

@@ -40,13 +40,22 @@ covered by the MCP server (ADR 0035).
    rate-limits); the person's key replaces the provider key. A key that cannot be read (database
    error) fails the call with 503, never a silent switch to the pool.
 
+## Sign in with OpenRouter
+
+For a provider whose `base_url` host is `openrouter.ai`, the page offers OAuth PKCE (S256) next to
+pasting. The portal makes a verifier and a random `state`, keeps both in `sessionStorage` (the
+verifier is not the key) and sends the person to `openrouter.ai/auth` with `callback_url` set to
+`/account/ai-keys`. On return the page checks `state`, removes the query from the URL and posts
+`code` and `verifier` to `POST /v1/keys/:provider/exchange`. The proxy trades them at
+`openrouter.ai/api/v1/auth/keys` (10 s timeout, no redirects), validates the key's shape and stores it
+like a pasted one, so the key never reaches the browser. A refused code (4xx) is `code_rejected`; an
+unreachable provider is 502. The code is single-use and expires after 10 minutes (per the provider's
+docs, read 2026-12-11). The person can revoke or cap the key at OpenRouter.
+
 ## Not built
 
 - A rejected Claude key on a **streamed** call shows up as a broken stream, not `own_key_rejected`
   (the error arrives after the 200 header). Non-streamed calls report it.
-- **Sign in with OpenRouter** (OAuth PKCE, a key without copy and paste): the provider's docs could
-  not be read in the build session, so nothing was written from memory. Next step once the flow is
-  checked: a callback page and a code exchange in the proxy that stores the result like a pasted key.
 - A per-person rate limit for own-key calls (they cost the pool nothing, but they use Worker time).
 - Paying with a flagship model through the meter (roadmap) is separate.
 

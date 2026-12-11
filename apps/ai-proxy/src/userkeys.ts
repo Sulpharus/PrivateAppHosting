@@ -83,3 +83,47 @@ export async function checkOpenAiKey(
     return 'unknown';
   }
 }
+
+/** Where OpenRouter's "sign in" hands a person back a key of their own (OAuth PKCE). */
+const OPENROUTER_EXCHANGE = 'https://openrouter.ai/api/v1/auth/keys';
+
+/** A provider whose keys can be created by signing in to it, not only pasted. */
+export const supportsOAuth = (baseUrl: string | undefined): boolean => {
+  try {
+    return baseUrl !== undefined && new URL(baseUrl).hostname === 'openrouter.ai';
+  } catch {
+    return false;
+  }
+};
+
+/** PKCE: 43-128 characters of the unreserved set (RFC 7636). */
+export const VERIFIER_PATTERN = /^[A-Za-z0-9_~.-]{43,128}$/;
+export const AUTH_CODE_PATTERN = /^[A-Za-z0-9_.~-]{8,512}$/;
+
+/**
+ * Trades the one-time code from the sign-in for the person's API key. The key goes straight into
+ * the vault; the browser never sees it. A 4xx answer means the code or verifier was refused.
+ */
+export async function exchangeOpenRouterCode(
+  code: string,
+  verifier: string,
+  fetcher: typeof fetch = fetch,
+): Promise<{ status: 'ok'; key: string } | { status: 'rejected' } | { status: 'unavailable' }> {
+  try {
+    const response = await fetcher(OPENROUTER_EXCHANGE, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ code, code_verifier: verifier, code_challenge_method: 'S256' }),
+      redirect: 'manual',
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (response.status >= 400 && response.status < 500) return { status: 'rejected' };
+    if (!response.ok) return { status: 'unavailable' };
+    const body = (await response.json().catch(() => null)) as { key?: unknown } | null;
+    return typeof body?.key === 'string' && KEY_PATTERN.test(body.key)
+      ? { status: 'ok', key: body.key }
+      : { status: 'unavailable' };
+  } catch {
+    return { status: 'unavailable' };
+  }
+}

@@ -8,6 +8,8 @@ import { checkOpenAiKey, decryptKey, encryptKey, KEY_PATTERN } from './userkeys.
 // Repeated letters: obviously fake, and quiet for the secret scan.
 const KEY_ONE = '1'.repeat(20);
 const KEY_GOOGLE = 'g'.repeat(20);
+const KEY_OR = 'o'.repeat(24);
+const VERIFIER = 'v'.repeat(43);
 const KEY_GROQ = 'q'.repeat(20);
 const KEY_OWN = 'o'.repeat(20);
 const KEY_ROUTER = 'r'.repeat(20);
@@ -74,12 +76,14 @@ function setup(
     enabled?: boolean;
     fail?: Record<string, number>;
     unreadable?: boolean;
+    exchange?: Response;
   } = {},
 ) {
   const stored = new Map<string, string>(Object.entries(options.keys ?? {}));
   const calls: string[] = [];
   const logged: { app: string; model: string }[] = [];
   const used: { model: string; key: string | undefined }[] = [];
+  const fetched: { url: string; body: string }[] = [];
   const db = {
     schema: () => ({
       rpc: async (fn: string) => {
@@ -94,6 +98,7 @@ function setup(
       { id: 'google', name: 'Google Gemini' },
       { id: 'anthropic', name: 'Anthropic Claude' },
       { id: 'groq', name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1' },
+      { id: 'openrouter', name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1' },
     ],
     put: async (_u, provider, key) => void stored.set(provider, key),
     remove: async (_u, provider) => void stored.delete(provider),
@@ -153,6 +158,10 @@ function setup(
     }),
     userKeys,
     logOwn: async (_u, app, model) => void logged.push({ app, model }),
+    fetcher: async (url, init) => {
+      fetched.push({ url: String(url), body: String(init?.body ?? '') });
+      return options.exchange ?? Response.json({ key: KEY_OR });
+    },
   }));
   const env = { PORTAL_URL: 'https://example.org', MODEL_CATALOG: '' } as ProxyEnv;
   const ctx = {
@@ -174,7 +183,7 @@ function setup(
       env,
       ctx,
     );
-  return { send, stored, calls, logged, used };
+  return { send, stored, calls, logged, used, fetched };
 }
 
 const chat = { app: 'rezepte', messages: [{ role: 'user', content: 'Hi' }] };
@@ -203,6 +212,53 @@ describe('/v1/keys', () => {
     const { send } = setup({ enabled: false });
     expect((await send('GET', '/v1/keys')).status).toBe(503);
     expect((await send('PUT', '/v1/keys/google', { key: KEY_GOOGLE })).status).toBe(503);
+  });
+});
+
+describe('sign in with OpenRouter', () => {
+  const exchange = { code: 'abcdefgh1234', verifier: VERIFIER };
+
+  it('trades the code for a key and stores it without returning it', async () => {
+    const { send, stored, fetched } = setup();
+    const res = await send('POST', '/v1/keys/openrouter/exchange', exchange);
+    expect(res.status).toBe(200);
+    const text = JSON.stringify(await res.json());
+    expect(text).not.toContain(KEY_OR);
+    expect(stored.get('openrouter')).toBe(KEY_OR);
+    expect(fetched).toHaveLength(1);
+    expect(fetched[0]?.url).toBe('https://openrouter.ai/api/v1/auth/keys');
+    expect(JSON.parse(fetched[0]?.body ?? '{}')).toEqual({
+      code: exchange.code,
+      code_verifier: VERIFIER,
+      code_challenge_method: 'S256',
+    });
+  });
+
+  it('only for providers that offer it, and only with a well-formed code and verifier', async () => {
+    const { send, fetched } = setup();
+    expect((await send('POST', '/v1/keys/groq/exchange', exchange)).status).toBe(404);
+    expect((await send('POST', '/v1/keys/google/exchange', exchange)).status).toBe(404);
+    expect(
+      (await send('POST', '/v1/keys/openrouter/exchange', { ...exchange, verifier: 'short' }))
+        .status,
+    ).toBe(400);
+    expect(
+      (await send('POST', '/v1/keys/openrouter/exchange', { ...exchange, code: 'a b' })).status,
+    ).toBe(400);
+    expect((await send('POST', '/v1/keys/openrouter/exchange', exchange, 'bad')).status).toBe(401);
+    expect(fetched).toHaveLength(0);
+  });
+
+  it('reports a refused code and an unreachable provider, and stores nothing', async () => {
+    const refused = setup({ exchange: new Response('', { status: 403 }) });
+    const r = await refused.send('POST', '/v1/keys/openrouter/exchange', exchange);
+    expect(r.status).toBe(400);
+    expect(((await r.json()) as { error: string }).error).toBe('code_rejected');
+    const down = setup({ exchange: new Response('', { status: 503 }) });
+    expect((await down.send('POST', '/v1/keys/openrouter/exchange', exchange)).status).toBe(502);
+    const odd = setup({ exchange: Response.json({ key: 'no way' }) });
+    expect((await odd.send('POST', '/v1/keys/openrouter/exchange', exchange)).status).toBe(502);
+    expect(refused.stored.size + down.stored.size + odd.stored.size).toBe(0);
   });
 });
 
