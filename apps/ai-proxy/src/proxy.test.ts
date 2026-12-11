@@ -9,6 +9,7 @@ import {
   SEARCH_SURCHARGE_MICRO,
 } from './models.ts';
 import type { Provider } from './providers.ts';
+import { noKeys } from './testing.ts';
 
 type Call = { fn: string; args: Record<string, unknown> };
 
@@ -67,6 +68,8 @@ function harness(
     checkGrant: async () => options.grant ?? true,
     isAdmin: async () => false,
     sync: async () => [],
+    userKeys: noKeys,
+    logOwn: async () => {},
     appAi: async (slug: string) =>
       slug === 'rezepte'
         ? {

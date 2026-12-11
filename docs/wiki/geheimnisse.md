@@ -14,7 +14,7 @@ Wechselweg ist das Runbook `key-rotation.md` (einmal im Jahr wechseln, sofort be
 | Geheimnis | Warum |
 | --- | --- |
 | `BACKUP_PASSPHRASE` | ohne sie ist keine Sicherung lesbar ([Sicherung](wiki:sicherung)) |
-| `VAULT_KEY` | verschlüsselt die API-Schlüssel; verloren heißt: jeden Schlüssel neu eintragen ([API-Schlüssel](wiki:api-schluessel)) |
+| `VAULT_KEY` | verschlüsselt die API-Schlüssel und die eigenen KI-Schlüssel der Nutzer (ADR 0037); verloren heißt: jeden Schlüssel neu eintragen ([API-Schlüssel](wiki:api-schluessel)) |
 | `GOOGLE_TOKEN_KEY` | verschlüsselt die gespeicherten Google-Verbindungen ([Google](wiki:google)) |
 | `SUPABASE_SECRET_KEY`, `SUPABASE_DB_URL` (mit Passwort) | Zugang zu Datenbank und Speicher |
 | `VAPID_*` | Wechsel heißt: jedes Gerät schaltet Push neu ein ([Push](wiki:push-offline)) |

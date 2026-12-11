@@ -19,6 +19,7 @@ import { isReauthError } from '../lib/api.ts';
 import { LANGUAGES, type Language, writeLanguageCookie } from '../lib/language.ts';
 import { platform, supabase } from '../lib/supabase.ts';
 import { AgentsCard } from './AccountAgents.tsx';
+import { AiKeysCard } from './AccountAiKeys.tsx';
 import { PersonalKeysCard } from './AccountKeys.tsx';
 import { NotificationsCard } from './AccountNotifications.tsx';
 import { AppleCard, AuthenticatorCard, GoogleCard } from './AccountSecurity.tsx';
@@ -377,6 +378,7 @@ export function Account() {
 
         <NotificationsCard feedback={feedback} />
         <PersonalKeysCard />
+        <AiKeysCard />
         <AgentsCard />
         <AuthenticatorCard feedback={feedback} />
         <GoogleCard

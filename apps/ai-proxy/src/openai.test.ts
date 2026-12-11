@@ -1,9 +1,11 @@
 // OpenAI-compatible providers (ADR 0036): the adapter, rows that become aliases, and the fallback.
+
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import { createApp, fallbackChain, type ProxyEnv, retryable } from './index.ts';
 import { catalog, type ModelEntry, type ModelRow, patchFromRows } from './models.ts';
 import { openAiBody, openAiProvider, type Provider, ProviderError } from './providers.ts';
+import { noKeys } from './testing.ts';
 
 const target = {
   id: 'openrouter',
@@ -229,6 +231,8 @@ describe('proxy with a fallback', () => {
       checkGrant: async () => true,
       isAdmin: async () => false,
       sync: async () => [],
+      userKeys: noKeys,
+      logOwn: async () => {},
       appAi: async () => ({ models: ['free', 'gemini-flash'], maxOutputTokens: 500 }),
       models: async () =>
         patchFromRows(
