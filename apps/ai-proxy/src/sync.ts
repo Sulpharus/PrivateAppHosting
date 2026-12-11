@@ -119,7 +119,18 @@ export async function fetchCatalog(
     signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const rows = parseModelList(JSON.parse(await readCapped(response)));
+  let body: unknown;
+  try {
+    body = JSON.parse(await readCapped(response));
+  } catch (caught) {
+    // Never keep a fragment of the answer in the message.
+    throw new Error(
+      caught instanceof Error && caught.message === 'answer too large'
+        ? 'answer too large'
+        : 'Antwort ist kein JSON',
+    );
+  }
+  const rows = parseModelList(body);
   if (rows.length === 0) throw new Error('keine Modelle in der Antwort');
   return rows;
 }
@@ -185,12 +196,13 @@ export async function syncCatalog(
         if (failed) throw new Error('Katalog nicht gespeichert');
       }
       // Models the provider no longer lists drop out; only after a complete, successful pull.
-      await db
+      const { error: dropped } = await db
         .schema('platform')
         .from('ai_model_catalog')
         .delete()
         .eq('provider_id', provider.id)
         .lt('seen_at', startedAt);
+      if (dropped) throw new Error('Veraltete Modelle nicht entfernt');
       await record(null);
       results.push({ provider: provider.id, ok: true, models: rows.length });
     } catch (caught) {

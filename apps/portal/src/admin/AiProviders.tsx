@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStepUp } from '../auth/StepUp.tsx';
 import { runtimeConfig } from '../config.ts';
 import { platform, supabase } from '../lib/supabase.ts';
@@ -119,9 +119,10 @@ export function AiProviders() {
   const [onlyFree, setOnlyFree] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [pulling, setPulling] = useState(false);
+  const aliasInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
-    const [p, a, c] = await Promise.all([
+    const [p, a] = await Promise.all([
       platform()
         .from('ai_providers')
         .select('id, name, base_url, secret_name, enabled, last_sync_at, last_sync_error')
@@ -133,23 +134,39 @@ export function AiProviders() {
         )
         .not('provider_id', 'is', null)
         .order('alias'),
-      platform()
-        .from('ai_model_catalog')
-        .select('provider_id, model_id, name, input_per_mtok, output_per_mtok, free')
-        .order('first_seen_at', { ascending: false })
-        .order('model_id')
-        .limit(2000),
     ]);
-    setCatalog((c.data as CatalogRow[] | null) ?? []);
     setProviders((p.data as ProviderRow[] | null) ?? []);
     setAliases((a.data as AliasRow[] | null) ?? []);
-    if (p.error || a.error || c.error)
-      setError('Anbieter und Modelle konnten nicht geladen werden.');
+    if (p.error || a.error) setError('Anbieter und Modelle konnten nicht geladen werden.');
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const catalogProvider = shown || providers[0]?.id || '';
+  const [catalogTick, setCatalogTick] = useState(0);
+  // One provider at a time: each can list up to a thousand models, more than one query returns.
+  useEffect(() => {
+    void catalogTick;
+    if (!catalogProvider) return;
+    let current = true;
+    void platform()
+      .from('ai_model_catalog')
+      .select('provider_id, model_id, name, input_per_mtok, output_per_mtok, free')
+      .eq('provider_id', catalogProvider)
+      .order('first_seen_at', { ascending: false })
+      .order('model_id')
+      .limit(1000)
+      .then(({ data, error: failed }) => {
+        if (!current) return;
+        setCatalog((data as CatalogRow[] | null) ?? []);
+        if (failed) setError('Die Modell-Liste konnte nicht geladen werden.');
+      });
+    return () => {
+      current = false;
+    };
+  }, [catalogProvider, catalogTick]);
 
   const change = async (message: string, work: () => Promise<{ error: unknown }>) => {
     setError(null);
@@ -242,8 +259,11 @@ export function AiProviders() {
       };
       const failed = results.filter((r) => !r.ok).map((r) => r.provider);
       await load();
+      setCatalogTick((n) => n + 1);
       if (failed.length)
         setError(`Abruf fehlgeschlagen bei: ${failed.join(', ')} (Details am Anbieter).`);
+      else if (results.length > 0 && results.every((r) => r.skipped === 'cooldown'))
+        setSaved('Gerade erst abgerufen: in einer Minute geht es wieder.');
       else setSaved(`Modelle abgerufen (${results.reduce((n, r) => n + (r.models ?? 0), 0)}).`);
     } catch {
       setError('Der Abruf ist nicht gelungen. Melde dich ggf. neu an und versuche es noch einmal.');
@@ -265,10 +285,10 @@ export function AiProviders() {
       output: free ? '0,01' : decimal(row.output_per_mtok),
       tier: free ? 'free' : 'paid',
     });
-    setSaved('Modell übernommen: prüfe die Felder und klicke „Modell hinzufügen“.');
+    setSaved('Modell übernommen: prüfe die Felder und klicke „Modell hinzufügen“.'); // The form is far below the list: move the keyboard there once it has the new values.
+    setTimeout(() => aliasInput.current?.focus(), 0);
   };
 
-  const catalogProvider = shown || providers[0]?.id || '';
   const needle = search.trim().toLowerCase();
   const matches = catalog.filter(
     (m) =>
@@ -314,9 +334,7 @@ export function AiProviders() {
             {p.last_sync_error
               ? p.last_sync_error
               : p.last_sync_at
-                ? `Modelle abgerufen am ${new Date(p.last_sync_at).toLocaleString('de-DE')} (${
-                    catalog.filter((m) => m.provider_id === p.id).length
-                  })`
+                ? `Modelle abgerufen am ${new Date(p.last_sync_at).toLocaleString('de-DE')}`
                 : 'Modelle noch nicht abgerufen'}
           </span>
           <button
@@ -516,6 +534,7 @@ export function AiProviders() {
           <label className="field">
             <span>Name in der App</span>
             <input
+              ref={aliasInput}
               name="alias"
               placeholder="free"
               defaultValue={draft?.alias ?? ''}
