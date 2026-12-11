@@ -24,6 +24,6 @@ KI-Proxy → Modelle (ADR 0031) and cached for a minute. `src/models.ts` holds t
 a row is missing or the table cannot be read; the `MODEL_CATALOG` var overrides both (emergencies
 only). An override that points a Claude alias at a model without effort must also set
 `"effort": null`. Secrets: `SUPABASE_SECRET_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, optional
-`AI_GATEWAY_TOKEN` (authenticated gateway), and `AI_KEY_*` for OpenAI-compatible providers (ADR 0036: rows of
+`AI_GATEWAY_TOKEN` (authenticated gateway), and `AI_KEY_*` for OpenAI-compatible providers (the proxy also lists their models nightly into `platform.ai_model_catalog`, cron in `wrangler.jsonc`, `POST /v1/sync` for the admin button) (ADR 0036: rows of
 `platform.ai_providers` name the secret; aliases of the admin's own point at a provider, with a tier and a
 fallback tried on 408/429/5xx within the reserved cost; those calls go direct, not through the gateway). Gemini model ids should be re-checked when setting up.

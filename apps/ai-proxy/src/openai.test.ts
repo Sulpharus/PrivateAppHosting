@@ -227,6 +227,8 @@ describe('proxy with a fallback', () => {
       },
       db,
       checkGrant: async () => true,
+      isAdmin: async () => false,
+      sync: async () => [],
       appAi: async () => ({ models: ['free', 'gemini-flash'], maxOutputTokens: 500 }),
       models: async () =>
         patchFromRows(
