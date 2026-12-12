@@ -689,5 +689,9 @@
   "op.set_group": "{target} ändern",
   "op.delete_group": "{target} löschen",
   "fit.skipped": "{a} ↔ {b}: nicht geprüft (Netz zu groß für die Prüfung)",
-  "parts.copyName": "{name} (Kopie)"
+  "parts.copyName": "{name} (Kopie)",
+  "gcode.editor.label": "G-Code-Programm",
+  "gcode.editor.severity.error": "Fehler",
+  "gcode.editor.severity.warning": "Warnung",
+  "gcode.editor.severity.info": "Hinweis"
 }

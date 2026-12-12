@@ -15,13 +15,22 @@
 // fall back to those records when native undo has nothing left.
 
 import { commandName } from './dialects.js';
+import {
+  applyRecord,
+  joinText,
+  replaceLines,
+  sameLines,
+  splitText,
+  wholeRecord,
+  wholeReplacement,
+} from './editor-model.js';
 import { highlightLine } from './highlight.js';
 import { parseLine } from './parse.js';
 
 /**
  * @typedef {{ line: number, col: number, endCol: number, severity: 'error'|'warning'|'info', code: string, params: Record<string, string|number> }} Diagnostic
  * @typedef {{ t: (key: string, p?: object) => string, onChange?: (text: string) => void, onCaretLine?: (n: number) => void, onHelp?: (word: string) => void }} EditorOptions
- * @typedef {{ at: number, before: string[], after: string[] }} EditRecord
+ * @typedef {import('./editor-model.js').EditRecord} EditRecord
  */
 
 const BUFFER = 30;
@@ -132,6 +141,9 @@ export function createGcodeEditor(host, o) {
   /** @type {'undo'|'redo'|null} */
   let pendingHistory = null;
   let composing = false;
+  /** Ctrl+A on a program larger than the window: copy, cut, paste and typing act on all of it. */
+  let allSelected = false;
+  let destroyed = false;
   let maxCols = 0;
   /** @type {Map<number, Diagnostic[]>} */
   let diags = new Map();
@@ -185,8 +197,9 @@ export function createGcodeEditor(host, o) {
   /** Keep the window's edits as an undo record. */
   const commit = () => {
     if (!edited) return;
-    undo.push({ at: ws, before: loaded, after: lines.slice(ws, ws + wn) });
     edited = false;
+    const after = lines.slice(ws, ws + wn);
+    if (!sameLines(after, loaded)) undo.push({ at: ws, before: loaded, after });
   };
 
   /** Load the window that starts near 0-based line `start`, keeping the caret where it was. */
@@ -208,7 +221,9 @@ export function createGcodeEditor(host, o) {
     ta.value = winText;
     indexWindow();
     size();
-    if (keepCaret && focused) {
+    if (allSelected) {
+      ta.setSelectionRange(0, winText.length);
+    } else if (keepCaret && focused) {
       const pos = (/** @type {number} */ line, /** @type {number} */ col) => {
         const i = Math.min(Math.max(line - ws, 0), wn - 1);
         return starts[i] + Math.min(col, lines[ws + i].length);
@@ -311,7 +326,7 @@ export function createGcodeEditor(host, o) {
   };
 
   const schedule = () => {
-    if (!frame) frame = requestAnimationFrame(update);
+    if (!frame && !destroyed) frame = requestAnimationFrame(update);
   };
 
   const announce = () => {
@@ -328,9 +343,7 @@ export function createGcodeEditor(host, o) {
     o.onCaretLine?.(n + 1);
   };
 
-  const getText = () => {
-    return bom + lines.join(eol);
-  };
+  const getText = () => joinText(lines, eol, bom);
 
   /** Scroll so 0-based line `i` is visible, centred when it was off screen. */
   const scrollToLine = (i) => {
@@ -352,14 +365,16 @@ export function createGcodeEditor(host, o) {
 
   /** Apply an edit record backwards (undo) or forwards (redo). */
   const replay = (/** @type {'undo'|'redo'} */ kind) => {
+    if (destroyed) return;
+    commit();
     const r = (kind === 'undo' ? undo : redo).pop();
     if (!r) return;
-    commit();
-    const [now, next] = kind === 'undo' ? [r.after, r.before] : [r.before, r.after];
-    lines.splice(r.at, now.length, ...next);
+    const res = applyRecord(lines, r, kind);
+    lines = res.lines;
     (kind === 'undo' ? redo : undo).push(r);
-    load(r.at - (WINDOW - next.length) / 2, false);
-    caretTo(r.at);
+    allSelected = false;
+    load(r.at - (WINDOW - Math.min(res.length, WINDOW)) / 2, false);
+    caretTo(Math.min(r.at, lines.length - 1));
     o.onChange?.(getText());
   };
 
@@ -387,17 +402,64 @@ export function createGcodeEditor(host, o) {
       return;
     }
     if (!history) redo.length = 0;
-    winText = ta.value;
-    const win = winText.split('\n');
-    lines.splice(ws, wn, ...win);
+    const value = ta.value;
+    const win = value.split('\n');
+    lines = replaceLines(lines, ws, wn, win);
     wn = win.length;
+    winText = value;
     edited = true;
     indexWindow();
+    // A large paste grows the window; shrink it again around the caret so typing stays cheap.
+    if (!composing && wn > 1.5 * WINDOW) load(ws + lineAt(ta.selectionStart) - WINDOW / 2);
     size();
     dirty = true;
     update();
     caret();
     o.onChange?.(getText());
+  };
+
+  /** Replace the whole program as one undo record, the caret at the end of the new text. */
+  const replaceWhole = (/** @type {string[]} */ next) => {
+    commit();
+    undo.push(wholeRecord(lines, next));
+    redo.length = 0;
+    lines = next;
+    allSelected = false;
+    maxCols = 0;
+    load(lines.length - WINDOW, false);
+    const last = lines.length - 1;
+    const p = starts[last - ws] + lines[last].length;
+    ta.setSelectionRange(p, p);
+    scrollToLine(last);
+    dirty = true;
+    update();
+    caret();
+    o.onChange?.(getText());
+  };
+  /** The whole-program flag holds only while the native selection still covers the window. */
+  const wholeSelected = () => {
+    if (allSelected && (ta.selectionStart !== 0 || ta.selectionEnd !== ta.value.length)) {
+      allSelected = false;
+    }
+    return allSelected;
+  };
+  const onBeforeInput = (/** @type {InputEvent} */ e) => {
+    if (!wholeSelected()) return;
+    const data = e.data ?? e.dataTransfer?.getData('text/plain') ?? null;
+    const next = wholeReplacement(e.inputType, data);
+    if (!next) return;
+    e.preventDefault();
+    replaceWhole(next);
+  };
+  const onClipboard = (/** @type {ClipboardEvent} */ e) => {
+    if (!wholeSelected() || !e.clipboardData) return;
+    e.preventDefault();
+    if (e.type === 'paste') {
+      replaceWhole(splitText(e.clipboardData.getData('text/plain')).lines);
+      return;
+    }
+    e.clipboardData.setData('text/plain', getText());
+    if (e.type === 'cut') replaceWhole(['']);
   };
 
   /** Indent (or outdent) every selected line by two spaces through the native undo stack. */
@@ -420,6 +482,7 @@ export function createGcodeEditor(host, o) {
     const mod = isMac ? e.metaKey : e.ctrlKey;
     const key = e.key.toLowerCase();
     if (e.key === 'F1' || (e.key === ' ' && e.ctrlKey)) {
+      if (e.isComposing || composing) return;
       e.preventDefault();
       const word = wordAtCaret();
       if (word) o.onHelp?.(word);
@@ -431,17 +494,26 @@ export function createGcodeEditor(host, o) {
       const kind = key === 'y' || e.shiftKey ? 'redo' : 'undo';
       pendingHistory = kind;
       setTimeout(() => {
-        if (pendingHistory !== kind) return;
+        if (destroyed || pendingHistory !== kind) return;
         pendingHistory = null;
         replay(kind);
       }, 0);
+    } else if (mod && key === 'a' && lines.length > wn) {
+      // Native select-all covers the window; remember that the person means the whole program.
+      allSelected = true;
     } else if (mod && (e.key === 'Home' || e.key === 'End') && lines.length > wn) {
       e.preventDefault();
       caretTo(e.key === 'Home' ? 0 : lines.length - 1);
     }
   };
   const onSelection = () => {
-    if (document.activeElement === ta) caret();
+    if (document.activeElement !== ta) return;
+    wholeSelected();
+    caret();
+  };
+  const onClick = () => {
+    allSelected = false;
+    caret();
   };
   // The textarea is as large as its text, so it never needs to scroll itself.
   const onTaScroll = () => {
@@ -464,13 +536,18 @@ export function createGcodeEditor(host, o) {
 
   const onCompose = (/** @type {CompositionEvent} */ e) => {
     composing = e.type === 'compositionstart';
+    if (composing) allSelected = false;
   };
   ta.addEventListener('compositionstart', onCompose);
   ta.addEventListener('compositionend', onCompose);
   ta.addEventListener('keydown', onKey);
   ta.addEventListener('input', onInput);
+  ta.addEventListener('beforeinput', onBeforeInput);
+  ta.addEventListener('copy', onClipboard);
+  ta.addEventListener('cut', onClipboard);
+  ta.addEventListener('paste', onClipboard);
   ta.addEventListener('scroll', onTaScroll);
-  ta.addEventListener('click', caret);
+  ta.addEventListener('click', onClick);
   ta.addEventListener('keyup', caret);
   scroller.addEventListener('scroll', update, { passive: true });
   gutter.addEventListener('pointermove', onGutterMove);
@@ -484,11 +561,9 @@ export function createGcodeEditor(host, o) {
   return {
     /** @param {string} s */
     setText(s) {
-      let src = String(s);
-      bom = src.charCodeAt(0) === 0xfeff ? '﻿' : '';
-      if (bom) src = src.slice(1);
-      eol = src.includes('\r\n') ? '\r\n' : '\n';
-      lines = src.split(/\r\n|\n|\r/);
+      if (destroyed) return;
+      ({ lines, eol, bom } = splitText(s));
+      allSelected = false;
       undo.length = 0;
       redo.length = 0;
       edited = false;
@@ -505,12 +580,14 @@ export function createGcodeEditor(host, o) {
     getText,
     /** @param {string} id */
     setDialect(id) {
+      if (destroyed) return;
       dialect = id;
       dirty = true;
       schedule();
     },
     /** @param {Diagnostic[]} d */
     setDiagnostics(d) {
+      if (destroyed) return;
       diags = new Map();
       for (const x of d) {
         const list = diags.get(x.line);
@@ -523,13 +600,14 @@ export function createGcodeEditor(host, o) {
     },
     /** @param {number | null} n 1-based line to mark, e.g. the simulator position */
     setActiveLine(n) {
-      if (n === active) return;
+      if (destroyed || n === active) return;
       active = n;
       dirty = true;
       schedule();
     },
     /** Scroll line `n` (1-based) into view, centred when it was off screen. Leaves the caret. */
     reveal(n) {
+      if (destroyed) return;
       scrollToLine(Math.min(Math.max(1, Math.round(n) || 1), lines.length) - 1);
       update();
     },
@@ -537,6 +615,8 @@ export function createGcodeEditor(host, o) {
       ta.focus({ preventScroll: true });
     },
     destroy() {
+      if (destroyed) return;
+      destroyed = true;
       if (frame) cancelAnimationFrame(frame);
       ro.disconnect();
       document.removeEventListener('selectionchange', onSelection);

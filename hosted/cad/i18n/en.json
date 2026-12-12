@@ -689,5 +689,9 @@
   "op.set_group": "Change {target}",
   "op.delete_group": "Delete {target}",
   "fit.skipped": "{a} ↔ {b}: not checked (mesh too large for the check)",
-  "parts.copyName": "{name} (copy)"
+  "parts.copyName": "{name} (copy)",
+  "gcode.editor.label": "G-code program",
+  "gcode.editor.severity.error": "Error",
+  "gcode.editor.severity.warning": "Warning",
+  "gcode.editor.severity.info": "Note"
 }
