@@ -50,3 +50,21 @@ export function prepareExport(text, machine, name) {
     mime: 'text/plain',
   };
 }
+
+/**
+ * Reads the bytes of a G-code file as text without changing them: a byte order mark and CRLF stay.
+ * Text that is not valid UTF-8 is read as Windows-1252, and `encoding` says so (the caller tells
+ * the person; nothing is replaced silently).
+ * @param {ArrayBuffer | Uint8Array} bytes
+ * @returns {{ text: string, encoding: 'utf-8' | 'windows-1252' }}
+ */
+export function decodeGcodeBytes(bytes) {
+  try {
+    return {
+      text: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes),
+      encoding: 'utf-8',
+    };
+  } catch {
+    return { text: new TextDecoder('windows-1252').decode(bytes), encoding: 'windows-1252' };
+  }
+}

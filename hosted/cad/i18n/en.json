@@ -872,5 +872,11 @@
   "lint.extrude_cold": "Extruding at {temp} °C: the nozzle needs at least {min} °C.",
   "lint.no_homing": "Move before homing (G28).",
   "lint.c_axis_limit": "C {value}° exceeds the C axis limit of ±{limit}°.",
-  "lint.too_large": "Program too large: only the first {max} moves are checked and shown."
+  "lint.too_large": "Program too large: only the first {max} moves are checked and shown.",
+  "gcode.save.blocked": "The open program could not be saved. It stays open so nothing is lost. Check the connection and try again.",
+  "gcode.importedLatin1": "“{name}” imported. The file is not UTF-8 and was read as Windows-1252: check accents and special characters.",
+  "gcode.machine.missing": "This program's saved machine no longer exists. It is now checked against {name}.",
+  "gcode.machine.positiveError": "Enter a number greater than 0 here.",
+  "gcode.exportUncheckedTitle": "Export unchecked?",
+  "gcode.exportUncheckedText": "The program check is not available right now, so errors may go unnoticed."
 }

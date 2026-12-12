@@ -872,5 +872,11 @@
   "lint.extrude_cold": "Extrudieren bei {temp} °C: die Düse braucht mindestens {min} °C.",
   "lint.no_homing": "Bewegung vor der Referenzfahrt (G28).",
   "lint.c_axis_limit": "C {value}° überschreitet die Grenze der C-Achse von ±{limit}°.",
-  "lint.too_large": "Programm zu groß: geprüft und angezeigt sind nur die ersten {max} Bewegungen."
+  "lint.too_large": "Programm zu groß: geprüft und angezeigt sind nur die ersten {max} Bewegungen.",
+  "gcode.save.blocked": "Das offene Programm konnte nicht gespeichert werden. Es bleibt offen, damit nichts verloren geht. Prüfe die Verbindung und versuche es erneut.",
+  "gcode.importedLatin1": "„{name}“ importiert. Die Datei ist kein UTF-8 und wurde als Windows-1252 gelesen: prüfe Umlaute und Sonderzeichen.",
+  "gcode.machine.missing": "Die gespeicherte Maschine dieses Programms gibt es nicht mehr. Geprüft wird jetzt mit {name}.",
+  "gcode.machine.positiveError": "Gib hier eine Zahl größer als 0 ein.",
+  "gcode.exportUncheckedTitle": "Ungeprüft exportieren?",
+  "gcode.exportUncheckedText": "Die Prüfung des Programms ist gerade nicht verfügbar. Fehler können also unbemerkt bleiben."
 }

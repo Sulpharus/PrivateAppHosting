@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { prepareExport } from '../js/gcode/export.js';
+import { decodeGcodeBytes, prepareExport } from '../js/gcode/export.js';
 import { BUILTIN_MACHINES } from '../js/gcode/machines.js';
 
 const lowrider = BUILTIN_MACHINES.find((m) => m.id === 'lowrider-v4-fluidnc');
@@ -82,5 +82,30 @@ describe('prepareExport', () => {
   });
   it('completes a lone trailing CR without doubling it', () => {
     expect(dec(prepareExport('G1 X1\r\nG1 X2\r', lowrider, 'a').bytes)).toBe('G1 X1\r\nG1 X2\r\n');
+  });
+});
+
+describe('decodeGcodeBytes', () => {
+  it('keeps a byte order mark and CRLF', () => {
+    const bytes = new Uint8Array([
+      0xef,
+      0xbb,
+      0xbf,
+      ...new TextEncoder().encode('G1 X1\r\nG1 X2\r\n'),
+    ]);
+    const r = decodeGcodeBytes(bytes);
+    expect(r).toEqual({ text: '﻿G1 X1\r\nG1 X2\r\n', encoding: 'utf-8' });
+  });
+  it('reads valid UTF-8 umlauts exactly', () => {
+    const text = '; Fräsen für Höhe ß\nG0 Z5\n';
+    expect(decodeGcodeBytes(new TextEncoder().encode(text))).toEqual({ text, encoding: 'utf-8' });
+  });
+  it('falls back to Windows-1252 for bytes that are not UTF-8, and says so', () => {
+    // "; Fräse" in Windows-1252: ä is the single byte 0xE4.
+    const bytes = new Uint8Array([0x3b, 0x20, 0x46, 0x72, 0xe4, 0x73, 0x65, 0x0a]);
+    expect(decodeGcodeBytes(bytes)).toEqual({ text: '; Fräse\n', encoding: 'windows-1252' });
+  });
+  it('accepts an ArrayBuffer', () => {
+    expect(decodeGcodeBytes(new TextEncoder().encode('G0').buffer).text).toBe('G0');
   });
 });

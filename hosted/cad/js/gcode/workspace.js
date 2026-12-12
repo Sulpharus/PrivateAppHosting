@@ -5,14 +5,15 @@
 // Analysis and lint run in js/gcode/worker.js, 300 ms after the last change; every request has a
 // number and answers to older requests are dropped. Files autosave to `gcode_files` + mn.files.
 
-import { renderArticle } from '../docs/render.js';
-import { buildIndex, search } from '../docs/search.js';
-import { contextMenu, download, el, icon, readNumber } from '../ui.js';
+import { contextMenu, download, el, icon } from '../ui.js';
 import { unpackMoves } from './analysis.js';
-import { DIALECT_IDS, getDialect } from './dialects.js';
+import { getDialect } from './dialects.js';
+import { createDocsPanel } from './docs-panel.js';
 import { createGcodeEditor } from './editor.js';
-import { prepareExport } from './export.js';
-import { BUILTIN_MACHINES, HEAD_IDS, normaliseMachine, parseFluidNcYaml } from './machines.js';
+import { decodeGcodeBytes, prepareExport } from './export.js';
+import { openMachinesSheet } from './machine-form.js';
+import { BUILTIN_MACHINES } from './machines.js';
+import { openSheet } from './sheet.js';
 import { createToolpathView } from './toolpath.js';
 
 /**
@@ -34,19 +35,15 @@ import { createToolpathView } from './toolpath.js';
  * @typedef {(panel: HTMLElement, ctx: WorkspaceContext) => { destroy?: () => void } | undefined} PanelMount
  */
 
-/** A number in the person's language without grouping, as the form fields read it back. */
-const plain = (/** @type {number} */ v) =>
-  new Intl.NumberFormat(globalThis.mnI18n?.locale, {
-    maximumFractionDigits: 3,
-    useGrouping: false,
-  }).format(v);
-
 const DEBOUNCE = 300;
 const SAVE_DELAY = 1500;
 const MAX_ROWS = 300;
 const CONFIRM_ERRORS = 5;
 const TABS = /** @type {const} */ (['code', 'toolpath', 'diag', 'docs', 'ai']);
 const IMPORT_ACCEPT = '.gcode,.nc,.ngc,.tap';
+const FALLBACK_MACHINE = 'lowrider-v4-fluidnc';
+/** Export waits at most this long for the analysis of the current text. */
+const EXPORT_WAIT = 5000;
 
 /** @type {Map<string, PanelMount>} */
 const panels = new Map();
@@ -58,22 +55,6 @@ const panels = new Map();
  */
 export function registerGcodePanel(id, mount) {
   panels.set(id, mount);
-}
-
-/** Docs index, loaded once per page. @type {Promise<{ index: import('../docs/search.js').Index, docs: import('../docs/search.js').Doc[] }> | null} */
-let docsLoad = null;
-function loadDocs() {
-  docsLoad ??= fetch('/docs/index.json')
-    .then((r) => {
-      if (!r.ok) throw new Error('docs');
-      return r.json();
-    })
-    .then((docs) => ({ docs, index: buildIndex(docs) }))
-    .catch((e) => {
-      docsLoad = null;
-      throw e;
-    });
-  return docsLoad;
 }
 
 /**
@@ -105,6 +86,7 @@ export function mountGcodeWorkspace(root, ctx) {
   let result = null;
   let seq = 0;
   let appliedSeq = 0;
+  let lastFailed = false;
   let timer = 0;
   /** @type {Array<() => void>} */
   let waiting = [];
@@ -120,12 +102,16 @@ export function mountGcodeWorkspace(root, ctx) {
     if (typeof chosen === 'string' && chosen) return chosen;
     return project.purpose === 'print' ? 'bambu-a2l' : 'lowrider-v4-fluidnc';
   }
-  const allMachines = () => [...BUILTIN_MACHINES, ...custom];
+  const byId = (/** @type {string} */ id) =>
+    [...BUILTIN_MACHINES, ...custom].find((m) => m.id === id);
+  /** The file's machine; when it is gone, the default, else the Lowrider (by id, not position). */
   /** @returns {Machine} */
   const machine = () =>
-    allMachines().find((m) => m.id === file.machineId) ??
-    allMachines().find((m) => m.id === defaultMachineId()) ??
-    BUILTIN_MACHINES[1];
+    byId(file.machineId) ??
+    byId(defaultMachineId()) ??
+    byId(FALLBACK_MACHINE) ??
+    BUILTIN_MACHINES[0];
+  let machinesLoaded = false;
 
   // ------------------------------------------------------------------------------------------
   // Layout
@@ -166,6 +152,7 @@ export function mountGcodeWorkspace(root, ctx) {
       moreBtn,
     );
   });
+  const manageBtn = iconBtn('settings', 'gcode.machine.manage', () => machinesSheet());
   const top = el(
     'div.cad-gc-top',
     {},
@@ -182,7 +169,7 @@ export function mountGcodeWorkspace(root, ctx) {
       {},
       el('label.cad-gc-field', {}, el('span', {}, t('gcode.machine.label')), machineSel),
       dialectChip,
-      iconBtn('settings', 'gcode.machine.manage', () => machinesSheet()),
+      manageBtn,
     ),
     el(
       'div.cad-gc-group.cad-gc-group--wrap',
@@ -194,6 +181,10 @@ export function mountGcodeWorkspace(root, ctx) {
     importInput,
   );
   const notice = el('div.mn-banner.mn-banner--warn.cad-gc-notice', {
+    role: 'status',
+    hidden: true,
+  });
+  const machineNotice = el('div.mn-banner.mn-banner--warn.cad-gc-notice', {
     role: 'status',
     hidden: true,
   });
@@ -266,7 +257,7 @@ export function mountGcodeWorkspace(root, ctx) {
   });
   const side = el('div.cad-gc-side', {}, ...Object.values(tabPanels));
   const body = el('div.cad-gc-body', {}, tablist, codeCol, side);
-  wrap.append(top, notice, loadError, body);
+  wrap.append(top, notice, machineNotice, loadError, body);
 
   // ------------------------------------------------------------------------------------------
   // Editor, toolpath and the simulation slider
@@ -413,119 +404,14 @@ export function mountGcodeWorkspace(root, ctx) {
   // ------------------------------------------------------------------------------------------
   // Docs panel
 
-  const docsInput = /** @type {HTMLInputElement} */ (
-    el('input', { type: 'search', autocomplete: 'off', placeholder: t('gcode.docs.placeholder') })
-  );
-  const docsOut = el('div.cad-gc-docs-out', { 'aria-live': 'polite' });
-  tabPanels.docs.append(el('label.mn-field', {}, t('gcode.docs.search'), docsInput), docsOut);
-  let docsTimer = 0;
-  docsInput.addEventListener('input', () => {
-    clearTimeout(docsTimer);
-    docsTimer = setTimeout(() => runSearch(docsInput.value), 150);
-  });
-  docsInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      clearTimeout(docsTimer);
-      runSearch(docsInput.value);
-    }
-  });
-
-  function docsIntro() {
-    docsOut.replaceChildren(el('p.mn-hint', {}, t('gcode.docs.intro')));
-  }
-  docsIntro();
-
-  function docsFailed(retry) {
-    docsOut.replaceChildren(
-      el('p.mn-error', { role: 'alert' }, t('gcode.docs.loadError')),
-      el('button.mn-btn', { type: 'button', onclick: retry }, t('common.retry')),
-    );
-  }
-
-  async function runSearch(q) {
-    if (!q.trim()) return docsIntro();
-    let d;
-    try {
-      d = await loadDocs();
-    } catch {
-      return docsFailed(() => runSearch(q));
-    }
-    if (destroyed || docsInput.value !== q) return;
-    let hits = search(d.index, q, { lang: lang() });
-    if (!hits.length) hits = search(d.index, q, { lang: lang() === 'de' ? 'en' : 'de' });
-    if (!hits.length) {
-      docsOut.replaceChildren(
-        el(
-          'div.mn-empty',
-          {},
-          el('h3', {}, t('gcode.docs.noHits')),
-          el('p', {}, t('gcode.docs.noHitsText')),
-        ),
-      );
-      return;
-    }
-    const list = el('div.mn-list');
-    for (const h of hits) {
-      list.append(
-        el(
-          'button.mn-row.cad-gc-hit',
-          { type: 'button', dataset: { doc: h.id }, onclick: () => openArticle(h.id, q) },
-          el(
-            'span',
-            {},
-            el('span.mn-row-title', {}, h.title),
-            el('span.mn-row-sub', {}, h.snippet),
-          ),
-        ),
-      );
-    }
-    docsOut.replaceChildren(list);
-  }
-
-  /** @param {string} id @param {string} [backTo] query to return to */
-  async function openArticle(id, backTo) {
-    let d;
-    try {
-      d = await loadDocs();
-    } catch {
-      return docsFailed(() => openArticle(id, backTo));
-    }
-    if (destroyed) return;
-    const doc =
-      d.docs.find((x) => x.id === id && x.lang === lang()) ?? d.docs.find((x) => x.id === id);
-    if (!doc) return runSearch(id);
-    const ids = new Set(d.docs.map((x) => x.id));
-    const heading = el('h3', { tabindex: '-1' }, doc.title);
-    docsOut.replaceChildren(
-      el(
-        'article.cad-gc-article',
-        {},
-        el(
-          'button.mn-btn.mn-btn--ghost',
-          {
-            type: 'button',
-            onclick: () => (backTo ? runSearch(backTo) : docsIntro()),
-          },
-          t(backTo ? 'gcode.docs.back' : 'gcode.docs.backIntro'),
-        ),
-        heading,
-        doc.status === 'unverified'
-          ? el('p.mn-chip.mn-chip--warn', {}, t('gcode.docs.unverified'))
-          : null,
-        renderArticle(doc.body, { ids, open: (x) => openArticle(x, backTo) }),
-      ),
-    );
-    heading.focus({ preventScroll: true });
-  }
+  const docs = createDocsPanel(tabPanels.docs, { t, lang });
 
   /** F1 / Ctrl+Space in the editor: the word's article, or a search for it. @param {string} word */
   function help(word) {
     selectTab('docs');
     const cmd = getDialect(machine().dialect).commands[word];
-    docsInput.value = word;
-    if (cmd?.doc) openArticle(cmd.doc, word);
-    else runSearch(word);
+    if (cmd?.doc) docs.open(cmd.doc, word);
+    else docs.search(word);
   }
 
   // ------------------------------------------------------------------------------------------
@@ -582,7 +468,23 @@ export function mountGcodeWorkspace(root, ctx) {
       if (tabPanels[k]) tabPanels[k].hidden = !on;
     }
   }
-  const onPhone = () => selectTab(phone.matches ? tab : tab === 'code' ? 'toolpath' : tab);
+  /** On phones the code column is the panel of the Code tab; on wider screens a plain region. */
+  function codeRole() {
+    if (phone.matches) {
+      codeCol.setAttribute('role', 'tabpanel');
+      codeCol.setAttribute('aria-labelledby', 'cad-gc-tab-code');
+      codeCol.removeAttribute('aria-label');
+    } else {
+      codeCol.removeAttribute('role');
+      codeCol.removeAttribute('aria-labelledby');
+      codeCol.setAttribute('aria-label', t('gcode.tab.code'));
+    }
+  }
+  const onPhone = () => {
+    codeRole();
+    selectTab(phone.matches ? tab : tab === 'code' ? 'toolpath' : tab);
+  };
+  codeRole();
   phone.addEventListener('change', onPhone);
   selectTab(tab);
 
@@ -642,6 +544,7 @@ export function mountGcodeWorkspace(root, ctx) {
   function apply(id, r) {
     if (destroyed || id !== seq) return;
     appliedSeq = id;
+    lastFailed = false;
     busy.hidden = true;
     result = {
       stats: r.stats,
@@ -674,6 +577,7 @@ export function mountGcodeWorkspace(root, ctx) {
   function failed(id) {
     if (id !== seq) return;
     appliedSeq = id;
+    lastFailed = true;
     busy.hidden = true;
     notice.hidden = false;
     notice.textContent = t('gcode.analysisError');
@@ -682,12 +586,24 @@ export function mountGcodeWorkspace(root, ctx) {
     for (const f of done) f();
   }
 
-  /** Resolves once the analysis belongs to the current text. */
-  function current() {
-    if (!timer && appliedSeq === seq) return Promise.resolve();
-    const p = new Promise((resolve) => waiting.push(() => resolve(undefined)));
-    if (timer) run();
-    return p;
+  /**
+   * Waits until the analysis belongs to the current text, at most `ms`.
+   * @returns {Promise<'ok'|'failed'|'timeout'>}
+   */
+  function current(ms = EXPORT_WAIT) {
+    if (!timer && appliedSeq === seq) return Promise.resolve(lastFailed ? 'failed' : 'ok');
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(limit);
+        resolve(lastFailed ? 'failed' : 'ok');
+      };
+      const limit = setTimeout(() => {
+        waiting = waiting.filter((f) => f !== done);
+        resolve('timeout');
+      }, ms);
+      waiting.push(done);
+      if (timer) run();
+    });
   }
 
   // ------------------------------------------------------------------------------------------
@@ -751,6 +667,10 @@ export function mountGcodeWorkspace(root, ctx) {
     machineSel.value = m.id;
     dialectChip.textContent = t(`gcode.dialect.${m.dialect}`);
     editor.setDialect(m.dialect);
+    // The stored machine was deleted (or never loaded): say which one checks the program now.
+    const missing = machinesLoaded && Boolean(file.machineId) && !byId(file.machineId);
+    machineNotice.hidden = !missing;
+    machineNotice.textContent = missing ? t('gcode.machine.missing', { name: m.name }) : '';
   }
 
   /** @param {string} id */
@@ -766,6 +686,7 @@ export function mountGcodeWorkspace(root, ctx) {
   async function loadMachines() {
     try {
       custom = await store.listMachines();
+      machinesLoaded = true;
     } catch {
       custom = [];
     }
@@ -773,362 +694,21 @@ export function mountGcodeWorkspace(root, ctx) {
   }
 
   function machinesSheet() {
-    const list = el('div.mn-list');
-    for (const m of BUILTIN_MACHINES)
-      list.append(
-        el(
-          'div.mn-row.mn-row--text',
-          {},
-          el(
-            'span',
-            {},
-            el('span.mn-row-title', {}, m.name),
-            el(
-              'span.mn-row-sub',
-              {},
-              `${t(`gcode.dialect.${m.dialect}`)} · ${t('gcode.machine.builtinTag')}`,
-            ),
-          ),
-          el(
-            'span.mn-row-side',
-            {},
-            el(
-              'button.mn-btn',
-              {
-                type: 'button',
-                onclick: () =>
-                  machineForm({
-                    ...m,
-                    id: '',
-                    name: t('gcode.machine.copyName', { name: m.name }),
-                  }),
-              },
-              t('gcode.machine.copy'),
-            ),
-          ),
-        ),
-      );
-    for (const m of custom)
-      list.append(
-        el(
-          'div.mn-row.mn-row--text',
-          {},
-          el(
-            'span',
-            {},
-            el('span.mn-row-title', {}, m.name),
-            el('span.mn-row-sub', {}, t(`gcode.dialect.${m.dialect}`)),
-          ),
-          el(
-            'span.mn-row-side',
-            {},
-            el(
-              'button.mn-btn',
-              { type: 'button', onclick: () => machineForm(m) },
-              t('common.edit'),
-            ),
-            el(
-              'button.mn-icon-btn',
-              {
-                type: 'button',
-                'aria-label': t('gcode.machine.deleteNamed', { name: m.name }),
-                title: t('common.delete'),
-                onclick: () => deleteMachine(m),
-              },
-              icon('trash'),
-            ),
-          ),
-        ),
-      );
-    const add = el(
-      'button.mn-btn.mn-btn--primary',
-      { type: 'button', onclick: () => machineForm(null) },
-      t('gcode.machine.new'),
-    );
-    sheet(
-      'gcode.machine.title',
-      el('div', {}, el('p.mn-hint', {}, t('gcode.machine.hint')), list),
-      add,
-      true,
-    );
-  }
-
-  /** @param {Machine} m */
-  function deleteMachine(m) {
-    const go = el(
-      'button.mn-btn.mn-btn--danger',
-      {
-        type: 'button',
-        onclick: async () => {
-          try {
-            await store.deleteMachine(m.id);
-          } catch {
-            window.mnui.toast(t('common.saveError'));
-            return;
-          }
-          await loadMachines();
-          requestAnalysis(0);
-          machinesSheet();
-        },
+    openMachinesSheet({
+      store,
+      t,
+      custom: () => custom,
+      current: machine,
+      reload: loadMachines,
+      onSaved: (saved, base) => {
+        if (!base?.id || base.id === file.machineId) {
+          file.machineId = '';
+          setMachine(saved.id);
+        } else requestAnalysis(0);
       },
-      t('common.delete'),
-    );
-    sheet(
-      'gcode.machine.deleteTitle',
-      el('p', {}, t('gcode.machine.deleteText', { name: m.name })),
-      go,
-    );
-  }
-
-  /** @param {Machine | null} base */
-  function machineForm(base) {
-    const start = base ?? normaliseMachine({ ...machine(), id: '', name: '' });
-    const err = el('p.mn-error', { role: 'alert', hidden: true });
-    const name = el('input', {
-      type: 'text',
-      maxlength: '80',
-      required: true,
-      value: base?.name ?? '',
+      onDeleted: () => requestAnalysis(0),
+      back: manageBtn,
     });
-    const dialect = el(
-      'select',
-      {},
-      ...DIALECT_IDS.map((d) =>
-        el('option', { value: d, selected: d === start.dialect }, t(`gcode.dialect.${d}`)),
-      ),
-    );
-    /** @type {Record<string, HTMLInputElement>} */
-    const f = {};
-    const num = (key, label, value) => {
-      f[key] = /** @type {HTMLInputElement} */ (
-        el('input', {
-          type: 'text',
-          inputmode: 'decimal',
-          // No thousands separator: readNumber would take "24.000" for 24.
-          value: typeof value === 'number' ? plain(value) : '',
-        })
-      );
-      return el('label.mn-field', {}, label, f[key]);
-    };
-    const axes = ['X', 'Y', 'Z'];
-    const work = el(
-      'fieldset.cad-fieldset',
-      {},
-      el('legend', {}, t('gcode.machine.work')),
-      el(
-        'div.cad-fields--3.mn-grid-2',
-        {},
-        ...axes.map((a, i) =>
-          num(`min${a}`, t('gcode.machine.min', { axis: a }), start.work.min[i]),
-        ),
-      ),
-      el(
-        'div.cad-fields--3.mn-grid-2',
-        {},
-        ...axes.map((a, i) =>
-          num(`max${a}`, t('gcode.machine.max', { axis: a }), start.work.max[i]),
-        ),
-      ),
-    );
-    const feeds = el(
-      'fieldset.cad-fieldset',
-      {},
-      el('legend', {}, t('gcode.machine.feeds')),
-      el(
-        'div.mn-grid-2',
-        {},
-        num('feedX', t('gcode.machine.feedAxis', { axis: 'X' }), start.maxFeed.x),
-        num('feedY', t('gcode.machine.feedAxis', { axis: 'Y' }), start.maxFeed.y),
-        num('feedZ', t('gcode.machine.feedAxis', { axis: 'Z' }), start.maxFeed.z),
-        num('rapid', t('gcode.machine.rapid'), start.maxFeed.rapid),
-      ),
-      el(
-        'div.mn-grid-2',
-        {},
-        num('accel', t('gcode.machine.accel'), start.accel),
-        el(
-          'div',
-          { dataset: { only: 'fdm' } },
-          num('feedE', t('gcode.machine.feedE'), start.maxFeed.e ?? 3000),
-        ),
-      ),
-    );
-    const spindle = el(
-      'fieldset.cad-fieldset',
-      { dataset: { only: 'cnc' } },
-      el('legend', {}, t('gcode.machine.spindle')),
-      el(
-        'div.mn-grid-2',
-        {},
-        num('spMin', t('gcode.machine.spindleMin'), start.spindle?.min ?? 0),
-        num('spMax', t('gcode.machine.spindleMax'), start.spindle?.max ?? 24000),
-      ),
-    );
-    const requires = el('input', { type: 'checkbox', checked: start.requiresSpindle });
-    spindle.append(
-      el('div.mn-checks', {}, el('label', {}, requires, t('gcode.machine.requiresSpindle'))),
-    );
-    const headBoxes = HEAD_IDS.map((h) =>
-      el('input', { type: 'checkbox', value: h, checked: start.heads.includes(h) }),
-    );
-    const heads = el(
-      'fieldset.cad-fieldset',
-      { dataset: { only: 'cnc' } },
-      el('legend', {}, t('gcode.machine.heads')),
-      el(
-        'div.mn-checks.cad-gc-heads',
-        {},
-        ...headBoxes.map((b, i) => el('label', {}, b, t(`gcode.head.${HEAD_IDS[i]}`))),
-      ),
-    );
-    const eolSel = el(
-      'select',
-      {},
-      el('option', { value: 'lf', selected: start.lineEnding !== 'crlf' }, t('gcode.machine.lf')),
-      el(
-        'option',
-        { value: 'crlf', selected: start.lineEnding === 'crlf' },
-        t('gcode.machine.crlf'),
-      ),
-    );
-    const yamlInput = el('input', { type: 'file', accept: '.yaml,.yml,text/yaml', hidden: true });
-    const yamlNote = el('p.mn-hint', { role: 'status' });
-    yamlInput.addEventListener('change', async () => {
-      const fileIn = yamlInput.files?.[0];
-      yamlInput.value = '';
-      if (!fileIn) return;
-      const parsed = parseFluidNcYaml(await fileIn.text());
-      let n = 0;
-      const set = (k, v) => {
-        if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
-          f[k].value = String(v);
-          n++;
-        }
-      };
-      for (const [i, a] of axes.entries()) set(`max${a}`, parsed.work?.max[i]);
-      set('feedX', parsed.maxFeed?.x);
-      set('feedY', parsed.maxFeed?.y);
-      set('feedZ', parsed.maxFeed?.z);
-      set('accel', parsed.accel);
-      if (n) dialect.value = 'fluidnc';
-      showKind();
-      yamlNote.textContent = n ? t('gcode.machine.yamlDone', { n }) : t('gcode.machine.yamlNone');
-    });
-    const kindOf = () => getDialect(dialect.value).kind;
-    const showKind = () => {
-      for (const node of form.querySelectorAll('[data-only]')) {
-        const box = /** @type {HTMLElement} */ (node);
-        box.hidden = box.dataset.only !== kindOf();
-      }
-    };
-    dialect.addEventListener('change', showKind);
-    const form = el(
-      'form.mn-form',
-      { novalidate: true },
-      el('label.mn-field', {}, t('gcode.machine.name'), name),
-      el('label.mn-field', {}, t('gcode.machine.dialect'), dialect),
-      el(
-        'div.cad-gc-yaml',
-        {},
-        el(
-          'button.mn-btn',
-          { type: 'button', onclick: () => yamlInput.click() },
-          icon('import', { size: 18 }),
-          t('gcode.machine.yaml'),
-        ),
-        yamlInput,
-        yamlNote,
-      ),
-      work,
-      feeds,
-      spindle,
-      heads,
-      el('label.mn-field', {}, t('gcode.machine.lineEnding'), eolSel),
-      err,
-    );
-    showKind();
-    const save = el('button.mn-btn.mn-btn--primary', { type: 'button' }, t('common.save'));
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fail = (key, input) => {
-        err.hidden = false;
-        err.textContent = t(key);
-        input?.setAttribute('aria-invalid', 'true');
-        input?.focus();
-      };
-      for (const input of form.querySelectorAll('[aria-invalid]'))
-        input.removeAttribute('aria-invalid');
-      if (!name.value.trim()) return fail('gcode.machine.nameError', name);
-      /** @type {Record<string, number>} */
-      const v = {};
-      for (const [k, input] of Object.entries(f)) {
-        if (input.closest('[hidden]')) continue;
-        const x = readNumber(input.value);
-        const signed = k.startsWith('min') || k.startsWith('max');
-        if (x === null || (!signed && x < 0)) return fail('gcode.machine.numberError', input);
-        v[k] = x;
-      }
-      if (axes.some((a) => v[`max${a}`] <= v[`min${a}`]))
-        return fail('gcode.machine.workError', f.maxX);
-      const fdm = kindOf() === 'fdm';
-      if (!fdm && v.spMax < v.spMin) return fail('gcode.machine.spindleError', f.spMax);
-      let saved;
-      save.disabled = true;
-      try {
-        saved = await store.saveMachine({
-          id: base?.id || undefined,
-          name: name.value.trim(),
-          dialect: dialect.value,
-          work: { min: [v.minX, v.minY, v.minZ], max: [v.maxX, v.maxY, v.maxZ] },
-          maxFeed: {
-            x: v.feedX,
-            y: v.feedY,
-            z: v.feedZ,
-            rapid: v.rapid,
-            ...(fdm ? { e: v.feedE } : {}),
-          },
-          accel: v.accel,
-          spindle: fdm ? null : { min: v.spMin, max: v.spMax },
-          requiresSpindle: fdm ? false : requires.checked,
-          heads: fdm ? [] : headBoxes.filter((b) => b.checked).map((b) => b.value),
-          cAxisLimit: base?.cAxisLimit,
-          startBlock: base?.startBlock ?? '',
-          endBlock: base?.endBlock ?? '',
-          lineEnding: eolSel.value,
-        });
-      } catch {
-        save.disabled = false;
-        return fail('common.saveError', null);
-      }
-      await loadMachines();
-      // saveMachine may give the machine a new id (a copy of a built-in): use the one it returned.
-      window.mnui.sheet.close();
-      window.mnui.toast(t('gcode.machine.saved'));
-      if (!base?.id || base.id === file.machineId) {
-        file.machineId = '';
-        setMachine(saved.id);
-      } else requestAnalysis(0);
-    });
-    const node = el(
-      'div',
-      {},
-      el(
-        'div.mn-sheet-bar',
-        {},
-        el(
-          'button.mn-btn.mn-btn--ghost',
-          { type: 'button', 'data-mn-close': '' },
-          t('common.cancel'),
-        ),
-        el('h2', {}, t(base?.id ? 'gcode.machine.editTitle' : 'gcode.machine.newTitle')),
-        el('span'),
-      ),
-      el('div.mn-sheet-body', {}, form),
-      el('div.mn-sheet-foot', {}, el('span.mn-grow'), save),
-    );
-    save.addEventListener('click', () => form.requestSubmit());
-    window.mnui.sheet.open(node, { tall: true, modal: true });
-    name.focus();
   }
 
   // ------------------------------------------------------------------------------------------
@@ -1223,13 +803,27 @@ export function mountGcodeWorkspace(root, ctx) {
     requestAnalysis(0);
   }
 
+  /**
+   * Saves the open program before another one replaces it. False (and a message) when that save
+   * failed: the program stays open, so nothing typed is lost.
+   */
+  async function saveFirst() {
+    await save();
+    if (edits === savedEdits) return true;
+    fileSel.value = file.id ?? '';
+    window.mnui.toast(t('gcode.save.blocked'));
+    return false;
+  }
+
   /** @param {string} id */
   async function openFile(id) {
     if (!id || id === file.id) return;
-    await save();
+    if (!(await saveFirst())) return;
     const f = files.find((x) => x.id === id);
     if (!f) return;
     fileSel.disabled = true;
+    const was = file;
+    const at = edits;
     let text;
     try {
       text = await store.loadGcodeText(f);
@@ -1245,6 +839,11 @@ export function mountGcodeWorkspace(root, ctx) {
     }
     fileSel.disabled = false;
     if (destroyed) return;
+    // Typed or switched while the text loaded: keep what is on screen.
+    if (file !== was || edits !== at) {
+      renderFiles();
+      return;
+    }
     show({ id: f.id, name: f.name, machineId: f.machineId ?? defaultMachineId() }, text);
   }
 
@@ -1257,14 +856,17 @@ export function mountGcodeWorkspace(root, ctx) {
   }
 
   async function newFile() {
-    await save();
+    if (!(await saveFirst())) return;
     show({ id: null, name: untitledName(), machineId: file.machineId || defaultMachineId() }, '');
     editor.focus();
   }
 
-  /** Opens text as a new file and saves it at once. @param {string} text @param {string} name */
+  /**
+   * Opens text as a new file and saves it at once. False when the open program could not be saved
+   * first (it stays open). @param {string} text @param {string} name @returns {Promise<boolean>}
+   */
   async function openText(text, name) {
-    await save();
+    if (!(await saveFirst())) return false;
     show(
       {
         id: null,
@@ -1275,21 +877,24 @@ export function mountGcodeWorkspace(root, ctx) {
     );
     edits = 1;
     await save();
+    return true;
   }
 
   /** @param {File} f */
   async function importFile(f) {
-    let text;
+    let read;
     try {
-      // UTF-8; a byte order mark is dropped, everything else stays as it is.
-      text = new TextDecoder('utf-8').decode(await f.arrayBuffer());
+      // Bytes as they are (byte order mark and line breaks included); not UTF-8: Windows-1252.
+      read = decodeGcodeBytes(await f.arrayBuffer());
     } catch {
       window.mnui.toast(t('gcode.importError'));
       return;
     }
     const name = f.name.replace(/\.(gcode|nc|ngc|tap)$/i, '') || untitledName();
-    await openText(text, name);
-    window.mnui.toast(t('gcode.imported', { name }));
+    if (!(await openText(read.text, name))) return;
+    window.mnui.toast(
+      t(read.encoding === 'utf-8' ? 'gcode.imported' : 'gcode.importedLatin1', { name }),
+    );
   }
 
   function renameSheet() {
@@ -1348,10 +953,9 @@ export function mountGcodeWorkspace(root, ctx) {
           }
           window.mnui.toast(t('gcode.file.deleted', { name: file.name }));
           savedEdits = edits;
-          if (files.length) {
-            file = { id: null, name: '', machineId: file.machineId };
-            await openFile(files[0].id);
-          } else show({ id: null, name: untitledName(), machineId: file.machineId }, '');
+          // An empty, named draft first: if the next file cannot be loaded, this stays open.
+          show({ id: null, name: untitledName(), machineId: file.machineId }, '');
+          if (files.length) await openFile(files[0].id);
         },
       },
       t('common.delete'),
@@ -1367,7 +971,23 @@ export function mountGcodeWorkspace(root, ctx) {
   // Export
 
   async function exportProgram() {
-    await current();
+    const state = await current();
+    if (state !== 'ok') {
+      // No analysis of this text: never export as if it were clean.
+      const go = el(
+        'button.mn-btn.mn-btn--danger',
+        {
+          type: 'button',
+          onclick: () => {
+            window.mnui.sheet.close();
+            writeExport();
+          },
+        },
+        t('gcode.exportAnyway'),
+      );
+      sheet('gcode.exportUncheckedTitle', el('p', {}, t('gcode.exportUncheckedText')), go);
+      return;
+    }
     const errors = (result?.diagnostics ?? []).filter((d) => d.severity === 'error');
     if (!errors.length) return writeExport();
     const go = el(
@@ -1405,30 +1025,9 @@ export function mountGcodeWorkspace(root, ctx) {
     window.mnui.toast(t('export.done', { file: filename }));
   }
 
-  // ------------------------------------------------------------------------------------------
-  // Sheets
-
-  /** @param {string} titleKey @param {Node} content @param {Node | null} foot @param {boolean} [tall] */
-  function sheet(titleKey, content, foot, tall = false) {
-    const node = el(
-      'div',
-      {},
-      el(
-        'div.mn-sheet-bar',
-        {},
-        el(
-          'button.mn-btn.mn-btn--ghost',
-          { type: 'button', 'data-mn-close': '' },
-          t('common.cancel'),
-        ),
-        el('h2', {}, t(titleKey)),
-        el('span'),
-      ),
-      el('div.mn-sheet-body', {}, content),
-      foot ? el('div.mn-sheet-foot', {}, el('span.mn-grow'), foot) : null,
-    );
-    return window.mnui.sheet.open(node, { tall });
-  }
+  /** @param {string} titleKey @param {Node} content @param {Node | null} foot */
+  const sheet = (titleKey, content, foot) =>
+    openSheet(t, titleKey, content, foot, { back: moreBtn });
 
   // ------------------------------------------------------------------------------------------
   // Start
@@ -1450,9 +1049,9 @@ export function mountGcodeWorkspace(root, ctx) {
       loadError.replaceChildren(el('span', {}, t('gcode.file.listError')));
     }
     if (destroyed) return;
-    // The newest file opens; nothing typed yet is lost to it.
+    // The newest file opens unless something was typed already (openFile checks again after load).
     if (files.length && edits === 0) {
-      file = { id: null, name: '', machineId: file.machineId };
+      file = { ...file, name: untitledName() };
       await openFile(files[0].id);
     } else renderFiles();
   })();
@@ -1472,7 +1071,7 @@ export function mountGcodeWorkspace(root, ctx) {
       const pending = edits !== savedEdits ? save() : null;
       destroyed = true;
       clearTimeout(timer);
-      clearTimeout(docsTimer);
+      docs.destroy();
       phone.removeEventListener('change', onPhone);
       worker?.terminate();
       worker = null;

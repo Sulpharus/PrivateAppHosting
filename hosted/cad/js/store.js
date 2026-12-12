@@ -2,6 +2,7 @@
 // settings and small state in mn.kv, imported meshes and G-code in mn.files.
 
 import { getDialect } from './gcode/dialects.js';
+import { decodeGcodeBytes } from './gcode/export.js';
 import { gcodeRow, machineIdOf, rowIdFor } from './gcode/ids.js';
 import { normaliseMachine } from './gcode/machines.js';
 import { readGcode, readStl } from './io.js';
@@ -304,8 +305,8 @@ export function createStore(mn) {
       const url = await mn.files.url(gcodePath(file.projectId, file.id, file.dialect));
       const res = await fetch(url);
       if (!res.ok) throw new Error('load_failed');
-      // Response.text() drops a leading BOM; the editor works on the text without it.
-      return res.text();
+      // The bytes as saved, a byte order mark included (Response.text() would drop it).
+      return decodeGcodeBytes(await res.arrayBuffer()).text;
     },
     async deleteGcode(id) {
       const row = await gcodeFiles.get(id);
