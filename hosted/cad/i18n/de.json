@@ -941,5 +941,9 @@
   "gcode.machine.missing": "Die gespeicherte Maschine dieses Programms gibt es nicht mehr. Geprüft wird jetzt mit {name}.",
   "gcode.machine.positiveError": "Gib hier eine Zahl größer als 0 ein.",
   "gcode.exportUncheckedTitle": "Ungeprüft exportieren?",
-  "gcode.exportUncheckedText": "Die Prüfung des Programms ist gerade nicht verfügbar. Fehler können also unbemerkt bleiben."
+  "gcode.exportUncheckedText": "Die Prüfung des Programms ist gerade nicht verfügbar. Fehler können also unbemerkt bleiben.",
+  "gcode.exportPartialTitle": "Nur teilweise geprüft exportieren?",
+  "gcode.exportPartialText": "Das Programm ist sehr groß: geprüft wurden nur die ersten {max} Bewegungen. Fehler im Rest bleiben unbemerkt.",
+  "gcode.save.draftKept": "Das G-Code-Programm konnte nicht gespeichert werden. Es bleibt als ungespeicherter Entwurf erhalten, bis du das Projekt wieder öffnest. Lädst du die Seite neu, geht es verloren.",
+  "gcode.draftRestored": "Ungespeicherter Entwurf „{name}“ wiederhergestellt. Er wird gespeichert, sobald die Verbindung steht."
 }
