@@ -2,7 +2,7 @@
 // settings and small state in mn.kv, imported meshes and G-code in mn.files.
 
 import { getDialect } from './gcode/dialects.js';
-import { machineColumns, machineIdOf, rowIdFor } from './gcode/ids.js';
+import { gcodeRow, machineIdOf, rowIdFor } from './gcode/ids.js';
 import { normaliseMachine } from './gcode/machines.js';
 import { readGcode, readStl } from './io.js';
 import { emptyModel, normalise } from './model.js';
@@ -46,17 +46,6 @@ const PROJECT_COLUMNS = [
   'created_at',
   'updated_at',
 ];
-const GCODE_COLUMNS = [
-  'id',
-  'project_id',
-  'name',
-  'machine_id',
-  'dialect',
-  'size_bytes',
-  'created_at',
-  'updated_at',
-];
-
 /** Where the text of a G-code file lives in mn.files. */
 export const gcodePath = (projectId, fileId, dialect) =>
   `projects/${projectId}/gcode-${fileId}.${getDialect(dialect).extension}`;
@@ -297,17 +286,18 @@ export function createStore(mn) {
       // The dialect (and so the extension) changed: the old object is no longer referenced.
       if (existing && existing.dialect !== f.dialect)
         await store.removeFile(gcodePath(f.projectId, id, existing.dialect));
-      const row = {
+      const stamp = now();
+      const row = gcodeRow({
         id,
-        project_id: f.projectId,
+        projectId: f.projectId,
         name,
-        ...machineColumns(f.machineId),
+        machineId: f.machineId,
         dialect: f.dialect,
-        size_bytes: blob.size,
-        created_at: existing?.created_at ?? now(),
-        updated_at: now(),
-      };
-      await gcodeFiles.upsert(pick(row, GCODE_COLUMNS));
+        sizeBytes: blob.size,
+        createdAt: existing?.created_at ?? stamp,
+        updatedAt: stamp,
+      });
+      await gcodeFiles.upsert(row);
       return toGcodeFile(row);
     },
     async loadGcodeText(file) {

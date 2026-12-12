@@ -24,3 +24,19 @@ export const machineIdOf = (row) => row?.machine_id ?? row?.builtin_machine ?? n
 
 /** An id for a machine row: keep a uuid, otherwise (built-in copy, client id) make a new one. */
 export const rowIdFor = (id, newId) => (isUuid(id) ? id : newId());
+
+/**
+ * The row saved for a G-code file: exactly the columns of gcode_files.
+ * @param {{ id: string, projectId: string, name: string, machineId?: string|null, dialect: string,
+ *   sizeBytes: number, createdAt: string, updatedAt: string }} f
+ */
+export const gcodeRow = (f) => ({
+  id: f.id,
+  project_id: f.projectId,
+  name: f.name,
+  ...machineColumns(f.machineId),
+  dialect: f.dialect,
+  size_bytes: f.sizeBytes,
+  created_at: f.createdAt,
+  updated_at: f.updatedAt,
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { machineColumns, machineIdOf, rowIdFor } from '../js/gcode/ids.js';
+import { gcodeRow, machineColumns, machineIdOf, rowIdFor } from '../js/gcode/ids.js';
 
 const U = '0b9f1c2e-3d4a-4b5c-8d6e-7f8091a2b3c4';
 
@@ -30,5 +30,36 @@ describe('rowIdFor', () => {
     expect(rowIdFor('bambu-a2l', () => 'new')).toBe('new');
     expect(rowIdFor('machine-x-1', () => 'new')).toBe('new');
     expect(rowIdFor(undefined, () => 'new')).toBe('new');
+  });
+});
+
+describe('gcodeRow', () => {
+  const base = {
+    id: U,
+    projectId: U,
+    name: 'a',
+    dialect: 'bambu',
+    sizeBytes: 3,
+    createdAt: 't',
+    updatedAt: 't',
+  };
+  it('keeps a built-in machine in builtin_machine', () => {
+    const row = gcodeRow({ ...base, machineId: 'bambu-a2l' });
+    expect(row.builtin_machine).toBe('bambu-a2l');
+    expect(row.machine_id).toBeNull();
+    expect(Object.keys(row).sort()).toEqual([
+      'builtin_machine',
+      'created_at',
+      'dialect',
+      'id',
+      'machine_id',
+      'name',
+      'project_id',
+      'size_bytes',
+      'updated_at',
+    ]);
+  });
+  it('keeps a custom machine in machine_id', () => {
+    expect(gcodeRow({ ...base, machineId: U }).machine_id).toBe(U);
   });
 });

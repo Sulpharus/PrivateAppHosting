@@ -80,4 +80,7 @@ describe('prepareExport', () => {
     expect(prepareExport('', a2l, 'lpt9').filename).toBe('_lpt9.gcode');
     expect(prepareExport('', a2l, 'console').filename).toBe('console.gcode');
   });
+  it('completes a lone trailing CR without doubling it', () => {
+    expect(dec(prepareExport('G1 X1\r\nG1 X2\r', lowrider, 'a').bytes)).toBe('G1 X1\r\nG1 X2\r\n');
+  });
 });

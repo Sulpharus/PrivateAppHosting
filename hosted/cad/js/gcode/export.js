@@ -39,7 +39,10 @@ export function prepareExport(text, machine, name) {
   const crlf = machine?.lineEnding === 'crlf';
   let out = String(text ?? '');
   if (crlf) out = out.replace(/\r?\n/g, '\r\n');
-  if (out && !out.endsWith('\n')) out += crlf || out.includes('\r\n') ? '\r\n' : '\n';
+  if (out && !out.endsWith('\n')) {
+    if (out.endsWith('\r')) out += '\n';
+    else out += crlf || out.includes('\r\n') ? '\r\n' : '\n';
+  }
   const ext = machine?.dialect ? getDialect(machine.dialect).extension : 'gcode';
   return {
     bytes: new TextEncoder().encode(out),
