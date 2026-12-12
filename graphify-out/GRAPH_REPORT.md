@@ -1,24 +1,24 @@
-# Graph Report - PrivateAppHosting  (2026-12-02)
+# Graph Report - PrivateAppHosting  (2026-12-12)
 
 ## Corpus Check
-- 1074 files · ~918,394 words
+- 1226 files · ~1,031,470 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 84 file(s) not represented in the graph (top: (none) 28, .css 27, .patch 8)
+- Unclassified: 85 file(s) not represented in the graph (top: (none) 28, .css 28, .patch 8)
 
 ## Summary
-- 8265 nodes · 19731 edges · 514 communities (358 shown, 156 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 597 edges (avg confidence: 0.89)
+- 9300 nodes · 21640 edges · 623 communities (459 shown, 164 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 611 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5fd84bcf`
+- Built from commit: `9f04106d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Suite.tsx
 - MapView.tsx
-- lib.test.ts
+- gcode/ai.js
 - typetrainer.test.js
 - ai-proxy/src/index.ts
 - schema.ts
@@ -32,9 +32,9 @@
 - notizen/mininode.json
 - control.test.ts
 - lib/push.ts
-- seed.ts
+- ref_playwright_test
 - 20260923000300_ai_budget.sql
-- editors.js
+- t
 - platform.remote_sessions
 - hallo/mininode.json
 - sudoku/logic.js
@@ -43,14 +43,14 @@
 - core.js
 - 20261006120000_teams.sql
 - supabase
-- bin.ts
+- render.ts
 - bootstrap.sh
 - medialog/src/i18n.ts
 - sportplaner/js/editor.js
 - apis.ts
 - nucbox-deploy
 - kb.sh
-- t
+- ListenView.tsx
 - pdfcraft/build.mjs
 - stats.js
 - .mcp.json
@@ -79,7 +79,7 @@
 - 20260930082805_suite_core.sql
 - infra/README.md
 - config/README.md
-- platform
+- ref_react
 - minensucher/test/logic.test.js
 - wunschliste/pdf.js
 - 20260923000800_app_migrations.sql
@@ -90,23 +90,23 @@
 - routes/updates.test.ts
 - prompts.ts
 - createBirthdayView
-- gate.test.ts
+- gate/src/worker.ts
 - ui.js
 - preview.js
-- ref_react
+- useStepUp
 - ref_vitest
 - 20260928145158_push_notifications.sql
 - 20260929082657_app_catalog.sql
 - nucbox-control/src/main.ts
 - server.ts
 - 20260928132539_mfa_enforcement.sql
-- statsview.js
+- typetrainer/js/stats.js
 - filmcraft/build.mjs
 - 20260930124131_google_calendar_sync.sql
 - haushalt/mininode.json
 - sportplaner/mininode.json
 - ai.md
-- t
+- rechnungen/js/views.js
 - rrule.js
 - Medialog
 - Sportplaner
@@ -122,13 +122,13 @@
 - lightcraft/build.mjs
 - ical.ts
 - aether-notes/src/App.tsx
-- bill-the-splitter/src/App.tsx
+- bill-the-splitter/src/mininode.ts
 - sort.test.js
 - medialog/src/App.tsx
 - sonstiges.md
 - memory/app.js
 - n2048/app.js
-- routes/push.ts
+- adminClient
 - Uninstall an app
 - files.test.ts
 - kit/game.test.ts
@@ -149,7 +149,7 @@
 - privacy.md
 - haushalt/store.js
 - scanning.md
-- ref_node_path
+- ref_node_crypto
 - sharing.md
 - timer.md
 - undo.md
@@ -159,7 +159,7 @@
 - rework.md
 - groups.js
 - solitaer/app.js
-- ref_node_fs
+- restore.ts
 - werkzeug.md
 - pwa.js
 - 20260929073053_api_keys.sql
@@ -168,14 +168,14 @@
 - wunschliste/db/001_init.sql
 - wunschliste/mininode.json
 - mediaApis.ts
-- MediaItem
+- t
 - routes/submissions.ts
 - kalender/app.js
 - memory/mininode.json
 - 20261001150000_uploads_drawers_personal_keys.sql
 - medialog/mininode.json
 - designcraft/mininode.json
-- admin
+- kalender-groups.spec.ts
 - export.ts
 - wordcraft/mininode.json
 - subset-icons.py
@@ -186,12 +186,12 @@
 - comments.md
 - 001_shares.sql
 - ADR 0008: People directory for sharing inside an app
-- t
+- el
 - platform.app_people
 - container.md
 - rechnungen/test/logic.test.js
 - dragsort.md
-- birthdays.js
+- AiProviders.tsx
 - errors.md
 - game-levels.md
 - game-loop.md
@@ -208,7 +208,7 @@
 - game-save.md
 - wikiLib.ts
 - game-touch.md
-- Viewers.tsx
+- portal/src/main.tsx
 - test.sh
 - suite.js
 - convert.ts
@@ -225,12 +225,12 @@
 - ADR 0016: Release editions
 - sudoku/mininode.json
 - rechnungen/js/detail.js
-- birthdays.ts
+- aether-notes/src/suite.ts
 - MiniNode · PC/server edition (physical server)
 - publish-export.sh
 - game-sound.md
 - t
-- files-framed.test.ts
+- workspace.js
 - 20261202090000_calendar_sync_providers.sql
 - README-cloud.md
 - cloud-stack.sh
@@ -239,8 +239,8 @@
 - haushalt/db/001_init.sql
 - MiniNode.app
 - t
-- run
-- aether-birthdays.spec.ts
+- games.spec.ts
+- Decision
 - Codeknacker
 - Minensucher
 - 2048
@@ -252,8 +252,8 @@
 - dienst.md
 - programm.md
 - platform.profiles
-- aether-map.spec.ts
-- deploy/library.ts
+- seed.ts
+- bin.ts
 - haushalt.test.js
 - haushalt/app.js
 - fixedRow
@@ -261,7 +261,7 @@
 - reiseplaner.brief.md
 - Haushalt
 - sdk-preview.js
-- options.ts
+- ref_node_fs
 - Uploads: web apps and programs from Verwaltung
 - statement.js
 - quota.js
@@ -269,15 +269,15 @@
 - Haushaltsinventar (Steward)
 - ADR 0018: App logos
 - photocraft/build.mjs
-- app-icon.md
-- pictureUrl
+- gcode/editor.js
+- Wunschliste
 - platform.apps
-- Sketch
-- worker.ts
+- geom.js
+- pwa.ts
 - aether-notes/mininode.json
 - cleanup
-- glue.test.js
-- .order
+- app.ts
+- title
 - ref_node_url
 - app_wunschliste.wishlist
 - deploy-workflows.md
@@ -301,7 +301,7 @@
 - ADR 0020: Uninstalling apps from Verwaltung
 - projekte.brief.md
 - arbeitsregeln.md
-- NucBox.tsx
+- mountGcodeWorkspace
 - LightCraft
 - ADR 0007: App catalog on the start page
 - SenderSession
@@ -323,11 +323,11 @@
 - ADR 0012: Apps as GitHub projects
 - Apps as GitHub projects
 - ADR 0019: Backups from Verwaltung
-- MiniNode language packages (German and English)
+- ai/README.md
 - mn-sounds.js
 - app-bibliothek-programme.md
 - fetch
-- ADR 0005: Push notifications, installable apps and offline data
+- TopBar.tsx
 - sudoku/app.js
 - tests-ci.md
 - 004_birthdays.sql
@@ -335,7 +335,7 @@
 - nucbox/README.md
 - ref_exceljs
 - ref_path
-- Workshop.tsx
+- zip.test.ts
 - sudoku/test/logic.test.js
 - aether-notes/src/mininode.ts
 - ADR 0030: Prompt variants per tool and a starter package for building outside MiniNode
@@ -363,12 +363,12 @@
 - mn-data.js
 - leaflet-heat-module.d.ts
 - courseDates
-- protocol.ts
+- DirectoryDiskSink
 - sdk-preview.test.ts
 - ADR 0003: Construction prompts, app kit and the suite build order
 - rollen-zugriff.md
 - data-transport/mininode.json
-- groups.ts
+- createToolpathView
 - 20261126090000_instance_settings.sql
 - craft-builds.sh
 - Variant 1: Cloudflare only
@@ -398,7 +398,7 @@
 - mininode.d.ts
 - Releases and downloads
 - Variant 3: Cloudflare and a home server
-- host.test.ts
+- createApp
 - detail.js
 - app_wunschliste.wishlist
 - install.sh script
@@ -417,25 +417,25 @@
 - platform.app_sets
 - compose
 - 20261125090000_ai_models.sql
-- src/google.ts
+- userkeys.test.ts
 - ADR 0029: Apps as ZIP files, apps from a GitHub link, and automatic app updates
-- crc32.ts
+- sculta.ts
 - ADR 0031: Admins write readonly apps, and the AI models are set in Verwaltung
 - game
 - backup.js
 - 20261125090100_readonly_admin_writes.sql
 - createMininode
-- print.js
+- rechnungen/js/app.js
 - 106_readonly_admin_writes.test.sql
 - ADR 0022: Lists are tables, kv is for settings
-- desktop-host/src/main.ts
+- analyze.js
 - platform.submissions
 - platform.apps
 - platform.submissions
 - ki-proxy.md
 - Decision
 - leaflet-heat.d.ts
-- ref_playwright_test
+- createUser
 - ai-chat.md
 - ai-vision.md
 - kit/i18n.test.ts
@@ -446,32 +446,32 @@
 - solid.js
 - hosted/AGENTS.md
 - mark-program-apps.sh
-- write
+- You are building an app for MiniNode
 - PdfCraft
 - Hypervisor
-- You are building an app for MiniNode
+- dialects.js
 - rechnungen/mininode.json
 - gemeinsame-daten.md
-- ExternalApiError
-- WordCraft
+- ADR 0014: API keys: site-wide or personal
+- playbooks/README.md
 - CAD
 - FilmCraft
 - rechnungen/db/001_init.sql
-- TableHandle
+- sculta/mininode.json
 - generate-short-spec.ts
 - cad.md
 - fahrzeuge.brief.md
 - minensucher/app.js
 - calendar-sources.spec.ts
-- ref_node_child_process
+- ref_node_path
 - migration.md
-- portal/src/main.tsx
+- AdminLayout.tsx
 - MiniNode App Kit: design system for hosted apps
-- MuseScore Studio
+- types/index.ts
 - i18n.js
 - 3. Tokens
 - rechnungen.md
-- createUser
+- Kalender: finish Google sync, Apple (iCloud) sync, group calendars
 - Aether Notes
 - Rechnungen
 - ADR 0034: Group calendars in the Kalender
@@ -480,80 +480,183 @@
 - App type: finance
 - wunschliste.spec.ts
 - Data Transport
-- Overlay.tsx
-- render.test.js
+- models.ts
+- App
 - setValue
 - kalender-images.spec.ts
-- mediaApis.test.ts
+- docs-corpus.test.js
+- sync.ts
+- splits.ts
+- File Structure
+- bill-the-splitter/src/App.tsx
+- code.js
+- highlight.js
+- Review Focus
+- platform.gcal_push_plan
+- gcode-analyze.test.js
+- 8. Platform SDK (`@mininode/sdk`)
+- agent.test.js
+- start
+- 20261210100000_agent_tokens.sql
+- 002_gcode.sql
+- openai.test.ts
+- ADR 0023: Teams, data shared with chosen people
+- CAD: G-code editor, AI that builds parts, professional CAD features
+- parseLine
+- App
+- code.ts
+- portal/vite.config.ts
+- sculta/db/001_init.sql
+- sculta/js/store.js
+- ueberblick.md
+- gcode-lint.test.js
+- Sculta
+- mcp/src/worker.ts
+- ADR 0036: AI providers: free first, flagship by the meter
+- translations.ts
+- de/ai-gcode.md
+- de/editor.md
+- de/simulator.md
+- de/units-distance.md
+- en/ai-gcode.md
+- en/editor.md
+- en/simulator.md
+- en/units-distance.md
+- session-cookie.test.ts
+- 20261210090000_ai_providers.sql
+- frame-check.test.ts
+- agenten.md
+- kalender.spec.ts
+- de/bambu-a2l.md
+- de/export.md
+- de/fdm-basics.md
+- de/fluidnc-lowrider.md
+- de/g2-g3.md
+- de/gcode-basics.md
+- de/lint-arc_no_center.md
+- de/lint-arc_radius_mismatch.md
+- de/lint-bad_number.md
+- de/lint-c_axis_limit.md
+- de/lint-duplicate_word.md
+- de/lint-extrude_cold.md
+- de/lint-feed_missing.md
+- de/lint-feed_too_high.md
+- de/lint-no_homing.md
+- de/lint-out_of_bounds.md
+- de/lint-rapid_below_zero.md
+- de/lint-spindle_off_cut.md
+- de/lint-spindle_range.md
+- de/lint-too_large.md
+- de/lint-unknown_command.md
+- de/lint-unsupported_in_dialect.md
+- en/bambu-a2l.md
+- en/export.md
+- en/fdm-basics.md
+- en/fluidnc-lowrider.md
+- en/g2-g3.md
+- en/gcode-basics.md
+- en/lint-arc_no_center.md
+- en/lint-arc_radius_mismatch.md
+- en/lint-bad_number.md
+- en/lint-c_axis_limit.md
+- en/lint-duplicate_word.md
+- en/lint-extrude_cold.md
+- en/lint-feed_missing.md
+- en/lint-feed_too_high.md
+- en/lint-no_homing.md
+- en/lint-out_of_bounds.md
+- en/lint-rapid_below_zero.md
+- en/lint-spindle_off_cut.md
+- en/lint-spindle_range.md
+- en/lint-too_large.md
+- en/lint-unknown_command.md
+- en/lint-unsupported_in_dialect.md
+- sculta.md
+- bill-the-splitter/src/main.tsx
+- de/feed.md
+- de/g0-g1.md
+- de/spindle.md
+- en/feed.md
+- en/g0-g1.md
+- en/spindle.md
+- platform.ai_model_catalog
+- 20261211100000_user_ai_keys.sql
+- SculptEngine
+- types.d.ts
+- nucbox-control/README.md
+- Feature: accessibility pass
+- remote-program.md
+- platform.ai_models
+- platform.ai_usage
 
 ## God Nodes (most connected - your core abstractions)
-1. `mountEditor()` - 126 edges
-2. `t()` - 81 edges
-3. `t()` - 80 edges
-4. `h()` - 71 edges
-5. `platform()` - 67 edges
-6. `openInvoiceEditor()` - 62 edges
-7. `t()` - 57 edges
-8. `supabase()` - 52 edges
-9. `t()` - 52 edges
-10. `el()` - 51 edges
+1. `mountEditor()` - 128 edges
+2. `t()` - 124 edges
+3. `el()` - 80 edges
+4. `t()` - 80 edges
+5. `platform()` - 71 edges
+6. `h()` - 71 edges
+7. `openInvoiceEditor()` - 62 edges
+8. `t()` - 57 edges
+9. `supabase()` - 56 edges
+10. `mountGcodeWorkspace()` - 52 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Task 4: CalDAV client (`apps/api/src/lib/caldav.ts`)` --references--> `CalDavError`  [INFERRED]
+  docs/superpowers/plans/2026-12-02-kalender-apple-and-groups.md → apps/api/src/lib/caldav.ts
+- `Decision` --references--> `google()`  [INFERRED]
+  docs/adr/0037-own-ai-keys.md → apps/api/src/routes/gcal.ts
 - `Implementation notes (lean phase 4, 2026-09-30)` --references--> `due()`  [INFERRED]
   docs/adr/0002-suite-data-collections-and-app-permissions.md → apps/desktop-host/src/scheduler.ts
 - `2. Using them` --references--> `title()`  [INFERRED]
   docs/ai/LANGUAGE-PACKAGES.md → apps/portal/src/admin/prompts.ts
 - `What to do` --references--> `title()`  [INFERRED]
   docs/ai/RETROFIT-LANGUAGE.md → apps/portal/src/admin/prompts.ts
-- `3. Windows 11 VM (id 200)` --references--> `base()`  [INFERRED]
-  docs/runbooks/nucbox-install.md → apps/portal/src/components/icons.tsx
-- `Windows VM` --references--> `base()`  [INFERRED]
-  docs/runbooks/restore.md → apps/portal/src/components/icons.tsx
 
 ## Import Cycles
 - None detected.
 
-## Communities (514 total, 156 thin omitted)
+## Communities (623 total, 164 thin omitted)
 
 ### Community 0 - "Suite.tsx"
 Cohesion: 0.14
 Nodes (15): Access, ACCESS_LABEL, LEVELS, MatrixRow, openRank(), SortKey, sortRows(), SORTS (+7 more)
 
 ### Community 1 - "MapView.tsx"
-Cohesion: 0.12
-Nodes (34): DEFAULTS, Entry, escapeHtml(), initials(), Layer, MapView(), Mode, Prefs (+26 more)
+Cohesion: 0.15
+Nodes (27): DEFAULTS, Entry, escapeHtml(), initials(), Layer, MapView(), Mode, Prefs (+19 more)
 
-### Community 2 - "lib.test.ts"
-Cohesion: 0.24
-Nodes (12): clientIdentifier(), encryptAuthPayload(), GuacAuthPayload, GuacConnection, hexToBytes(), lockDownParameters(), base64ToBytes(), bytesToBase64() (+4 more)
+### Community 2 - "gcode/ai.js"
+Cohesion: 0.06
+Nodes (73): Task 11: AI that edits G-code, aiErrorKey(), inline(), renderArticle(), buildIndex(), buildLang(), expand(), fuzzy() (+65 more)
 
 ### Community 3 - "typetrainer.test.js"
-Cohesion: 0.07
-Nodes (63): cache, CHORD_GROUPS, chordKey(), chordTable(), combinations(), FREQUENT, frequentWords(), cap() (+55 more)
+Cohesion: 0.09
+Nodes (50): cache, CHORD_GROUPS, chordKey(), chordTable(), combinations(), FREQUENT, frequentWords(), CODE_LANGUAGES (+42 more)
 
 ### Community 4 - "ai-proxy/src/index.ts"
-Cohesion: 0.05
-Nodes (59): app, AppAi, appCache, buildDeps(), createApp(), defaultDeps(), Deps, isPlatformOrigin() (+51 more)
+Cohesion: 0.10
+Nodes (29): app, AppAi, appCache, buildDeps(), BUILTIN_KEY_PROVIDERS, defaultDeps(), requestSchema, scheduled() (+21 more)
 
 ### Community 5 - "schema.ts"
 Cohesion: 0.04
-Nodes (49): jsonSchema, target, packages_manifest_src_index_all_google_scopes, packages_manifest_src_index_apiserviceschema, packages_manifest_src_index_googleconnectsrc, packages_manifest_src_index_googlescopes, accessSchema, AiModel (+41 more)
+Nodes (55): infra_nucbox_library, jsonSchema, target, GITHUB_REPO, githubRepoSchema, valid, wrongKind, LIBRARY (+47 more)
 
 ### Community 6 - "20260923000100_platform_core.sql"
 Cohesion: 0.12
 Nodes (26): platform.handle_new_user, app_grants_app_slug_idx, apps_touch, audit_log_at_idx, invites_created_by_idx, invites_one_open_per_email_idx, notifications_app_slug_idx, notifications_user_unread_idx (+18 more)
 
 ### Community 7 - "PeopleView.tsx"
-Cohesion: 0.14
-Nodes (13): PeopleView(), PeopleViewProps, PersonMeetup, GraphLink, GraphNode, RelationshipMap(), drag(), RelationshipMapProps (+5 more)
+Cohesion: 0.13
+Nodes (14): Props, PeopleView(), PeopleViewProps, PersonMeetup, GraphLink, GraphNode, RelationshipMap(), drag() (+6 more)
 
 ### Community 8 - "run.js"
-Cohesion: 0.10
-Nodes (44): CHORD_WINDOW, createChordInput(), accuracy(), AUTO, backspace(), chordMiss(), correctChars(), count() (+36 more)
+Cohesion: 0.09
+Nodes (45): CHORD_WINDOW, createChordInput(), accuracy(), AUTO, backspace(), chordMiss(), correctChars(), count() (+37 more)
 
 ### Community 9 - "sdk/src/index.ts"
-Cohesion: 0.06
-Nodes (34): Role, ADR-0002, ADR-0004, ADR-0005, ADR-0006, ADR-0009, ADR-0022, ADR-0023 (+26 more)
+Cohesion: 0.05
+Nodes (36): Role, ADR-0002, ADR-0004, ADR-0005, ADR-0006, ADR-0009, ADR-0022, ADR-0023 (+28 more)
 
 ### Community 10 - "rezeptideen/mininode.json"
 Cohesion: 0.11
@@ -564,32 +667,32 @@ Cohesion: 0.07
 Nodes (28): Feature: an App-Bibliothek catalog entry, Adding a program or a new version, App-Bibliothek, Install, update, remove, One-time setup, Troubleshooting, Eine Person einladen, user() (+20 more)
 
 ### Community 12 - "wunschliste/app.js"
-Cohesion: 0.15
-Nodes (47): accessBar(), birthdays, cancel(), choosePdfWishes(), dateLabel(), details(), exportPdf(), field() (+39 more)
+Cohesion: 0.14
+Nodes (50): accessBar(), birthdays, cancel(), choosePdfWishes(), dateLabel(), details(), exportPdf(), field() (+42 more)
 
 ### Community 13 - "notizen/mininode.json"
 Cohesion: 0.12
 Nodes (16): ai, maxOutputTokens, models, monthlyBudgetEur, build, command, output, data (+8 more)
 
 ### Community 14 - "control.test.ts"
-Cohesion: 0.11
-Nodes (21): config, TOKEN, ContainerInfo, demuxLogs(), dockerEngine, RunSpec, createInstaller(), runWindows() (+13 more)
+Cohesion: 0.10
+Nodes (24): cachedGrants(), config, TOKEN, ContainerInfo, demuxLogs(), dockerEngine, RunSpec, createInstaller() (+16 more)
 
 ### Community 15 - "lib/push.ts"
 Cohesion: 0.17
 Nodes (21): applicationServerKey(), deviceStatus, disablePush(), enablePush(), isIos(), isStandalone(), listenForRenewals(), owner() (+13 more)
 
-### Community 16 - "seed.ts"
-Cohesion: 0.16
-Nodes (9): PNG, ADR-0018, ADR-0007, ADR-0012, ADR-0011, createApp(), grant(), secretKey (+1 more)
+### Community 16 - "ref_playwright_test"
+Cohesion: 0.15
+Nodes (9): PNG, ADR-0018, ADR-0007, ADR-0012, ADR-0011, createApp(), CORS, ADR-0020 (+1 more)
 
 ### Community 17 - "20260923000300_ai_budget.sql"
 Cohesion: 0.17
 Nodes (12): ai_usage_app_month_idx, ai_usage_open_idx, ai_usage_user_month_idx, platform.ai_budgets, platform.ai_spent_micro(), platform.ai_usage, platform.my_ai_budget(), auth (+4 more)
 
-### Community 18 - "editors.js"
-Cohesion: 0.12
-Nodes (58): issueDates(), addAction(), app, openPaymentSheet(), field(), locale(), money(), shortDate() (+50 more)
+### Community 18 - "t"
+Cohesion: 0.13
+Nodes (59): addAction(), openPaymentSheet(), field(), locale(), money(), shortDate(), t(), countryOptions() (+51 more)
 
 ### Community 19 - "platform.remote_sessions"
 Cohesion: 0.22
@@ -604,8 +707,8 @@ Cohesion: 0.21
 Nodes (24): buildBoard(), label(), bit(), box(), col(), combos(), count(), countSolutions() (+16 more)
 
 ### Community 22 - "update/index.ts"
-Cohesion: 0.13
-Nodes (23): APP_APPEND_ONLY, APP_KEEP, APP_SOURCE, applyAppUpdate(), applyPlatformUpdate(), AppOptions, inside(), isSafePath() (+15 more)
+Cohesion: 0.12
+Nodes (25): APP_APPEND_ONLY, APP_KEEP, APP_SOURCE, applyAppUpdate(), applyPlatformUpdate(), AppOptions, describePlan(), inside() (+17 more)
 
 ### Community 23 - "platform.app_kv"
 Cohesion: 0.22
@@ -621,35 +724,35 @@ Nodes (18): platform.team_can(), platform.team_create(), platform.team_list(), p
 
 ### Community 26 - "supabase"
 Cohesion: 0.05
-Nodes (90): APPLE_PASSWORDS_URL, appleAccount, connectApple(), disconnectApple(), ADR-0033, AuthContext, AuthProvider(), AuthState (+82 more)
+Nodes (92): APPLE_PASSWORDS_URL, appleAccount, connectApple(), disconnectApple(), ADR-0033, AuthContext, AuthProvider(), AuthState (+84 more)
 
-### Community 27 - "bin.ts"
-Cohesion: 0.05
-Nodes (71): currentCommit(), envFlag(), flag(), INIT_FLAGS, main(), ROOT, readVersion(), existingAppSchemas() (+63 more)
+### Community 27 - "render.ts"
+Cohesion: 0.07
+Nodes (44): configuredDomain(), required(), ROOT, ask(), buildConfig(), exampleUpdatesSource(), initInstance(), QUESTIONS (+36 more)
 
 ### Community 28 - "bootstrap.sh"
 Cohesion: 0.50
 Nodes (6): access_app(), cf(), log(), service_token(), bootstrap.sh script, warn()
 
 ### Community 29 - "medialog/src/i18n.ts"
-Cohesion: 0.16
-Nodes (13): Header(), HeaderProps, StarRating(), StarRatingProps, i18nReady(), kit(), language(), MnI18n (+5 more)
+Cohesion: 0.19
+Nodes (10): Header(), HeaderProps, i18nReady(), kit(), MnI18n, Params, ADR-0017, useLanguage() (+2 more)
 
 ### Community 30 - "sportplaner/js/editor.js"
 Cohesion: 0.05
 Nodes (66): applyLocal(), H, persist(), removeAct(), toast(), togglePlan(), addPhotos(), BLOCK_HANDLERS (+58 more)
 
 ### Community 31 - "apis.ts"
-Cohesion: 0.06
-Nodes (39): aesKey(), base64(), GoogleAccessToken, googleAccount(), GoogleError, GoogleSettings, refreshAccessToken(), revoke() (+31 more)
+Cohesion: 0.05
+Nodes (45): aesKey(), base64(), GoogleAccessToken, googleAccount(), GoogleError, GoogleSettings, keyProblem(), refreshAccessToken() (+37 more)
 
 ### Community 32 - "nucbox-deploy"
 Cohesion: 0.45
 Nodes (10): nucbox-deploy script, die(), digest_ok(), log(), no_link(), probe(), slug_ok(), start_or_rollback() (+2 more)
 
-### Community 34 - "t"
-Cohesion: 0.23
-Nodes (24): DetailSheet(), EditorSheet(), MediaRow(), ShareModal(), showToast(), ToastContainer(), ToastState, locale() (+16 more)
+### Community 34 - "ListenView.tsx"
+Cohesion: 0.14
+Nodes (22): EditorSheet(), onKey(), Overlay(), OverlayProps, stack, ShareModal(), ShareModalProps, showToast() (+14 more)
 
 ### Community 35 - "pdfcraft/build.mjs"
 Cohesion: 0.11
@@ -673,7 +776,7 @@ Nodes (5): Addendum (2026-09): Google sign-in and authenticator apps, ADR 0001: 
 
 ### Community 40 - "doctor.ts"
 Cohesion: 0.04
-Nodes (58): Branches und Pull Requests, Cloud-Sitzungen: Besonderheiten, Skills und Agenten (`.claude/`), Typische Aufträge, Vor dem Ende einer Sitzung, Einrichten (einmalig), Meldung „GitHub hat den Start abgelehnt“, Selbst ausprobieren (+50 more)
+Nodes (68): Branches und Pull Requests, Cloud-Sitzungen: Besonderheiten, Skills und Agenten (`.claude/`), Typische Aufträge, Vor dem Ende einer Sitzung, Einrichten (einmalig), Meldung „GitHub hat den Start abgelehnt“, Selbst ausprobieren (+60 more)
 
 ### Community 43 - "bill-the-splitter/mininode.json"
 Cohesion: 0.09
@@ -688,28 +791,28 @@ Cohesion: 0.50
 Nodes (3): app_haushalt.entries, app_pinnwand.notes, app_rezepte.recipes
 
 ### Community 49 - "typetrainer/js/app.js"
-Cohesion: 0.18
-Nodes (38): boot(), busy(), courseCard(), courseName(), currentCourse(), levelCounts(), levelTitle(), main() (+30 more)
+Cohesion: 0.15
+Nodes (45): boot(), busy(), courseCard(), courseName(), currentCourse(), errorBox(), levelCounts(), levelTitle() (+37 more)
 
 ### Community 50 - "api/src/index.ts"
-Cohesion: 0.04
-Nodes (89): AUTH_COPY, authEmail(), AuthEmailAction, Email, escapeHtml(), inviteEmail(), layout(), ADR-0010 (+81 more)
+Cohesion: 0.03
+Nodes (110): AUTH_COPY, authEmail(), AuthEmailAction, Email, escapeHtml(), inviteEmail(), layout(), maintenance() (+102 more)
 
 ### Community 51 - "platform.admin_ai_usage"
 Cohesion: 0.40
-Nodes (3): platform.ai_usage, platform.admin_ai_usage(), platform.profiles
+Nodes (3): platform.admin_ai_usage(), platform.ai_usage, platform.profiles
 
 ### Community 53 - "acal.ts"
 Cohesion: 0.05
-Nodes (68): @mininode/api — `api.mininode.app`, maintenance(), scheduled(), sameEtag(), Budget, Db, kalenderOnly(), log() (+60 more)
+Nodes (65): @mininode/api — `api.mininode.app`, sameEtag(), Budget, Db, errorText(), kalenderOnly(), log(), OutOfBudget (+57 more)
 
 ### Community 62 - "20260930082805_suite_core.sql"
 Cohesion: 0.10
 Nodes (31): collection_members_user_idx, collections_personal_key, platform.admin_suite_matrix(), platform.app_type_grants, platform.app_type_requests, platform.collection_create(), platform.collection_families, platform.collection_members (+23 more)
 
-### Community 66 - "platform"
+### Community 66 - "ref_react"
 Cohesion: 0.05
-Nodes (87): Catalog(), idFor(), ADR-0007, words(), AppIcon(), AppsIcon(), BackIcon(), base() (+79 more)
+Nodes (92): euro(), AppSort, Person, RESERVED, SORTS, STATUS, STATUS_ORDER, TARGET (+84 more)
 
 ### Community 67 - "minensucher/test/logic.test.js"
 Cohesion: 0.26
@@ -720,8 +823,8 @@ Cohesion: 0.10
 Nodes (26): A4, BOLD, charWidth(), escapeText(), FONTS, hex(), jpegInfo(), latin1() (+18 more)
 
 ### Community 78 - "mn-musescore.js"
-Cohesion: 0.10
-Nodes (37): createAudioDriver(), account(), accountQueues, autosaveOf(), baseName(), chooseSaveTarget(), deliver(), deviceFolder() (+29 more)
+Cohesion: 0.08
+Nodes (45): fetched(), fileName(), parseUri(), createAudioDriver(), createSoundFontNames(), DEFAULT_SOUNDFONT, keepQueuedEventTargets(), soundFontUri() (+37 more)
 
 ### Community 79 - "prompts.test.ts"
 Cohesion: 0.08
@@ -740,16 +843,16 @@ Cohesion: 0.07
 Nodes (29): setVerifierForTests(), joinRuns(), env, Seen, signedIn(), Call, calls, env (+21 more)
 
 ### Community 83 - "prompts.ts"
-Cohesion: 0.13
-Nodes (25): AUDIENCE_IDS, BuilderInfo, checklist(), compactReference(), Composed, Context, designText(), effectiveModules() (+17 more)
+Cohesion: 0.11
+Nodes (31): ACCENTS, approxTokens(), AUDIENCE_IDS, BuilderInfo, checklist(), Composed, Context, effectiveModules() (+23 more)
 
 ### Community 84 - "createBirthdayView"
-Cohesion: 0.21
-Nodes (23): euro(), locale(), parseLink(), parsePrice(), titleFromPath(), createBirthdayView(), ideaRow(), load() (+15 more)
+Cohesion: 0.14
+Nodes (36): euro(), locale(), parseLink(), parsePrice(), titleFromPath(), createBirthdayView(), ideaRow(), load() (+28 more)
 
-### Community 85 - "gate.test.ts"
-Cohesion: 0.16
-Nodes (15): decide(), DecideInput, Decision, loginUrl(), refreshUrl(), url, base64UrlToString(), createVerifier() (+7 more)
+### Community 85 - "gate/src/worker.ts"
+Cohesion: 0.10
+Nodes (35): decide(), DecideInput, Decision, isNavigation(), loginUrl(), refreshUrl(), supabaseGrantChecker(), url (+27 more)
 
 ### Community 86 - "ui.js"
 Cohesion: 0.20
@@ -759,9 +862,9 @@ Nodes (15): closeCurrent(), deepActiveElement(), enhanceAll(), enhanceField(), c
 Cohesion: 0.50
 Nodes (3): current, levels, saved
 
-### Community 88 - "ref_react"
-Cohesion: 0.04
-Nodes (85): dateTime(), Ai(), ApiKeys(), Auth, placement(), RequestRow, ServiceRow, ADR-0006 (+77 more)
+### Community 88 - "useStepUp"
+Cohesion: 0.05
+Nodes (69): dateTime(), Ai(), ApiKeys(), Auth, placement(), RequestRow, ServiceRow, ADR-0006 (+61 more)
 
 ### Community 90 - "ref_vitest"
 Cohesion: 0.04
@@ -776,24 +879,24 @@ Cohesion: 0.09
 Nodes (20): platform.app_set_items, platform.apps_auto_category, platform.recategorize_apps, app_categories_recategorize, app_favorites_app_slug_idx, app_opens_app_slug_idx, app_set_items_app_slug_idx, apps_auto_category (+12 more)
 
 ### Community 93 - "nucbox-control/src/main.ts"
-Cohesion: 0.09
-Nodes (25): loadConfig(), app, config, containerResources, docker, reaper, scheduler, server (+17 more)
+Cohesion: 0.10
+Nodes (23): loadConfig(), app, config, containerResources, docker, reaper, scheduler, server (+15 more)
 
 ### Community 94 - "server.ts"
-Cohesion: 0.09
-Nodes (23): @mininode/nucbox-control, cachedGrants(), forbiddenPage(), forwardAuth(), ForwardAuthOptions, pick(), slugFromHost(), Installer (+15 more)
+Cohesion: 0.11
+Nodes (20): forbiddenPage(), forwardAuth(), ForwardAuthOptions, pick(), slugFromHost(), Installer, ResourceReport, Scheduler (+12 more)
 
 ### Community 95 - "20260928132539_mfa_enforcement.sql"
 Cohesion: 0.22
 Nodes (7): auth.mfa_factors, platform.custom_access_token_hook(), platform.has_grant(), platform.mfa_satisfied(), platform.app_grants, platform.apps, platform.profiles
 
-### Community 96 - "statsview.js"
-Cohesion: 0.22
-Nodes (22): achievements(), addDays(), courseBests(), dayKey(), groupStars(), heat(), levelStars(), longestStreak() (+14 more)
+### Community 96 - "typetrainer/js/stats.js"
+Cohesion: 0.32
+Nodes (13): achievements(), addDays(), courseBests(), dayKey(), groupStars(), heat(), longestStreak(), minutesOn() (+5 more)
 
 ### Community 97 - "filmcraft/build.mjs"
 Cohesion: 0.11
-Nodes (21): boot, cache, dist, german, has(), here, markers, officialZip() (+13 more)
+Nodes (20): boot, cache, dist, german, has(), here, markers, officialZip() (+12 more)
 
 ### Community 98 - "20260930124131_google_calendar_sync.sql"
 Cohesion: 0.11
@@ -807,13 +910,13 @@ Nodes (16): access, default, data, mode, description, i18n, default, languages (
 Cohesion: 0.11
 Nodes (17): access, default, apis, data, mode, description, i18n, default (+9 more)
 
-### Community 102 - "t"
+### Community 102 - "rechnungen/js/views.js"
 Cohesion: 0.10
-Nodes (69): Feature: calendar and dates, Feature: dates, times and recurrence, Feature: money and amounts, Feature: own tables, csvAmount(), toCsv(), hasSamples(), saveSettings() (+61 more)
+Nodes (60): Feature: calendar and dates, Feature: dates, times and recurrence, Feature: money and amounts, Feature: own tables, csvAmount(), toCsv(), amount(), append() (+52 more)
 
 ### Community 103 - "rrule.js"
 Cohesion: 0.10
-Nodes (38): applyEdit(), baseFields(), cancelReminders(), deleteItem(), events(), isFirst(), parseDateParam(), reminderKey() (+30 more)
+Nodes (40): applyEdit(), baseFields(), cancelReminders(), deleteItem(), events(), isFirst(), parseDateParam(), reminderKey() (+32 more)
 
 ### Community 104 - "Medialog"
 Cohesion: 0.22
@@ -828,8 +931,8 @@ Cohesion: 0.23
 Nodes (17): ACT_KEYS, actRow(), actTable(), clamp(), clip(), colOf(), COLUMN_OF, copyFromKv() (+9 more)
 
 ### Community 108 - "offline.ts"
-Cohesion: 0.09
-Nodes (29): createKv(), failure(), Json, KvScope, createOfflineKv(), exclusive(), indexedDbStore(), isNetworkError() (+21 more)
+Cohesion: 0.12
+Nodes (23): createKv(), failure(), Json, KvScope, createOfflineKv(), exclusive(), indexedDbStore(), isNetworkError() (+15 more)
 
 ### Community 109 - "ADR 0006: Host-level API keys for external APIs"
 Cohesion: 0.14
@@ -840,8 +943,8 @@ Cohesion: 0.21
 Nodes (14): app_wunschliste.can_see(), app_wunschliste.find_person(), app_wunschliste.list_settings, app_wunschliste.list_viewers, app_wunschliste.people(), app_wunschliste.reserve(), app_wunschliste.wishlist(), list_settings_touch (+6 more)
 
 ### Community 114 - "mininode"
-Cohesion: 0.16
-Nodes (10): App(), root, Recipe, suggestRecipes(), fixtures_ai_studio_expected_rezeptideen_src_styles, App(), hosted_haushalts_inventar_src_index, mininode (+2 more)
+Cohesion: 0.20
+Nodes (8): App(), root, Recipe, suggestRecipes(), fixtures_ai_studio_expected_rezeptideen_src_styles, App(), mininode, TableFactory
 
 ### Community 115 - "lightcraft/build.mjs"
 Cohesion: 0.11
@@ -849,23 +952,23 @@ Nodes (20): boot, cache, dist, german, has(), here, markers, officialZip() (+12 
 
 ### Community 116 - "ical.ts"
 Cohesion: 0.07
-Nodes (56): applyItem, COLOR_IDS, DEFAULT_TZ, eventBody(), eventFields(), exdatesOf(), formatters, GoogleTime (+48 more)
+Nodes (56): applyItem, COLOR_IDS, DEFAULT_TZ, eventBody(), eventFields(), exdatesOf(), formatters, GoogleEvent (+48 more)
 
 ### Community 117 - "aether-notes/src/App.tsx"
-Cohesion: 0.15
-Nodes (33): ContactsViewProps, DashboardViewProps, Props, AVAILABLE_TAGS, NoteModal(), NoteModalProps, MOODS, NotesLibraryView() (+25 more)
+Cohesion: 0.14
+Nodes (31): ContactsView(), ContactsViewProps, DashboardView(), DashboardViewProps, KanbanView(), KanbanViewProps, NotesLibraryViewProps, RoutinesView() (+23 more)
 
-### Community 118 - "bill-the-splitter/src/App.tsx"
-Cohesion: 0.06
-Nodes (67): Integration playbooks, hosted_bill_the_splitter_public_i18n_de, hosted_bill_the_splitter_public_i18n_en, App(), bootstrap(), CATEGORIES, hosted_bill_the_splitter_src_index, INITIAL_ACTIVITIES (+59 more)
+### Community 118 - "bill-the-splitter/src/mininode.ts"
+Cohesion: 0.14
+Nodes (18): Integration playbooks, announce(), authListeners, errorListeners, generateId(), Json, known, listen() (+10 more)
 
 ### Community 119 - "sort.test.js"
 Cohesion: 0.36
 Nodes (6): categoriesOf(), cleanCategory(), shopOf(), SORT_KEYS, sortWishes(), list
 
 ### Community 120 - "medialog/src/App.tsx"
-Cohesion: 0.13
-Nodes (34): App(), init(), AppTab, Navigation(), NavigationProps, apiJson(), pruneApiCache(), initials() (+26 more)
+Cohesion: 0.16
+Nodes (27): App(), init(), AppTab, Navigation(), NavigationProps, pruneApiCache(), KvValue, mininode() (+19 more)
 
 ### Community 122 - "memory/app.js"
 Cohesion: 0.18
@@ -875,9 +978,9 @@ Nodes (21): cardLabel(), clock(), elapsed(), ADR-0009, pick(), render(), renderP
 Cohesion: 0.20
 Nodes (22): board, clock, describe(), finish(), game, KEYS, newRound(), random() (+14 more)
 
-### Community 125 - "routes/push.ts"
-Cohesion: 0.11
-Nodes (33): concat(), ecdhWith(), encoder, EncryptOptions, encryptPayload(), fromBase64Url(), hkdf(), p256Jwk() (+25 more)
+### Community 125 - "adminClient"
+Cohesion: 0.10
+Nodes (35): adminClient(), concat(), ecdhWith(), encoder, EncryptOptions, encryptPayload(), fromBase64Url(), hkdf() (+27 more)
 
 ### Community 126 - "Uninstall an app"
 Cohesion: 0.33
@@ -927,29 +1030,29 @@ Nodes (25): kal_events_group_idx, kal_groups_touch, kal_members_user_idx, kal_pa
 Cohesion: 0.10
 Nodes (49): ensureProfile(), ensureYear(), importBackup(), keyOf(), load(), refresh(), runRecurring(), saveBooking() (+41 more)
 
-### Community 146 - "ref_node_path"
-Cohesion: 0.05
-Nodes (45): ENTRIES, REPO, Pack, csp, [dist, kit, port = '8791'], types, Ext, findIcon() (+37 more)
+### Community 146 - "ref_node_crypto"
+Cohesion: 0.17
+Nodes (17): dirs, settings, desktopFiles(), DesktopSettings, envFile(), quote(), initDesktop(), bearer() (+9 more)
 
 ### Community 151 - "vapid-keys.ts"
 Cohesion: 0.40
 Nodes (3): pair, raw, ADR-0005
 
 ### Community 152 - "SendView.tsx"
-Cohesion: 0.11
-Nodes (40): BootState, ActiveTab, AppShell(), AppShellProps, FileQueueItem, FileQueueList(), FileQueueListProps, HowItWorks() (+32 more)
+Cohesion: 0.09
+Nodes (46): App(), BootState, ActiveTab, AppShell(), AppShellProps, FileQueueItem, FileQueueList(), FileQueueListProps (+38 more)
 
 ### Community 155 - "groups.js"
-Cohesion: 0.07
-Nodes (64): Feature: sharing and realtime, Feature: multiplayer, Feature: content the admin maintains, Feature: roles and permissions in the app, App type: family and household, addDays(), availableWindows(), busyOf() (+56 more)
+Cohesion: 0.08
+Nodes (62): Feature: sharing and realtime, Feature: multiplayer, Feature: content the admin maintains, Feature: roles and permissions in the app, App type: family and household, addDays(), availableWindows(), busyOf() (+54 more)
 
 ### Community 156 - "solitaer/app.js"
 Cohesion: 0.12
 Nodes (43): act(), afterMove(), begin(), card0(), cardEl(), cardName(), clock, cursor (+35 more)
 
-### Community 157 - "ref_node_fs"
+### Community 157 - "restore.ts"
 Cohesion: 0.07
-Nodes (58): App type: office and documents, folder(), AUTH_TABLES, createBackup(), CreateOptions, READABLE_SETTINGS, readableRow(), readme() (+50 more)
+Nodes (58): App type: office and documents, folder(), AUTH_TABLES, createBackup(), CreateOptions, currentCommit(), READABLE_SETTINGS, readableRow() (+50 more)
 
 ### Community 159 - "pwa.js"
 Cohesion: 0.13
@@ -960,8 +1063,8 @@ Cohesion: 0.27
 Nodes (10): api_services_key_updated_by_idx, api_services_touch, app_api_services_service_id_idx, platform.api_services, platform.app_api_services, platform.register_app_apis(), auth.users, platform (+2 more)
 
 ### Community 162 - "cad/js/editor.js"
-Cohesion: 0.14
-Nodes (34): exportPart(), exportSheet(), importOne(), angleInArc(), arcSpan(), dimGeometry(), distToEntity(), distToSegment() (+26 more)
+Cohesion: 0.12
+Nodes (33): exportPart(), exportSheet(), gcodeRow(), isBuiltinMachineId(), isUuid(), machineColumns(), machineIdOf(), rowIdFor() (+25 more)
 
 ### Community 164 - "designcraft/build.mjs"
 Cohesion: 0.11
@@ -976,20 +1079,20 @@ Cohesion: 0.12
 Nodes (16): access, default, data, mode, description, i18n, default, languages (+8 more)
 
 ### Community 168 - "mediaApis.ts"
-Cohesion: 0.12
-Nodes (41): ApiSearchResult, calculateRelevanceScore(), calculateRichnessScore(), cleanHtml(), findCorrectionSuggestion(), FOREIGN_TITLE_TRANSLATIONS, itunesLocale(), KNOWN_CANONICAL_TITLES (+33 more)
+Cohesion: 0.14
+Nodes (32): language(), apiJson(), calculateRelevanceScore(), calculateRichnessScore(), cleanHtml(), findCorrectionSuggestion(), FOREIGN_TITLE_TRANSLATIONS, itunesLocale() (+24 more)
 
-### Community 169 - "MediaItem"
-Cohesion: 0.13
-Nodes (23): DetailSheetProps, EditorSheetProps, MediaRowProps, MediaTile(), MediaTileProps, ShareModalProps, executeSemanticSearch(), fuzzyTokenMatch() (+15 more)
+### Community 169 - "t"
+Cohesion: 0.15
+Nodes (34): DetailSheet(), DetailSheetProps, EditorSheetProps, MediaRow(), MediaRowProps, MediaTile(), MediaTileProps, locale() (+26 more)
 
 ### Community 170 - "routes/submissions.ts"
-Cohesion: 0.11
-Nodes (30): hex(), readCapped(), sha256Hex(), deployEnvironment(), DigestStreamClass, putInstaller(), r2Configured(), argsSchema (+22 more)
+Cohesion: 0.10
+Nodes (32): hex(), readCapped(), sha256Hex(), deployEnvironment(), DigestStreamClass, putInstaller(), r2Configured(), argsSchema (+24 more)
 
 ### Community 171 - "kalender/app.js"
 Cohesion: 0.07
-Nodes (66): addDays(), agenda(), appUrl(), chip(), colorsOf(), dayLabel(), dayList(), dayStart() (+58 more)
+Nodes (69): addDays(), agenda(), appUrl(), askScope(), chip(), colorsOf(), dayLabel(), dayList() (+61 more)
 
 ### Community 172 - "memory/mininode.json"
 Cohesion: 0.11
@@ -1007,13 +1110,13 @@ Nodes (18): access, default, apis, build, command, output, data, mode (+10 more)
 Cohesion: 0.11
 Nodes (18): access, default, build, command, output, data, mode, description (+10 more)
 
-### Community 176 - "admin"
-Cohesion: 0.12
-Nodes (8): env, ids, people, ADR-0034, now, ids, people, admin
+### Community 176 - "kalender-groups.spec.ts"
+Cohesion: 0.33
+Nodes (4): env, ids, people, ADR-0034
 
 ### Community 177 - "export.ts"
 Cohesion: 0.13
-Nodes (22): BINARY_OK, checkFile(), checkOut(), Entry, exportApp(), ExportResult, Finding, git() (+14 more)
+Nodes (21): BINARY_OK, checkFile(), checkOut(), Entry, exportApp(), ExportResult, Finding, git() (+13 more)
 
 ### Community 178 - "wordcraft/mininode.json"
 Cohesion: 0.11
@@ -1024,20 +1127,20 @@ Cohesion: 0.22
 Nodes (12): argparse, fonttools_subset, fonttools_ttlib, Path, pathlib, re, find_font(), main() (+4 more)
 
 ### Community 180 - "compat.ts"
-Cohesion: 0.06
-Nodes (31): ADR 0013: Uploads in Verwaltung, script-first integration, Consequences, Context, Decision, Recently shipped, Dezember 2026, Ende September 2026, Oktober 2026 (+23 more)
+Cohesion: 0.05
+Nodes (38): ADR 0013: Uploads in Verwaltung, script-first integration, Consequences, Context, Decision, Recently shipped, Dezember 2026, Ende September 2026, Oktober 2026 (+30 more)
 
 ### Community 181 - "Games.tsx"
-Cohesion: 0.09
-Nodes (48): AppDrawersDialog(), DrawerContentDialog(), NameDialog(), ReorderGrid(), appUrl(), applyOrder(), moveItem(), scopeOf (+40 more)
+Cohesion: 0.10
+Nodes (41): ReorderGrid(), appUrl(), moveItem(), scopeOf, apps, ADR-0013, Achievement, achievements() (+33 more)
 
 ### Community 182 - "deploy/index.ts"
-Cohesion: 0.05
-Nodes (71): removeObjects(), parsed, production, appsSinceDeployed(), readDeployedVersions(), desktopDataDir(), installDesktopApp(), removeDesktopApp() (+63 more)
+Cohesion: 0.07
+Nodes (58): removeObjects(), parsed, production, desktopDataDir(), installDesktopApp(), removeDesktopApp(), environmentSettings, appAddress() (+50 more)
 
 ### Community 183 - "AccountKeys.tsx"
-Cohesion: 0.33
-Nodes (8): AccountKeys(), host(), KeyCard(), listPersonalKeys(), PersonalKey, PersonalKeysCard(), safeLink(), ADR-0014
+Cohesion: 0.11
+Nodes (16): providers, VERIFIER, AccountKeys(), host(), KeyCard(), listPersonalKeys(), PersonalKey, PersonalKeysCard() (+8 more)
 
 ### Community 185 - "001_shares.sql"
 Cohesion: 0.28
@@ -1047,21 +1150,21 @@ Nodes (7): app_medialog.touch, app_medialog.shared_with_me(), app_medialog.share
 Cohesion: 0.40
 Nodes (4): ADR 0008: People directory for sharing inside an app, Consequences, Context, Decision
 
-### Community 187 - "t"
-Cohesion: 0.11
-Nodes (68): COLOURS, start(), confirmSheet(), createSamples(), deleteAllSheet(), duplicateProject(), editProjectSheet(), emptyState() (+60 more)
+### Community 187 - "el"
+Cohesion: 0.12
+Nodes (54): COLOURS, start(), confirmSheet(), createSamples(), deleteAllSheet(), duplicateProject(), editProjectSheet(), emptyState() (+46 more)
 
 ### Community 188 - "platform.app_people"
 Cohesion: 0.40
 Nodes (4): platform.app_people(), platform.app_grants, platform.apps, platform.profiles
 
 ### Community 190 - "rechnungen/test/logic.test.js"
-Cohesion: 0.10
-Nodes (38): documentLocale(), invoicePdf(), LAYOUTS, regionName(), safeJpeg(), appendInline(), blocks(), inlineParts() (+30 more)
+Cohesion: 0.09
+Nodes (40): detectDelimiter(), documentLocale(), invoicePdf(), LAYOUTS, regionName(), safeJpeg(), appendInline(), blocks() (+32 more)
 
-### Community 193 - "birthdays.js"
-Cohesion: 0.30
-Nodes (13): runReminders(), daysUntil(), groupOf(), isLeap(), mergePeople(), midnight(), nextOccurrence(), normalizeName() (+5 more)
+### Community 193 - "AiProviders.tsx"
+Cohesion: 0.07
+Nodes (38): ALIASES, BudgetRow, EFFORTS, ModelRow, SCOPE_LABEL, UsageRow, AiProviders(), AliasRow (+30 more)
 
 ### Community 198 - "ics.js"
 Cohesion: 0.33
@@ -1076,8 +1179,8 @@ Cohesion: 0.11
 Nodes (18): access, default, data, mode, description, game, genre, players (+10 more)
 
 ### Community 202 - "rechnungen/js/settings.js"
-Cohesion: 0.07
-Nodes (55): uploadMissingPdfs(), bannerEl, boot(), currentView(), main, params(), render(), renderBanner() (+47 more)
+Cohesion: 0.09
+Nodes (43): setPush(), uploadMissingPdfs(), cleanRow(), originalsFirst(), planImport(), decodeText(), GUESS, guessMapping() (+35 more)
 
 ### Community 203 - "isPlanned"
 Cohesion: 0.21
@@ -1099,9 +1202,9 @@ Nodes (5): Install from Verwaltung → Apps → Hochladen, Installers over 95 MB
 Cohesion: 0.05
 Nodes (66): Guide(), readDone(), writeDone(), ArticleView(), goToHeading(), Index(), Prose(), withDomain() (+58 more)
 
-### Community 211 - "Viewers.tsx"
-Cohesion: 0.11
-Nodes (29): Settings(), appViewerPath(), instanceSettings, isInstalled(), isViewableApp(), linkTarget, loadInstanceSettings(), openRequest() (+21 more)
+### Community 211 - "portal/src/main.tsx"
+Cohesion: 0.06
+Nodes (48): TABS, Settings(), OfflineBanner(), loadConfig(), setRuntimeConfig(), initApi(), initSupabase(), appViewerPath() (+40 more)
 
 ### Community 212 - "test.sh"
 Cohesion: 0.21
@@ -1112,8 +1215,8 @@ Cohesion: 0.26
 Nodes (13): ADR-0002, same(), sameTime(), suiteImageOf(), suiteImages, suiteImagesFor(), suiteInstant(), suiteSoon() (+5 more)
 
 ### Community 214 - "convert.ts"
-Cohesion: 0.05
-Nodes (71): Die Teile im Überblick, Die wichtigsten Ideen, Drei Varianten, Was du damit tust, Was es kostet, Wo es weitergeht, anonymiseEmails(), anonymiseSampleEmails() (+63 more)
+Cohesion: 0.06
+Nodes (66): anonymiseEmails(), anonymiseSampleEmails(), bootSource(), buildManifest(), cleanAssets(), ConvertContext, Converted, convertNative() (+58 more)
 
 ### Community 215 - "groupedWhen"
 Cohesion: 0.24
@@ -1124,12 +1227,12 @@ Cohesion: 0.21
 Nodes (6): Add an app, Checks after any installation, Getting started: pick your variant, What every variant has in common, Key rotation, Runbooks
 
 ### Community 217 - "caldav.ts"
-Cohesion: 0.07
-Nodes (32): CalDav, CalDavError, child(), children(), DavCalendar, DavResponse, decode(), ENTITIES (+24 more)
+Cohesion: 0.10
+Nodes (23): CalDav, CalDavError, child(), children(), DavCalendar, DavResponse, decode(), ENTITIES (+15 more)
 
 ### Community 218 - "kalender/map.js"
 Cohesion: 0.06
-Nodes (72): Bedienung (Oktober 2026), Bill the Splitter, Herkunft, Offene Punkte, Was für MiniNode geändert wurde, BUFFERS, choose(), clusterPin() (+64 more)
+Nodes (71): Bedienung (Oktober 2026), Bill the Splitter, Herkunft, Offene Punkte, Was für MiniNode geändert wurde, BUFFERS, choose(), clusterPin() (+63 more)
 
 ### Community 219 - "filmcraft/mininode.json"
 Cohesion: 0.11
@@ -1164,12 +1267,12 @@ Cohesion: 0.11
 Nodes (18): access, default, data, mode, description, game, genre, players (+10 more)
 
 ### Community 227 - "rechnungen/js/detail.js"
-Cohesion: 0.10
-Nodes (49): RFC-2047, RFC-822, addPayment(), cancel(), cancelReminder(), customerSnapshot(), docTexts(), issue() (+41 more)
+Cohesion: 0.11
+Nodes (46): RFC-2047, RFC-822, addPayment(), cancel(), cancelReminder(), customerSnapshot(), docTexts(), issue() (+38 more)
 
-### Community 228 - "birthdays.ts"
-Cohesion: 0.21
-Nodes (13): birthdayFields, BirthdayPerson, daysIn(), ExistingRecord, parseBirthday(), planBirthdays(), ADR-0002, ADR-0025 (+5 more)
+### Community 228 - "aether-notes/src/suite.ts"
+Cohesion: 0.14
+Nodes (19): birthdayFields, BirthdayPerson, daysIn(), ExistingRecord, parseBirthday(), planBirthdays(), ADR-0002, ADR-0025 (+11 more)
 
 ### Community 229 - "MiniNode · PC/server edition (physical server)"
 Cohesion: 0.50
@@ -1180,44 +1283,48 @@ Cohesion: 0.83
 Nodes (3): api(), git_(), publish-export.sh script
 
 ### Community 232 - "t"
-Cohesion: 0.10
-Nodes (59): Feature: settings and editable lists, errorBox(), showChords(), getCodeLanguage(), append(), clear(), fill(), h() (+51 more)
+Cohesion: 0.11
+Nodes (56): Feature: settings and editable lists, showChords(), getCodeLanguage(), append(), fill(), h(), icon(), PATHS (+48 more)
 
-### Community 233 - "files-framed.test.ts"
-Cohesion: 0.22
-Nodes (7): Handle, nativeAnchorClick, nativeOpen, nativeSave, ADR-0032, Win, Writable
+### Community 233 - "workspace.js"
+Cohesion: 0.12
+Nodes (29): Task 4: Interpreter and estimates, analyzeProgram(), KINDS, packMoves(), unpackMoves(), DIALECT_IDS, getDialect(), exportFilename() (+21 more)
 
 ### Community 234 - "20261202090000_calendar_sync_providers.sql"
 Cohesion: 0.11
-Nodes (23): platform.gcal_calendars, platform.gcal_links, platform.gcal_sync, caldav_accounts_touch, platform.caldav_accounts, platform.gcal_apply(), platform.gcal_calendars_sync(), platform.gcal_disable() (+15 more)
+Nodes (23): caldav_accounts_touch, platform.caldav_accounts, platform.gcal_apply(), platform.gcal_calendars_sync(), platform.gcal_disable(), platform.gcal_editable(), platform.gcal_push_plan(), platform.gcal_save_links() (+15 more)
 
 ### Community 245 - "haushalt/db/001_init.sql"
 Cohesion: 0.23
 Nodes (14): app_haushalt.bookings, app_haushalt.categories, app_haushalt.recurring, app_haushalt.rules, app_haushalt.tax_profiles, bookings_owner_day_idx, bookings_rec_idx, bookings_touch (+6 more)
 
 ### Community 246 - "MiniNode.app"
-Cohesion: 0.11
-Nodes (14): Agent instructions, Commands, Knowledge graph (graphify), Knowledge (wiki): keep it current, Layout, MiniNode.app, Rules, UI (+6 more)
+Cohesion: 0.17
+Nodes (8): Agent instructions, Commands, Knowledge graph (graphify), Knowledge (wiki): keep it current, Layout, MiniNode.app, Rules, UI
 
 ### Community 247 - "t"
 Cohesion: 0.14
-Nodes (47): appColorPicker(), askScope(), colorName(), colorPicker(), confirmButton(), errorText(), exportIcs(), frag() (+39 more)
+Nodes (44): appColorPicker(), colorName(), colorPicker(), confirmButton(), errorText(), exportIcs(), frag(), goToday() (+36 more)
 
-### Community 248 - "run"
-Cohesion: 0.20
-Nodes (6): run(), CORS, ADR-0019, ADR-0009, username, PNG
+### Community 249 - "Decision"
+Cohesion: 0.15
+Nodes (11): 1. One remote MCP server, tools per token, 2. Personal tokens, 3. Scope: what a token may touch, 4. How the Worker acts as the user (open: data tools), 5. Authorisation to the connector, ADR 0035: Agent access: one MCP server for all of MiniNode, with personal tokens, Consequences, Context (+3 more)
 
 ### Community 255 - "pdfcraft/mininode.json"
 Cohesion: 0.11
 Nodes (18): access, default, build, command, output, data, mode, description (+10 more)
 
 ### Community 256 - "calendar-groups.ts"
-Cohesion: 0.15
-Nodes (12): CalendarGroup, CalendarGroupError, createCalendarGroups(), GroupAvailability, GroupColor, GroupEvent, GroupEventInput, GroupOverview (+4 more)
+Cohesion: 0.10
+Nodes (19): AppleCalendarSyncSettings, AppleCalendarSyncState, AppleError, createApple(), config, TokenSource, ADR-0033, CalendarGroup (+11 more)
 
-### Community 264 - "deploy/library.ts"
+### Community 263 - "seed.ts"
 Cohesion: 0.15
-Nodes (19): infra_nucbox_library, checkLibraryInstall(), checkSlug(), client(), existing(), installLibraryApp(), LibraryOptions, removeLibraryApp() (+11 more)
+Nodes (7): now, person, grant(), secretKey, admin, url, PNG
+
+### Community 264 - "bin.ts"
+Cohesion: 0.06
+Nodes (50): envFlag(), flag(), INIT_FLAGS, main(), ROOT, appsSinceDeployed(), readDeployedVersions(), DeployEnv (+42 more)
 
 ### Community 265 - "haushalt.test.js"
 Cohesion: 0.22
@@ -1247,9 +1354,9 @@ Nodes (6): Check, Data, Haushalt, Languages, Tests, What it does
 Cohesion: 0.12
 Nodes (11): AiError, ExternalApiError, get(), GoogleError, ADR-0030, ADR-0033, keys(), list() (+3 more)
 
-### Community 272 - "options.ts"
-Cohesion: 0.27
-Nodes (11): bindingName(), ASSET_SHIM_SCRIPT, ASSET_STORE_SCRIPT, ROUTER_SCRIPT, SUPABASE_PROXY_SCRIPT, Bindings, bundled(), defined() (+3 more)
+### Community 272 - "ref_node_fs"
+Cohesion: 0.08
+Nodes (38): appFile, bindingName(), InstalledApp, installedApps(), bool, DesktopConfig, loadConfig(), schema (+30 more)
 
 ### Community 273 - "Uploads: web apps and programs from Verwaltung"
 Cohesion: 0.25
@@ -1279,37 +1386,41 @@ Nodes (4): ADR 0018: App logos, Consequences, Context, Decision
 Cohesion: 0.11
 Nodes (20): boot, cache, dist, german, has(), here, markers, officialZip() (+12 more)
 
-### Community 281 - "pictureUrl"
+### Community 280 - "gcode/editor.js"
 Cohesion: 0.18
-Nodes (9): App type: contacts and CRM, pictureForPdf(), pictureUrl(), toJpeg(), Data, Languages, Photos and PDF, What it does (+1 more)
+Nodes (19): Feature: app logo, blank(), CLASSES, createGcodeEditor(), el(), lane(), MARK, applyRecord() (+11 more)
 
-### Community 285 - "Sketch"
-Cohesion: 0.14
-Nodes (13): dxfToOp(), arcFrom3(), circleFrom3(), deg(), dist(), hitTest(), inBox(), ortho() (+5 more)
+### Community 281 - "Wunschliste"
+Cohesion: 0.25
+Nodes (6): App type: contacts and CRM, Data, Languages, Photos and PDF, What it does, Wunschliste
 
-### Community 286 - "worker.ts"
-Cohesion: 0.12
-Nodes (31): @mininode/gate, supabaseGrantChecker(), platformOrigins(), withHeaders(), appIcon(), escapeXml(), PwaApp, SPLASH_BACKGROUND (+23 more)
+### Community 285 - "geom.js"
+Cohesion: 0.10
+Nodes (31): angleInArc(), arcFrom3(), arcSpan(), area(), bounds(), circleFrom3(), closedProfile(), dimGeometry() (+23 more)
+
+### Community 286 - "pwa.ts"
+Cohesion: 0.13
+Nodes (20): ADR 0005: Push notifications, installable apps and offline data, Consequences, Context, Decision, Update: one start screen for every app (October 2026), @mininode/gate, appIcon(), escapeXml() (+12 more)
 
 ### Community 287 - "aether-notes/mininode.json"
 Cohesion: 0.09
 Nodes (22): access, default, apis, build, command, output, data, mode (+14 more)
 
 ### Community 288 - "cleanup"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (7): month, year, lena, tom, cleanup(), PASSWORD, page()
 
-### Community 289 - "glue.test.js"
-Cohesion: 0.39
-Nodes (7): fetched(), fileName(), parseUri(), createSoundFontNames(), DEFAULT_SOUNDFONT, keepQueuedEventTargets(), soundFontUri()
+### Community 289 - "app.ts"
+Cohesion: 0.09
+Nodes (30): allowed(), createApp(), Deps, hashToken(), readCapped(), toolNames(), ADR-0035, unauthorized() (+22 more)
 
-### Community 290 - ".order"
-Cohesion: 0.20
-Nodes (9): ADR 0021: Wiki and Startup-Guide in Verwaltung, Consequences, Context, Decision, Der Test (`apps/portal/src/lib/wiki.test.ts`), Was bei welcher Änderung mitzupflegen ist, Wenn du etwas Falsches liest, Wie das Wiki gebaut ist (+1 more)
+### Community 290 - "title"
+Cohesion: 0.12
+Nodes (13): title(), ADR 0021: Wiki and Startup-Guide in Verwaltung, Consequences, Context, Decision, Feature: notes and text editing, App type: learning, App type: travel and trips (+5 more)
 
 ### Community 291 - "ref_node_url"
-Cohesion: 0.19
-Nodes (7): instanceDefines(), wikiSources(), trimForWiki(), ref_node_url, ref_tailwindcss_vite, ref_vite, ref_vitejs_plugin_react
+Cohesion: 0.35
+Nodes (4): ref_node_url, ref_tailwindcss_vite, ref_vite, ref_vitejs_plugin_react
 
 ### Community 292 - "app_wunschliste.wishlist"
 Cohesion: 0.50
@@ -1324,12 +1435,12 @@ Cohesion: 0.22
 Nodes (8): Backups, Into a new Supabase project (the old one is gone), Limits, Make and download one, One-time setup, Restore, Roll back the running project, What is inside
 
 ### Community 295 - "useTranslation"
-Cohesion: 0.10
-Nodes (22): CelebrationModal(), CelebrationModalProps, ContactsView(), DashboardView(), KanbanView(), KanbanViewProps, RoutinesView(), RoutinesViewProps (+14 more)
+Cohesion: 0.12
+Nodes (19): CelebrationModal(), CelebrationModalProps, AVAILABLE_TAGS, NoteModal(), NoteModalProps, MOODS, NotesLibraryView(), STATIC_TAG_FILTERS (+11 more)
 
 ### Community 296 - "mountEditor"
-Cohesion: 0.12
-Nodes (54): aiErrorKey(), mountEditor(), add3d(), aiPanel(), apply(), build(), canvasMenu(), commit() (+46 more)
+Cohesion: 0.11
+Nodes (73): mountEditor(), add3d(), aiPanel(), apply(), askText(), build(), canvasMenu(), commit() (+65 more)
 
 ### Community 297 - "arrange.spec.ts"
 Cohesion: 0.29
@@ -1352,16 +1463,16 @@ Cohesion: 0.38
 Nodes (4): base32(), freshCode(), totp(), RFC-6238
 
 ### Community 302 - "items.js"
-Cohesion: 0.21
-Nodes (14): APP_NAMES, appName(), COLORS, imageFits(), imageOf(), isMidnight(), itemsFor(), ADR-0034 (+6 more)
+Cohesion: 0.19
+Nodes (15): APP_NAMES, appName(), COLORS, imageFits(), imageOf(), isMidnight(), itemsFor(), ADR-0034 (+7 more)
 
 ### Community 303 - "sicherung.md"
 Cohesion: 0.33
 Nodes (5): Einrichten (einmalig), Erstellen und herunterladen, Grenzen, Was drin ist, Wiederherstellen
 
 ### Community 304 - "musescore/build.mjs"
-Cohesion: 0.10
-Nodes (27): archive, bin, cache, dist, files(), font, has(), header (+19 more)
+Cohesion: 0.07
+Nodes (36): archive, bin, cache, dist, files(), font, has(), header (+28 more)
 
 ### Community 306 - "assets/sw.js"
 Cohesion: 0.40
@@ -1380,8 +1491,8 @@ Cohesion: 0.11
 Nodes (20): boot, cache, dist, german, has(), here, markers, officialZip() (+12 more)
 
 ### Community 310 - "model.js"
-Cohesion: 0.10
-Nodes (43): ask(), NUM, SCHEMA, validateAnswer(), area(), closedProfile(), mapPoints(), mirror() (+35 more)
+Cohesion: 0.11
+Nodes (38): ask(), NUM, SCHEMA, validateAnswer(), deg(), rad(), translate(), cleanMaterial() (+30 more)
 
 ### Community 311 - "ADR 0020: Uninstalling apps from Verwaltung"
 Cohesion: 0.40
@@ -1395,9 +1506,9 @@ Nodes (11): Boards (Kanban), Calendar, Comments, assignments, notifications, Das
 Cohesion: 0.33
 Nodes (5): Code, Dokumentation gehört zur Änderung, Git, Oberfläche, Sicherheit und Datenbank
 
-### Community 314 - "NucBox.tsx"
-Cohesion: 0.29
-Nodes (10): Bar(), gb(), mb(), NucBox(), pct(), Report, share(), STATUS (+2 more)
+### Community 314 - "mountGcodeWorkspace"
+Cohesion: 0.14
+Nodes (35): decodeGcodeBytes(), mountGcodeWorkspace(), apply(), codeRole(), current(), defaultMachineId(), deleteSheet(), duration() (+27 more)
 
 ### Community 315 - "LightCraft"
 Cohesion: 0.29
@@ -1412,16 +1523,16 @@ Cohesion: 0.15
 Nodes (3): ReceiverSession, SenderSession, TransferTransport
 
 ### Community 318 - "admin/library.ts"
-Cohesion: 0.12
-Nodes (15): BuildFile, FILES, modules, LIBRARY, types, Library, ref_docs_ai_design_system_md_raw, ref_docs_ai_language_packages_md_raw (+7 more)
+Cohesion: 0.11
+Nodes (17): BuildFile, FILES, modules, LIBRARY, types, guideText(), Library, retrofitLanguagePrompt() (+9 more)
 
 ### Community 319 - "data"
 Cohesion: 0.16
 Nodes (21): file(), 2. One generic record store with a type registry, 10. Games (including multiplayer), 11. Platform and meta types, 1. Self-organisation, 2. Office and collaboration, 3. CRM and sales, 4. Finance (+13 more)
 
 ### Community 320 - "View3d"
-Cohesion: 0.06
-Nodes (30): Playbook: Google AI Studio export, Playbook: Claude artifact, Common steps (every playbook ends here), Playbook: any other stack with a Dockerfile, Playbook: native program (Windows / Android), Playbook: Next.js, Playbook: Node server (runs on the physical server), Playbook: Python server (runs on the physical server) (+22 more)
+Cohesion: 0.09
+Nodes (19): linearRgb(), cross(), css(), dot(), flat(), FLOOR, lookAt(), mul() (+11 more)
 
 ### Community 322 - "nucbox.md"
 Cohesion: 0.33
@@ -1479,9 +1590,9 @@ Nodes (4): Apps as GitHub projects, Export, One-time setup, When the export stop
 Cohesion: 0.40
 Nodes (4): ADR 0019: Backups from Verwaltung, Consequences, Context, Decision
 
-### Community 337 - "MiniNode language packages (German and English)"
-Cohesion: 0.14
-Nodes (11): 1. Files and manifest, 2. Using them, 3. Writing the texts (both languages), 4. Check before you hand over, MiniNode language packages (German and English), AI instructions, Check your work, Deliver (+3 more)
+### Community 337 - "ai/README.md"
+Cohesion: 0.11
+Nodes (14): 1. Files and manifest, 2. Using them, 3. Writing the texts (both languages), 4. Check before you hand over, MiniNode language packages (German and English), AI instructions, Check your work, Deliver (+6 more)
 
 ### Community 338 - "mn-sounds.js"
 Cohesion: 0.21
@@ -1492,12 +1603,12 @@ Cohesion: 0.40
 Nodes (4): App-Bibliothek (ADR 0011), Linux oder Windows?, Programme für PC/Server hochladen (ADR 0013), Remote-Apps im Betrieb
 
 ### Community 340 - "fetch"
-Cohesion: 0.16
-Nodes (12): fetch(), portalConfig(), portalFrameSources(), ADR-0032, Feature: places and maps, Feature: pictures from other websites, contentSecurityPolicy(), CspOptions (+4 more)
+Cohesion: 0.18
+Nodes (10): fetch(), portalConfig(), portalFrameSources(), ADR-0032, Feature: places and maps, Feature: pictures from other websites, What the owner decided, packages_gate_src_index_contentsecuritypolicy (+2 more)
 
-### Community 341 - "ADR 0005: Push notifications, installable apps and offline data"
-Cohesion: 0.33
-Nodes (5): ADR 0005: Push notifications, installable apps and offline data, Consequences, Context, Decision, Update: one start screen for every app (October 2026)
+### Community 341 - "TopBar.tsx"
+Cohesion: 0.12
+Nodes (30): AppsIcon(), BackIcon(), base(), BellIcon(), CloseIcon(), DrawerIcon(), ExternalIcon(), GamepadIcon() (+22 more)
 
 ### Community 342 - "sudoku/app.js"
 Cohesion: 0.18
@@ -1513,19 +1624,19 @@ Nodes (9): app_wunschliste.birthday_people, app_wunschliste.birthday_prefs, app_
 
 ### Community 345 - "js/pdf.js"
 Cohesion: 0.13
-Nodes (16): A4, BOLD, charWidth(), escapeText(), FONTS, hex(), jpegInfo(), latin1() (+8 more)
+Nodes (15): A4, BOLD, charWidth(), escapeText(), FONTS, hex(), jpegInfo(), latin1() (+7 more)
 
-### Community 350 - "Workshop.tsx"
-Cohesion: 0.14
-Nodes (18): ACCENTS, approxTokens(), IMPLIED_REASONS, impliedModules(), PromptPart, Task, TASKS, copyText() (+10 more)
+### Community 350 - "zip.test.ts"
+Cohesion: 0.60
+Nodes (4): crc32(), CRC_TABLE, dosTime(), zip()
 
 ### Community 351 - "sudoku/test/logic.test.js"
 Cohesion: 0.16
 Nodes (11): dig(), generate(), hasUniqueSolution(), randomSolution(), rate(), shuffle(), solve(), start() (+3 more)
 
 ### Community 352 - "aether-notes/src/mininode.ts"
-Cohesion: 0.10
-Nodes (17): App(), SettingsView(), accountName(), cancelMiniNodeReminder(), exportContactsCsv(), exportMiniNodeBackup(), geoQueue, Json (+9 more)
+Cohesion: 0.14
+Nodes (16): SettingsView(), Sidebar(), SidebarProps, exportContactsCsv(), exportMiniNodeBackup(), geoQueue, Json, KeyedRow (+8 more)
 
 ### Community 353 - "ADR 0030: Prompt variants per tool and a starter package for building outside MiniNode"
 Cohesion: 0.40
@@ -1545,7 +1656,7 @@ Nodes (19): mininode-desktop script, cmd_add(), cmd_admin(), cmd_backup(), cmd_p
 
 ### Community 359 - "state.js"
 Cohesion: 0.20
-Nodes (14): byCreated(), byPosition(), CATEGORY_COLUMNS, DEFAULT_PROGRESS, DEFAULT_SETTINGS, deleteEverything(), loadAll(), mergeProgress() (+6 more)
+Nodes (17): addSession(), byCreated(), byPosition(), CATEGORY_COLUMNS, DEFAULT_PROGRESS, DEFAULT_SETTINGS, deleteEverything(), loadAll() (+9 more)
 
 ### Community 360 - "musescore/mininode.json"
 Cohesion: 0.11
@@ -1556,12 +1667,12 @@ Cohesion: 0.11
 Nodes (18): access, default, ai, maxOutputTokens, models, monthlyBudgetEur, data, mode (+10 more)
 
 ### Community 362 - "src/api.ts"
-Cohesion: 0.15
-Nodes (14): createApi(), config, TokenSource, ADR-0006, ADR-0014, dismissedUntil, el(), KeyPromptInfo (+6 more)
+Cohesion: 0.11
+Nodes (17): createApi(), ExternalApiError, config, TokenSource, ADR-0006, ADR-0014, dismissedUntil, el() (+9 more)
 
 ### Community 363 - "mn-scores.js"
-Cohesion: 0.33
-Nodes (15): button(), copyFile(), dateOf(), el(), fileStamp(), formatDate(), freeName(), installScoresPanel() (+7 more)
+Cohesion: 0.35
+Nodes (14): button(), copyFile(), dateOf(), el(), fileStamp(), formatDate(), freeName(), keepVersion() (+6 more)
 
 ### Community 365 - "ADR 0024: AI web search for apps that need current facts"
 Cohesion: 0.40
@@ -1580,8 +1691,12 @@ Cohesion: 0.50
 Nodes (3): platform.app_birthdays(), platform.my_birthday(), platform.profiles
 
 ### Community 369 - "transfer.test.ts"
+Cohesion: 0.13
+Nodes (20): computeCrc32(), crc32Fallback(), Crc32WasmExports, CRC_TABLE, initCrc32FromBytes(), isCrc32WasmReady(), loadCrc32Wasm(), CRC32_WASM (+12 more)
+
+### Community 374 - "MiniNodeDualTransport"
 Cohesion: 0.14
-Nodes (23): ALLOWED_SET, buildChannelTopic(), buildShareLink(), CODE_ALPHABET, CODE_LENGTH, deriveSafetyCode(), extractCodeFromSearch(), formatCodeInput() (+15 more)
+Nodes (7): bytesToBase64(), ControlMessage, TransportMode, MiniNodeDualTransport, Role, RTC_CONFIG, SignalEnvelope
 
 ### Community 375 - "mn-data.js"
 Cohesion: 0.18
@@ -1591,13 +1706,13 @@ Nodes (21): Feature: push notifications, crc32(), CRC_TABLE, dosTime(), exportAl
 Cohesion: 0.47
 Nodes (6): addDays(), courseDates(), nextMap(), pad(), todayStr(), ymd()
 
-### Community 382 - "protocol.ts"
-Cohesion: 0.11
-Nodes (11): DirectoryDiskSink, sanitizeFileName(), BlobChunkSink, ChunkSink, delay(), FileProgressState, ReadableFileSource, ReceivedFileResult (+3 more)
+### Community 382 - "DirectoryDiskSink"
+Cohesion: 0.14
+Nodes (6): DirectoryDiskSink, sanitizeFileName(), BlobChunkSink, ChunkSink, ReceivedFileResult, TransferFileMeta
 
 ### Community 383 - "sdk-preview.test.ts"
-Cohesion: 0.05
-Nodes (26): ADR 0023: Teams, data shared with chosen people, Alternatives considered, Consequences, Context, Decision, Feature: accessibility pass, Feature: search, filters and sorting, Feature: teams (data mode `team`) (+18 more)
+Cohesion: 0.09
+Nodes (8): Feature: search, filters and sorting, Phase 1a design, Client, Global, Query, Result, Row, source
 
 ### Community 384 - "ADR 0003: Construction prompts, app kit and the suite build order"
 Cohesion: 0.25
@@ -1611,9 +1726,9 @@ Nodes (6): Die drei Rollen, Erneute Bestätigung (Step-up), Gemeinsames Konto, N
 Cohesion: 0.12
 Nodes (16): build, command, output, data, mode, description, i18n, default (+8 more)
 
-### Community 387 - "groups.ts"
-Cohesion: 0.16
-Nodes (12): bad(), body(), call(), COLOR, ERRORS, eventSchema, groups, memberSchema (+4 more)
+### Community 387 - "createToolpathView"
+Cohesion: 0.14
+Nodes (26): basis(), project(), projectWith(), VIEW_PRESETS, clamp(), createToolpathView(), applyColours(), computeFitZoom() (+18 more)
 
 ### Community 388 - "20261126090000_instance_settings.sql"
 Cohesion: 0.33
@@ -1633,7 +1748,7 @@ Nodes (9): 0. What you need, 1. Install, 2. First steps, 3. Daily use, 4. Other 
 
 ### Community 396 - "sdk/src/config.ts"
 Cohesion: 0.09
-Nodes (22): AppleCalendarSyncSettings, AppleCalendarSyncState, AppleError, createApple(), config, TokenSource, ADR-0033, assertConfig() (+14 more)
+Nodes (23): assertConfig(), loadConfig(), MininodeConfig, REQUIRED, createGame(), GameOutcome, GameStats, LeaderboardRow (+15 more)
 
 ### Community 397 - "env.sh"
 Cohesion: 0.31
@@ -1723,9 +1838,9 @@ Nodes (4): Download, Make a release, Releases and downloads, Which operating sys
 Cohesion: 0.50
 Nodes (4): Steps, Troubleshooting, Variant 3: Cloudflare and a home server, What the home server can be
 
-### Community 420 - "host.test.ts"
-Cohesion: 0.22
-Nodes (10): bool, DesktopConfig, loadConfig(), schema, env, CRONS, due(), startScheduler() (+2 more)
+### Community 420 - "createApp"
+Cohesion: 0.11
+Nodes (16): createApp(), Deps, isPlatformOrigin(), originMatchesApp(), problem(), UserKeys, costMicro(), ModelPatch (+8 more)
 
 ### Community 421 - "detail.js"
 Cohesion: 0.52
@@ -1744,24 +1859,24 @@ Cohesion: 0.50
 Nodes (4): License, MiniNode, Repository, Start here
 
 ### Community 438 - "compose"
-Cohesion: 0.19
-Nodes (10): briefSection(), changeText(), compose(), pointerPrompt(), taskIntro(), prompt(), title(), Feature: notes and text editing (+2 more)
+Cohesion: 0.23
+Nodes (12): briefSection(), changeText(), compactReference(), compose(), designText(), pointerPrompt(), reference(), specSection() (+4 more)
 
 ### Community 439 - "20261125090000_ai_models.sql"
 Cohesion: 0.33
 Nodes (4): platform.ai_models_stamp, ai_models_stamp, platform.ai_models, auth.users
 
-### Community 440 - "src/google.ts"
-Cohesion: 0.21
-Nodes (8): CalendarSyncSettings, CalendarSyncState, createGoogle(), GoogleError, config, TokenSource, ADR-0004, ADR-0010
+### Community 440 - "userkeys.test.ts"
+Cohesion: 0.11
+Nodes (25): userKeysFor(), aad(), AUTH_CODE_PATTERN, checkOpenAiKey(), decryptKey(), encryptKey(), exchangeOpenRouterCode(), fromBase64() (+17 more)
 
 ### Community 441 - "ADR 0029: Apps as ZIP files, apps from a GitHub link, and automatic app updates"
 Cohesion: 0.40
 Nodes (4): ADR 0029: Apps as ZIP files, apps from a GitHub link, and automatic app updates, Consequences, Context, Decision
 
-### Community 442 - "crc32.ts"
-Cohesion: 0.20
-Nodes (10): App(), hosted_data_transport_src_index, rootEl, computeCrc32(), crc32Fallback(), Crc32WasmExports, CRC_TABLE, initCrc32FromBytes() (+2 more)
+### Community 442 - "sculta.ts"
+Cohesion: 0.16
+Nodes (22): script, scultaTools(), ADR-0035, unit, RECIPES, TOPICS, aiErrorKey(), EXAMPLES (+14 more)
 
 ### Community 443 - "ADR 0031: Admins write readonly apps, and the AI models are set in Verwaltung"
 Cohesion: 0.40
@@ -1780,24 +1895,24 @@ Cohesion: 0.33
 Nodes (3): pg_policies, platform.readonly_admin_policies(), platform.apps
 
 ### Community 447 - "createMininode"
-Cohesion: 0.10
-Nodes (13): appSchema(), createMininode(), leavePage(), ADR-0032, config, ADR-0005, user, config (+5 more)
+Cohesion: 0.08
+Nodes (16): appSchema(), createMininode(), config, ADR-0005, user, ConflictTargets, createTableRemote(), createTables() (+8 more)
 
-### Community 448 - "print.js"
-Cohesion: 0.42
-Nodes (8): bounds(), PAPERS, SCALES, esc(), fitScale(), scaleFactor(), sheetSize(), sheetSvg()
+### Community 448 - "rechnungen/js/app.js"
+Cohesion: 0.15
+Nodes (22): bannerEl, boot(), currentView(), main, params(), render(), renderBanner(), renderShell() (+14 more)
 
 ### Community 450 - "ADR 0022: Lists are tables, kv is for settings"
 Cohesion: 0.33
 Nodes (5): ADR 0022: Lists are tables, kv is for settings, Alternatives considered, Consequences, Context, Decision
 
-### Community 451 - "desktop-host/src/main.ts"
-Cohesion: 0.22
-Nodes (8): appFile, InstalledApp, installedApps(), applyApps(), apps, config, mf, served
+### Community 451 - "analyze.js"
+Cohesion: 0.11
+Nodes (20): analyze(), AXES, CANNED, DEFAULT_MAX_MOVES, dialectOf(), dist3(), E, F (+12 more)
 
 ### Community 457 - "ki-proxy.md"
-Cohesion: 0.33
-Nodes (5): Einrichten, Modelle aktuell halten (ADR 0031), Verwaltung → KI-Proxy, Was der Proxy prüft, Websuche (ADR 0024)
+Cohesion: 0.29
+Nodes (6): Einrichten, Kostenlose, günstige und Flaggschiff-Modelle (ADR 0036), Modelle aktuell halten (ADR 0031), Verwaltung → KI-Proxy, Was der Proxy prüft, Websuche (ADR 0024)
 
 ### Community 458 - "Decision"
 Cohesion: 0.20
@@ -1807,9 +1922,9 @@ Nodes (9): 1. App identity from the browser origin, 3. Collections (Sammlungen),
 Cohesion: 0.50
 Nodes (3): HeatLayerOptions, leaflet, ref_leaflet
 
-### Community 460 - "ref_playwright_test"
-Cohesion: 0.25
-Nodes (3): person, ADR-0005, ref_playwright_test
+### Community 460 - "createUser"
+Cohesion: 0.15
+Nodes (5): CORS, ADR-0019, now, ADR-0005, createUser()
 
 ### Community 463 - "kit/i18n.test.ts"
 Cohesion: 0.31
@@ -1825,19 +1940,23 @@ Nodes (17): ALIGNMENT, applyFormat(), baseMatrix(), bch(), BLOCKS_M, chooseVersi
 
 ### Community 468 - "solid.js"
 Cohesion: 0.07
-Nodes (62): App type: tracker and health, box2(), chainLines(), depthBuffer(), FEATURE_COS, generateViews(), meshEdges(), onSegment() (+54 more)
+Nodes (65): App type: tracker and health, currentMesh(), exportMesh(), partMesh(), persist(), box2(), chainLines(), depthBuffer() (+57 more)
 
-### Community 473 - "write"
-Cohesion: 0.18
-Nodes (9): ADR 0004: Google services (Gmail, Calendar) for hosted apps, Consequences, Context, Decision, Limits, `mininode.json`, Feature: shared suite data (ADR 0002), Anfrage, Genehmigung, Priorität (+1 more)
+### Community 473 - "You are building an app for MiniNode"
+Cohesion: 0.11
+Nodes (16): ADR 0004: Google services (Gmail, Calendar) for hosted apps, Consequences, Context, Decision, Limits, Before you hand it over, Design guidance, Hard rules (+8 more)
 
 ### Community 474 - "PdfCraft"
 Cohesion: 0.33
 Nodes (5): Data, How it is built, Origin, PdfCraft, Updating
 
-### Community 476 - "You are building an app for MiniNode"
-Cohesion: 0.25
-Nodes (7): Before you hand it over, Design guidance, Hard rules, MiniNode app spec (specVersion 1), Tables (the default for lists), The SDK, You are building an app for MiniNode
+### Community 475 - "Hypervisor"
+Cohesion: 0.14
+Nodes (7): Hypervisor, ADR 0037: People's own AI keys, Consequences, Context, Decision, Not built, Sign in with OpenRouter
+
+### Community 476 - "dialects.js"
+Cohesion: 0.13
+Nodes (18): bambuOnly, canned, commandName(), common, DIALECTS, fanucOnly, fdm, fdmExtra (+10 more)
 
 ### Community 477 - "rechnungen/mininode.json"
 Cohesion: 0.12
@@ -1847,17 +1966,17 @@ Nodes (16): access, default, data, mode, description, google, gmail, i18n (+8 mo
 Cohesion: 0.22
 Nodes (8): Aufbau, Bilder, Farben und Orte auf der Karte, Der Kalender, Geburtstage (Aether Notes → Kalender, Wunschliste), Google und Apple Kalender, Gruppenkalender (ADR 0034), Karte und Wege, SDK
 
-### Community 479 - "ExternalApiError"
-Cohesion: 0.29
-Nodes (5): ADR 0014: API keys: site-wide or personal, Consequences, Context, Decision, ExternalApiError
+### Community 479 - "ADR 0014: API keys: site-wide or personal"
+Cohesion: 0.40
+Nodes (4): ADR 0014: API keys: site-wide or personal, Consequences, Context, Decision
 
-### Community 480 - "WordCraft"
-Cohesion: 0.29
-Nodes (6): Data, Open points, Origin, Requirements, Updating, WordCraft
+### Community 480 - "playbooks/README.md"
+Cohesion: 0.14
+Nodes (10): Playbook: Google AI Studio export, Playbook: Claude artifact, Common steps (every playbook ends here), Playbook: any other stack with a Dockerfile, Playbook: native program (Windows / Android), Playbook: Next.js, Playbook: Node server (runs on the physical server), Playbook: Python server (runs on the physical server) (+2 more)
 
 ### Community 481 - "CAD"
 Cohesion: 0.29
-Nodes (6): CAD, Code, Data, Performance (without losing quality), Try it, What it does
+Nodes (6): CAD, Code, Data, G-code, Performance (without losing quality), Try it
 
 ### Community 482 - "FilmCraft"
 Cohesion: 0.33
@@ -1867,13 +1986,17 @@ Nodes (5): Data, FilmCraft, How it is built, Origin, Updating
 Cohesion: 0.19
 Nodes (14): app_rechnungen.freeze_issued, app_rechnungen.customers, app_rechnungen.history, app_rechnungen.invoices, app_rechnungen.items, app_rechnungen.payments, customers_touch, history_touch (+6 more)
 
+### Community 484 - "sculta/mininode.json"
+Cohesion: 0.10
+Nodes (20): access, default, ai, maxOutputTokens, models, monthlyBudgetEur, search, data (+12 more)
+
 ### Community 485 - "generate-short-spec.ts"
 Cohesion: 0.33
 Nodes (5): body, match, source, target, text
 
 ### Community 486 - "cad.md"
-Cohesion: 0.40
-Nodes (4): Baugruppen, Import und Export, KI-Assistent, Zeichnen und modellieren
+Cohesion: 0.25
+Nodes (7): Baugruppen, G-Code-Editor, Grenzen, Import und Export, KI-Assistent, Was geprüft ist und was nicht, Zeichnen und modellieren
 
 ### Community 487 - "fahrzeuge.brief.md"
 Cohesion: 0.33
@@ -1883,21 +2006,21 @@ Nodes (5): Data and AI settings, Maintenance tracking, Parts list and shopping, 
 Cohesion: 0.26
 Nodes (15): act(), board, build(), cellLabel(), chooseLevel(), clock, ended(), levelButton() (+7 more)
 
-### Community 490 - "ref_node_child_process"
-Cohesion: 0.29
-Nodes (11): appsFromPaths(), appsToDeploy(), builtFromSource(), changedApps(), docsOrTests(), git(), RUNTIME_PATHS, SHARED_PATHS (+3 more)
+### Community 490 - "ref_node_path"
+Cohesion: 0.07
+Nodes (26): ENTRIES, REPO, Pack, appsFromPaths(), appsToDeploy(), builtFromSource(), changedApps(), docsOrTests() (+18 more)
 
-### Community 492 - "portal/src/main.tsx"
-Cohesion: 0.06
-Nodes (42): AdminLayout(), euro(), EXTERNAL, KNOWLEDGE, LINKS, useMissingKeys(), ALIASES, BudgetRow (+34 more)
+### Community 492 - "AdminLayout.tsx"
+Cohesion: 0.11
+Nodes (19): AdminLayout(), EXTERNAL, KNOWLEDGE, LINKS, useMissingKeys(), Bar(), gb(), mb() (+11 more)
 
 ### Community 493 - "MiniNode App Kit: design system for hosted apps"
 Cohesion: 0.13
 Nodes (13): 10. Do not, 11. Checklist before handover, 1. How an app uses the kit, 2. Principles, 4. Dark mode, 6. Components, 7. Screen patterns, 8. Copy (+5 more)
 
-### Community 494 - "MuseScore Studio"
-Cohesion: 0.20
-Nodes (9): Data, MuseScore Studio, Origin, Plugins, Requirements, Sound library, State, The page (`web/`) (+1 more)
+### Community 494 - "types/index.ts"
+Cohesion: 0.23
+Nodes (16): StarRating(), StarRatingProps, ApiSearchResult, SearchCategoryTarget, SearchSortBy, BookChapter, BookSubtype, BookVolume (+8 more)
 
 ### Community 495 - "i18n.js"
 Cohesion: 0.15
@@ -1911,9 +2034,9 @@ Nodes (7): 3. Tokens, Accents (`data-accent`), Category colours (`data-cat`), Ch
 Cohesion: 0.29
 Nodes (6): Ausstellen, stornieren, bezahlt, Erinnerungen, Erste Schritte, Gut zu wissen, PDF, QR-Code und E-Mail, Statistik und Jahresexport
 
-### Community 498 - "createUser"
-Cohesion: 0.33
-Nodes (3): createUser(), CORS, ADR-0020
+### Community 498 - "Kalender: finish Google sync, Apple (iCloud) sync, group calendars"
+Cohesion: 0.12
+Nodes (14): Provider, 1. Google: finish, 2. Apple (iCloud) two-way sync — new ADR 0033, 3. Group calendars, Anti-goals (a failure even if it technically works), Approaches considered, Built differently than drafted (recorded in ADR 0033 and 0034), Constraints (+6 more)
 
 ### Community 499 - "Aether Notes"
 Cohesion: 0.33
@@ -1931,41 +2054,425 @@ Nodes (4): ADR 0034: Group calendars in the Kalender, Consequences, Context, Dec
 Cohesion: 0.40
 Nodes (4): Try it, Typetrainer, What it does, What it stores
 
+### Community 507 - "wunschliste.spec.ts"
+Cohesion: 0.29
+Nodes (3): people, PHOTO, ref_node_zlib
+
 ### Community 508 - "Data Transport"
 Cohesion: 0.33
 Nodes (5): Ausprobieren & Entwicklung, Data Transport, Datenspeicherung, Einbau in MiniNode, Funktionsweise
 
-### Community 509 - "Overlay.tsx"
-Cohesion: 0.40
-Nodes (4): onKey(), Overlay(), OverlayProps, stack
+### Community 509 - "models.ts"
+Cohesion: 0.15
+Nodes (16): BuiltinAlias, catalog, createModelCache(), DEFAULT_CATALOG, ModelAlias, ModelRow, patchFromRows(), ProviderKind (+8 more)
 
-### Community 510 - "render.test.js"
-Cohesion: 0.70
-Nodes (4): boot(), FILES, read(), translator()
+### Community 510 - "App"
+Cohesion: 0.20
+Nodes (16): App(), bootstrap(), avatarFor(), cleanIban(), cleanPayPalHandle(), formatIban(), generateBankingQrSvg(), generateEpcPayload() (+8 more)
 
 ### Community 511 - "setValue"
 Cohesion: 0.50
 Nodes (5): enter(), isSolved(), setValue(), snap(), toggleNote()
 
+### Community 513 - "docs-corpus.test.js"
+Cohesion: 0.14
+Nodes (13): DOC_IDS, buildDocsIndex(), DOCS_DIR, LANGS, loadDocs(), parseDoc(), value(), de (+5 more)
+
+### Community 514 - "sync.ts"
+Cohesion: 0.18
+Nodes (13): ProxyEnv, CatalogRow, fetchCatalog(), itemSchema, listSchema, parseModelList(), perMillion(), readCapped() (+5 more)
+
+### Community 515 - "splits.ts"
+Cohesion: 0.25
+Nodes (13): allocate(), balancesInCents(), expenseShares(), formatMoney(), fromCents(), parseAmount(), participantsOf(), suggestTransfers() (+5 more)
+
+### Community 516 - "File Structure"
+Cohesion: 0.12
+Nodes (15): CAD G-code editor, simulator and AI (phase 1a) Implementation Plan, File Structure, Global Constraints, Review Focus, Self-review, Task 10: Workspace integration, Task 12: Documentation, wiki, status, review, Task 1: Line parser (+7 more)
+
+### Community 517 - "bill-the-splitter/src/App.tsx"
+Cohesion: 0.27
+Nodes (13): CATEGORIES, INITIAL_ACTIVITIES, INITIAL_EXPENSES, INITIAL_GROUPS, INITIAL_MEMBERS, INITIAL_SETTLEMENTS, ActivityLog, Expense (+5 more)
+
+### Community 518 - "code.js"
+Cohesion: 0.24
+Nodes (14): cap(), CLASSES, codeText(), fill(), fn(), ident(), JAVA, names() (+6 more)
+
+### Community 519 - "highlight.js"
+Cohesion: 0.17
+Nodes (11): Conventions worth knowing, Open and proposed work, Start here, Status and handoff, Waiting on the owner, Working in this repository (cloud sessions), AXES, highlightLine() (+3 more)
+
+### Community 520 - "Review Focus"
+Cohesion: 0.14
+Nodes (13): Global Constraints, Kalender: Google finish, Apple sync, group calendars — Implementation Plan, Review Focus, Task 10: Groups UI in the Kalender, Task 11: Docs and review, Task 1: Google audit and fixes, Task 2: Provider-neutral sync tables (migration), Task 3: iCalendar mapping (`apps/api/src/lib/ical.ts`) (+5 more)
+
+### Community 521 - "platform.gcal_push_plan"
+Cohesion: 0.19
+Nodes (13): platform.gcal_apply(), platform.gcal_push_plan(), false, platform.app_kv, platform.app_type_grants, platform.apps, platform.collection_members, platform.collections (+5 more)
+
+### Community 522 - "gcode-analyze.test.js"
+Cohesion: 0.18
+Nodes (10): bambu, centredOn(), cnc, fast, grbl, linuxcnc, lowrider, marlin (+2 more)
+
+### Community 523 - "8. Platform SDK (`@mininode/sdk`)"
+Cohesion: 0.20
+Nodes (9): Construction prompt library, App-Kit (`packages/ui`), Lokal entwickeln, SDK (`packages/sdk`), offline(), chat(), json(), role() (+1 more)
+
+### Community 524 - "agent.test.js"
+Cohesion: 0.36
+Nodes (9): buildSystem(), cleanHistory(), extractScript(), extractTopics(), runAgent(), scriptRules(), stripCode(), userTurn() (+1 more)
+
+### Community 525 - "start"
+Cohesion: 0.45
+Nodes (12): download(), el(), start(), ask(), evaluate(), renderLint(), renderMessages(), renderParts() (+4 more)
+
+### Community 526 - "20261210100000_agent_tokens.sql"
+Cohesion: 0.24
+Nodes (7): agent_tokens_user_idx, platform.agent_scope_clean(), platform.agent_token_verify(), platform.agent_tokens, auth.users, platform.app_grants, platform.apps
+
+### Community 527 - "002_gcode.sql"
+Cohesion: 0.31
+Nodes (9): app_cad.projects, app_cad.gcode_files, app_cad.machines, gcode_files_machine_id_idx, gcode_files_project_id_idx, gcode_files_touch, machines_touch, auth.users (+1 more)
+
+### Community 528 - "openai.test.ts"
+Cohesion: 0.24
+Nodes (9): fallbackChain(), retryable(), entry(), provider, request(), row(), run(), target (+1 more)
+
+### Community 529 - "ADR 0023: Teams, data shared with chosen people"
+Cohesion: 0.22
+Nodes (8): ADR 0023: Teams, data shared with chosen people, Alternatives considered, Consequences, Context, Decision, Feature: teams (data mode `team`), rename(), members()
+
+### Community 530 - "CAD: G-code editor, AI that builds parts, professional CAD features"
+Cohesion: 0.20
+Nodes (9): Approaches (kernel), CAD: G-code editor, AI that builds parts, professional CAD features, Constraints, Goals, Intent, Left to the builder, Non-goals and anti-goals, Open for the owner (+1 more)
+
+### Community 531 - "parseLine"
+Cohesion: 0.38
+Nodes (7): isDigit(), isLetter(), isSpace(), MAX_LINE_LENGTH, parseLine(), parseProgram(), scanNumber()
+
+### Community 532 - "App"
+Cohesion: 0.25
+Nodes (6): App(), accountName(), cancelMiniNodeReminder(), scheduleMiniNodeReminder(), Development, @mininode/sdk
+
+### Community 533 - "code.ts"
+Cohesion: 0.33
+Nodes (8): ALLOWED_SET, buildChannelTopic(), CODE_ALPHABET, CODE_LENGTH, deriveSafetyCode(), extractCodeFromSearch(), isValidTransferCode(), normalizeCode()
+
+### Community 534 - "portal/vite.config.ts"
+Cohesion: 0.39
+Nodes (3): instanceDefines(), wikiSources(), trimForWiki()
+
+### Community 535 - "sculta/db/001_init.sql"
+Cohesion: 0.39
+Nodes (7): app_sculta.messages, app_sculta.projects, messages_project_id_idx, messages_touch, projects_touch, auth.users, platform.touch_updated_at
+
+### Community 536 - "sculta/js/store.js"
+Cohesion: 0.25
+Nodes (4): createStore(), DEFAULT_SETTINGS, MESSAGE_COLUMNS, PROJECT_COLUMNS
+
+### Community 537 - "ueberblick.md"
+Cohesion: 0.29
+Nodes (6): Die Teile im Überblick, Die wichtigsten Ideen, Drei Varianten, Was du damit tust, Was es kostet, Wo es weitergeht
+
+### Community 538 - "gcode-lint.test.js"
+Cohesion: 0.33
+Nodes (5): LINT_CODES, bambu, brief(), lowrider, only()
+
+### Community 539 - "Sculta"
+Cohesion: 0.29
+Nodes (6): Data, How the AI uses it, Open points, Origin, Sculta, Upstream docs
+
+### Community 540 - "mcp/src/worker.ts"
+Cohesion: 0.40
+Nodes (5): McpEnv, supabaseDeps(), app, appTools, hosted_sculta_vendor_sculta
+
+### Community 541 - "ADR 0036: AI providers: free first, flagship by the meter"
+Cohesion: 0.33
+Nodes (5): Addendum: finding models (2026-12-11), ADR 0036: AI providers: free first, flagship by the meter, Consequences, Context, Decision
+
+### Community 542 - "translations.ts"
+Cohesion: 0.33
+Nodes (4): hosted_bill_the_splitter_public_i18n_de, hosted_bill_the_splitter_public_i18n_en, AppTranslations, TRANSLATIONS
+
+### Community 543 - "de/ai-gcode.md"
+Cohesion: 0.33
+Nodes (5): Du bestätigst, Gute Gewohnheiten, So fragst du, Was er weiß, Wie er ändert
+
+### Community 544 - "de/editor.md"
+Cohesion: 0.33
+Nodes (5): Bearbeiten, Diagnosen, Maschine und Dialekt, Rückgängig und die KI, Tipps
+
+### Community 545 - "de/simulator.md"
+Cohesion: 0.33
+Nodes (5): Große Programme, Kamera, Vor dem Lauf nutzen, Was du siehst, Wie die Zeit geschätzt wird
+
+### Community 546 - "de/units-distance.md"
+Cohesion: 0.33
+Nodes (5): Ebene: G17, G18, G19, Einheiten: G20 und G21, Maschinenkoordinaten: G53, Maßangabe: G90 und G91, Nullpunkte
+
+### Community 547 - "en/ai-gcode.md"
+Cohesion: 0.33
+Nodes (5): Good habits, How it edits, How to ask, What it knows, You confirm
+
+### Community 548 - "en/editor.md"
+Cohesion: 0.33
+Nodes (5): Diagnostics, Editing, Machine and dialect, Tips, Undo and the AI
+
+### Community 549 - "en/simulator.md"
+Cohesion: 0.33
+Nodes (5): Camera, How the time is estimated, Large programs, Use it before you run, What you see
+
+### Community 550 - "en/units-distance.md"
+Cohesion: 0.33
+Nodes (5): Distance mode: G90 and G91, Machine coordinates: G53, Plane: G17, G18, G19, Units: G20 and G21, Work offsets
+
+### Community 551 - "session-cookie.test.ts"
+Cohesion: 0.40
+Nodes (3): cookieSessionUserId(), session, ADR-0005
+
+### Community 552 - "20261210090000_ai_providers.sql"
+Cohesion: 0.33
+Nodes (4): platform.ai_providers_stamp, ai_providers_stamp, platform.ai_providers, auth.users
+
+### Community 553 - "frame-check.test.ts"
+Cohesion: 0.50
+Nodes (4): frameable(), sourceMatches(), html(), portal
+
+### Community 554 - "agenten.md"
+Cohesion: 0.40
+Nodes (4): Grenzen, Token anlegen, Verbinden, Was der Agent sieht
+
+### Community 556 - "de/bambu-a2l.md"
+Cohesion: 0.40
+Nodes (4): Bauraum, Herstellerbefehle, Praktische Hinweise, Woher der G-Code kommt
+
+### Community 557 - "de/export.md"
+Cohesion: 0.40
+Nodes (4): Bevor du sendest, Byte für Byte, Dateiname und Endung, Zeilenenden
+
+### Community 558 - "de/fdm-basics.md"
+Cohesion: 0.40
+Nodes (4): Extrusion (E), Referenzfahrt und Grenzen, Temperaturen, Typischer Start
+
+### Community 559 - "de/fluidnc-lowrider.md"
+Cohesion: 0.40
+Nodes (4): Dialekt, Die Maschine, Köpfe, Praktische Hinweise
+
+### Community 560 - "de/g2-g3.md"
+Cohesion: 0.40
+Nodes (4): Ebenen und Helix, Häufige Fehler, Mittelpunkt mit I und J, Radius R
+
+### Community 561 - "de/gcode-basics.md"
+Cohesion: 0.40
+Nodes (4): Beispiel, Kommentare, Nützliche Befehle, Wörter
+
+### Community 562 - "de/lint-arc_no_center.md"
+Cohesion: 0.40
+Nodes (4): Beispiel, So behebst du es, Warum es wichtig ist, Was es bedeutet
+
+### Community 563 - "de/lint-arc_radius_mismatch.md"
+Cohesion: 0.40
+Nodes (4): Beispiel, So behebst du es, Warum es wichtig ist, Was es bedeutet
+
+### Community 564 - "de/lint-bad_number.md"
+Cohesion: 0.40
+Nodes (4): Beispiel, So behebst du es, Warum es wichtig ist, Was es bedeutet
+
+### Community 565 - "de/lint-c_axis_limit.md"
+Cohesion: 0.40
+Nodes (4): Beispiel, So behebst du es, Warum es wichtig ist, Was es bedeutet
+
+### Community 566 - "de/lint-duplicate_word.md"
+Cohesion: 0.40
+Nodes (4): Beispiel, So behebst du es, Warum es wichtig ist, Was es bedeutet
+
+### Community 567 - "de/lint-extrude_cold.md"
+Cohesion: 0.40
+Nodes (4): Beispiel, So behebst du es, Warum es wichtig ist, Was es bedeutet
+
+### Community 568 - "de/lint-feed_missing.md"
+Cohesion: 0.40
+Nodes (4): Beispiel, So behebst du es, Warum es wichtig ist, Was es bedeutet
+
+### Community 569 - "de/lint-feed_too_high.md"
+Cohesion: 0.40
+Nodes (4): Beispiel, So behebst du es, Warum es wichtig ist, Was es bedeutet
+
+### Community 570 - "de/lint-no_homing.md"
+Cohesion: 0.40
+Nodes (4): Beispiel, So behebst du es, Warum es wichtig ist, Was es bedeutet
+
+### Community 571 - "de/lint-out_of_bounds.md"
+Cohesion: 0.40
+Nodes (4): Beispiel, So behebst du es, Warum es wichtig ist, Was es bedeutet
+
+### Community 572 - "de/lint-rapid_below_zero.md"
+Cohesion: 0.40
+Nodes (4): Beispiel, So behebst du es, Warum es wichtig ist, Was es bedeutet
+
+### Community 573 - "de/lint-spindle_off_cut.md"
+Cohesion: 0.40
+Nodes (4): Beispiel, So behebst du es, Warum es wichtig ist, Was es bedeutet
+
+### Community 574 - "de/lint-spindle_range.md"
+Cohesion: 0.40
+Nodes (4): Beispiel, So behebst du es, Warum es wichtig ist, Was es bedeutet
+
+### Community 575 - "de/lint-too_large.md"
+Cohesion: 0.40
+Nodes (4): Beispiel, So behebst du es, Warum es wichtig ist, Was es bedeutet
+
+### Community 576 - "de/lint-unknown_command.md"
+Cohesion: 0.40
+Nodes (4): Beispiel, So behebst du es, Warum es wichtig ist, Was es bedeutet
+
+### Community 577 - "de/lint-unsupported_in_dialect.md"
+Cohesion: 0.40
+Nodes (4): Beispiel, So behebst du es, Warum es wichtig ist, Was es bedeutet
+
+### Community 578 - "en/bambu-a2l.md"
+Cohesion: 0.40
+Nodes (4): Build volume, Practical advice, Vendor commands, Where the G-code comes from
+
+### Community 579 - "en/export.md"
+Cohesion: 0.40
+Nodes (4): Before you send it, Byte for byte, File name and extension, Line endings
+
+### Community 580 - "en/fdm-basics.md"
+Cohesion: 0.40
+Nodes (4): Extrusion (E), Homing and bounds, Temperatures, Typical start
+
+### Community 581 - "en/fluidnc-lowrider.md"
+Cohesion: 0.40
+Nodes (4): Dialect, Heads, Practical advice, The machine
+
+### Community 582 - "en/g2-g3.md"
+Cohesion: 0.40
+Nodes (4): Centre offsets I and J, Common mistakes, Planes and helix, Radius R
+
+### Community 583 - "en/gcode-basics.md"
+Cohesion: 0.40
+Nodes (4): Comments, Example, Useful commands, Words
+
+### Community 584 - "en/lint-arc_no_center.md"
+Cohesion: 0.40
+Nodes (4): Example, How to fix, What it means, Why it matters
+
+### Community 585 - "en/lint-arc_radius_mismatch.md"
+Cohesion: 0.40
+Nodes (4): Example, How to fix, What it means, Why it matters
+
+### Community 586 - "en/lint-bad_number.md"
+Cohesion: 0.40
+Nodes (4): Example, How to fix, What it means, Why it matters
+
+### Community 587 - "en/lint-c_axis_limit.md"
+Cohesion: 0.40
+Nodes (4): Example, How to fix, What it means, Why it matters
+
+### Community 588 - "en/lint-duplicate_word.md"
+Cohesion: 0.40
+Nodes (4): Example, How to fix, What it means, Why it matters
+
+### Community 589 - "en/lint-extrude_cold.md"
+Cohesion: 0.40
+Nodes (4): Example, How to fix, What it means, Why it matters
+
+### Community 590 - "en/lint-feed_missing.md"
+Cohesion: 0.40
+Nodes (4): Example, How to fix, What it means, Why it matters
+
+### Community 591 - "en/lint-feed_too_high.md"
+Cohesion: 0.40
+Nodes (4): Example, How to fix, What it means, Why it matters
+
+### Community 592 - "en/lint-no_homing.md"
+Cohesion: 0.40
+Nodes (4): Example, How to fix, What it means, Why it matters
+
+### Community 593 - "en/lint-out_of_bounds.md"
+Cohesion: 0.40
+Nodes (4): Example, How to fix, What it means, Why it matters
+
+### Community 594 - "en/lint-rapid_below_zero.md"
+Cohesion: 0.40
+Nodes (4): Example, How to fix, What it means, Why it matters
+
+### Community 595 - "en/lint-spindle_off_cut.md"
+Cohesion: 0.40
+Nodes (4): Example, How to fix, What it means, Why it matters
+
+### Community 596 - "en/lint-spindle_range.md"
+Cohesion: 0.40
+Nodes (4): Example, How to fix, What it means, Why it matters
+
+### Community 597 - "en/lint-too_large.md"
+Cohesion: 0.40
+Nodes (4): Example, How to fix, What it means, Why it matters
+
+### Community 598 - "en/lint-unknown_command.md"
+Cohesion: 0.40
+Nodes (4): Example, How to fix, What it means, Why it matters
+
+### Community 599 - "en/lint-unsupported_in_dialect.md"
+Cohesion: 0.40
+Nodes (4): Example, How to fix, What it means, Why it matters
+
+### Community 600 - "sculta.md"
+Cohesion: 0.50
+Nodes (3): Benutzen, Für KI-Agenten im Repository, Gut zu wissen
+
+### Community 601 - "bill-the-splitter/src/main.tsx"
+Cohesion: 0.50
+Nodes (3): hosted_bill_the_splitter_src_index, ref_fontsource_variable_geist, ref_fontsource_variable_inter
+
+### Community 602 - "de/feed.md"
+Cohesion: 0.50
+Nodes (3): Override, Regeln, Vorschub wählen
+
+### Community 603 - "de/g0-g1.md"
+Cohesion: 0.50
+Nodes (3): G0: Eilgang, G1: Vorschubbewegung, Tipps
+
+### Community 604 - "de/spindle.md"
+Cohesion: 0.50
+Nodes (3): Befehle, Grenzen, Sicherheit
+
+### Community 605 - "en/feed.md"
+Cohesion: 0.50
+Nodes (3): Choosing a feed, Override, Rules
+
+### Community 606 - "en/g0-g1.md"
+Cohesion: 0.50
+Nodes (3): G0: rapid move, G1: feed move, Tips
+
+### Community 607 - "en/spindle.md"
+Cohesion: 0.50
+Nodes (3): Commands, Limits, Safety
+
+### Community 608 - "platform.ai_model_catalog"
+Cohesion: 0.67
+Nodes (3): platform.ai_providers, ai_model_catalog_seen_idx, platform.ai_model_catalog
+
 ## Knowledge Gaps
-- **2213 isolated node(s):** `supabase`, `cloudflare-docs`, `context7`, `npx`, `@playwright/mcp` (+2208 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3047 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **156 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **2661 isolated node(s):** `supabase`, `cloudflare-docs`, `context7`, `npx`, `@playwright/mcp` (+2656 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3567 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **164 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `details()` connect `wunschliste/app.js` to `Sportplaner`, `createBirthdayView`, `sort.test.js`, `Typetrainer`?**
-  _High betweenness centrality (0.054) - this node is a cross-community bridge._
+  _High betweenness centrality (0.037) - this node is a cross-community bridge._
 - **Why does `Origin` connect `Sportplaner` to `wunschliste/app.js`?**
-  _High betweenness centrality (0.054) - this node is a cross-community bridge._
+  _High betweenness centrality (0.037) - this node is a cross-community bridge._
 - **Are the 11 inferred relationships involving `mountEditor()` (e.g. with `doRedo()` and `doUndo()`) actually correct?**
   _`mountEditor()` has 11 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 5 inferred relationships involving `t()` (e.g. with `showGcode()` and `tryApply()`) actually correct?**
+  _`t()` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `supabase`, `cloudflare-docs`, `context7` to the rest of the system?**
-  _2213 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _2661 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Suite.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.1437908496732026 - nodes in this community are weakly interconnected._
-- **Should `MapView.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.11561561561561562 - nodes in this community are weakly interconnected._
-- **Should `typetrainer.test.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.07243460764587525 - nodes in this community are weakly interconnected._
+- **Should `gcode/ai.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.05612694681163679 - nodes in this community are weakly interconnected._

@@ -77,6 +77,83 @@ the MiniNode App Kit with the amber accent. Built on MiniNode (not ported from a
   defaults, AI model, categories (rename, colour, order, archive), backup export/import, Papierkorb,
   delete all (type "löschen"), account link and sign-out, reset tips.
 
+## G-code
+
+The third editor mode, "G-Code" (`js/gcode/`, mounted by `workspace.js`), for the owner's two machines.
+Programs are text; nothing is generated or reformatted behind the person's back.
+
+- **Editor:** line numbers, syntax colours, live lint per dialect (error, warning, hint, shown in the
+  gutter, under the code and in the tab "Meldungen"). Files are listed, renamed, deleted, imported and
+  exported per project; saved automatically.
+- **Simulator:** the tab "Werkzeugweg" draws the toolpath in 3D (orbit, top, front, right), coloured by
+  move type, feed or layer, with a slider "Simulation" that steps through the moves and keeps the
+  editor line in sync (click a segment to jump to its line). Estimates: time, path length, extents,
+  cutting length or filament, layers. The time is a planning figure from feeds and acceleration, not a
+  measurement.
+- **Docs:** `docs/{de,en}/*.md` (30 German and English articles: commands, dialects, machines, lint
+  codes) with a generated `docs/index.json`; searchable in the tab "Doku" (BM25 + synonyms + trigram,
+  German and English) and with F1 on the command under the cursor. Articles carry `status: unverified`
+  where the facts are not yet checked against the maker's documentation.
+- **AI (tab "KI"):** the model sees the program (a window of it for long ones) and the lint result and
+  answers with a validated patch (`js/gcode/ai.js`: line edits against the current text, checked
+  against a schema). The app applies the patch to a copy, lints before and after, feeds new errors back
+  for up to three rounds, and shows a diff with the counts. Nothing changes until "Übernehmen" (one
+  undo step; "Trotzdem übernehmen" asks first when the proposal brings new errors; a stale proposal
+  is refused). "Doku fragen" answers from the docs index with sources. Program text is data, never
+  instructions: the prompt wraps it in random markers. Models: `claude-sonnet` (default),
+  `gemini-flash`, `gemini-pro` through the app's manifest aliases.
+- **Export:** byte-exact (`js/gcode/export.js`): no reformatting, no header, no BOM added; only a
+  missing final newline is added, and line breaks become CRLF when the machine says so. File name
+  from the program name (`.gcode` or the dialect's extension). Export with errors asks first.
+
+**Dialects:** `bambu`, `marlin`, `klipper`, `fluidnc`, `grbl`, `linuxcnc`, `fanuc` (Fanuc-like),
+data in `js/gcode/dialects.js` (known commands, parameters, dwell unit, doc ids).
+
+**Machines** (`js/gcode/machines.js`): two built in, copyable and then editable:
+
+- *Bambu Lab A2L* (dialect `bambu`, FDM): build volume 330 x 320 x 325 mm as a starting value.
+- *Lowrider V4 (FluidNC)* (V1 Engineering Lowrider CNC V4, FluidNC with Jackpot3, dialect `fluidnc`):
+  work area X 0..800, Y 0..1250, Z -100..100 mm as a starting value; heads router, laser, otk
+  (oscillating knife on the C axis), tuft, pnp (pick and place), rotary, pyro.
+
+The person adds custom machines in "Maschinen verwalten" (dialect, work area, feeds and acceleration,
+spindle range, heads, line ending), and can import a FluidNC `config.yaml` into the form (it reads
+`max_travel_mm`, `max_rate_mm_per_min` and `acceleration_mm_per_sec2` per axis; the person checks the
+values before saving). The built-in numbers are defaults, not measurements.
+
+**Limits**
+
+- The analysis stops after `DEFAULT_MAX_MOVES` = 1,000,000 moves; the result then has `truncated`
+  set, and the UI says that preview, times and lint cover only the first moves. Analysis runs in a Web
+  Worker (`worker.js`).
+- AI edits work up to `AI_MAX_LINES` = 50,000 lines; above that the AI still answers questions but no
+  patch is applied (`tooLarge`). Up to that size the app lints twice per round on the main thread
+  (about 0.3 s each).
+- The editor keeps a window of at most 2,000 lines in its textarea and virtualises the rest. Ctrl+A,
+  copy, cut, paste and typing after Ctrl+A act on the whole program, not only the window; Tab after
+  Ctrl+A indents the window lines only.
+- Not interpreted: work offsets G54-59, G10, G53, G93, canned-cycle repeats (L), rotary axes A/B.
+- The linter ignores what it cannot know and does not replace a dry run.
+
+**Data** (`db/002_gcode.sql`, private per person): `machines` (name, dialect, `profile` jsonb) and
+`gcode_files` (project, name, dialect, machine or built-in machine id, size). The program text is
+a file in `mn.files` at `projects/<project id>/gcode-<file id>.<ext>`, removed with the project.
+
+**Module map:** pure and tested: `parse.js`, `dialects.js`, `machines.js`, `analyze.js`, `analysis.js`
+(result handling), `lint.js`, `highlight.js`, `editor-model.js`, `projection3d.js`, `export.js`,
+`ai.js`, `ids.js`, and `js/docs/search.js`. UI: `editor.js`, `toolpath.js`, `sheet.js`,
+`machine-form.js`, `docs-panel.js`, `ai-panel.js`, `workspace.js`, with `worker.js` for analysis.
+
+**Tests:** `pnpm --filter @mininode-hosted/cad exec vitest run` (all unit tests, also
+`pnpm --filter @mininode-hosted/cad test`); the docs index is rebuilt with
+`node hosted/cad/scripts/build-docs-index.mjs` (a test fails when the committed `docs/index.json`
+differs); end to end `pnpm e2e e2e/cad.spec.ts` (tests `cad: g-code workspace` and `cad: g-code ai`).
+
+**Not verified yet:** the Bambu and FluidNC command facts and the built-in limits come from memory and
+the owner's plan (the docs say so); `db/002_gcode.sql` was not run through pgTAP in the build session
+(no Docker; CI's database job runs it); the AI loop ran only against fakes, not a real model; no
+program was run on a real machine. The e2e tests could not run in the build session (no Docker); CI runs them.
+
 ## Performance (without losing quality)
 
 - The CSG, smooth normals and model facts are built in a Web Worker (`js/worker.js`, `js/scene.js`),
