@@ -44,6 +44,12 @@ describe('parseLine', () => {
     expect(parseLine('F-100', 1).words[0].value).toBe(-100);
   });
 
+  it('rejects overflowing numbers', () => {
+    const l = parseLine(`G1 X${'9'.repeat(400)}`, 1);
+    expect(l.problems.some((p) => p.kind === 'bad_number')).toBe(true);
+    expect(Number.isNaN(l.words[1].value)).toBe(true);
+  });
+
   it('flags stray characters', () => {
     expect(parseLine('G1 ? X1', 1).problems.map((p) => p.kind)).toEqual(['stray']);
   });

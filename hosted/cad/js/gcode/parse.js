@@ -138,7 +138,7 @@ export function parseLine(text, n) {
         const num = scanNumber(src, j);
         raw = src.slice(j, num.end);
         j = num.end;
-        if (num.ok) value = Number(raw);
+        if (num.ok && Number.isFinite(Number(raw))) value = Number(raw);
         else problems.push({ col: start, kind: 'bad_number' });
       } else {
         problems.push({ col: start, kind: 'bad_number' });
