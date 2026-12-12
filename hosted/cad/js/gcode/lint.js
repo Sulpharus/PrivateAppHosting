@@ -3,7 +3,7 @@
 // text. Tested in test/gcode-lint.test.js.
 
 import { analyze } from './analyze.js';
-import { getDialect, isKnown, knownElsewhere } from './dialects.js';
+import { commandName, getDialect, isKnown, knownElsewhere } from './dialects.js';
 import { parseProgram } from './parse.js';
 
 /**
@@ -49,9 +49,6 @@ function dialectOf(machine) {
   }
 }
 
-/** Canonical command name of a G or M word: letter plus number without padding ('G01' -> 'G1'). */
-const canonical = (letter, value) => `${letter}${Number(value.toFixed(3))}`;
-
 /**
  * @param {string} text
  * @param {Machine} machine
@@ -69,7 +66,7 @@ export function lint(text, machine, analysis) {
 
   /** @param {number} line @param {number} col @param {number} endCol @param {Diagnostic['severity']} severity @param {string} code @param {Record<string, string|number>} [params] */
   const add = (line, col, endCol, severity, code, params = {}) => {
-    const key = `${line}:${col}:${code}`;
+    const key = `${line}:${col}:${code}:${params.axis ?? ''}`;
     if (seen.has(key)) return;
     seen.add(key);
     out.push({ line, col, endCol, severity, code, params });
@@ -98,6 +95,8 @@ export function lint(text, machine, analysis) {
   const extrudeLines = new Set();
   for (const m of a.moves) if (m.kind === 'extrude') extrudeLines.add(m.line);
 
+  /** Lines with G53 or a G38.x probe: moves below zero are intended. */
+  const noRapidCheck = new Set();
   const seenLetter = new Uint8Array(26);
   /** @type {number[]} */
   const touched = [];
@@ -115,7 +114,21 @@ export function lint(text, machine, analysis) {
     for (const slot of touched) seenLetter[slot] = 0;
     touched.length = 0;
 
+    // Free-text commands (M117, M1002) have no words to check; flag letters may be bare.
+    let cmd0;
+    let firstSeen = false;
     for (const w of pl.words) {
+      if ((w.letter !== 'G' && w.letter !== 'M') || w.expr || !Number.isFinite(w.value)) continue;
+      cmd0 = dialect.commands[commandName(w.letter, w.value)];
+      firstSeen = true;
+      break;
+    }
+    if (firstSeen && cmd0?.text) continue;
+    const flags = cmd0?.flags;
+    let unknownG = false;
+
+    for (const w of pl.words) {
+      if (flags && w.raw === '' && !w.expr && flags.includes(w.letter)) continue;
       const ok = !w.expr && Number.isFinite(w.value);
       const slot = w.letter.charCodeAt(0) - 65;
       if (slot >= 0 && slot < 26 && w.letter !== 'G' && w.letter !== 'M') {
@@ -129,10 +142,11 @@ export function lint(text, machine, analysis) {
       if (!ok) continue;
       if (!(w.letter in first)) first[w.letter] = w;
       if (w.letter === 'G' || w.letter === 'M') {
-        const name = canonical(w.letter, w.value);
+        const name = commandName(w.letter, w.value);
         if (w.letter === 'G') gs.push(Math.round(w.value * 10));
         else ms.push(Math.round(w.value));
         if (!isKnown(dialect, name)) {
+          if (w.letter === 'G') unknownG = true;
           if (knownElsewhere(name)) {
             add(n, w.start, w.end, 'error', 'unsupported_in_dialect', {
               command: name,
@@ -142,6 +156,8 @@ export function lint(text, machine, analysis) {
         }
       }
     }
+
+    if (unknownG) continue;
 
     // Modal state, in the order analyze applies it.
     let motionOnLine = false;
@@ -162,6 +178,7 @@ export function lint(text, machine, analysis) {
       }
       if (NO_MOTION.has(g)) suppress = true;
       if (g === 280) homing = true;
+      if (g === 530 || (g >= 382 && g <= 385)) noRapidCheck.add(n);
     }
     const hasAxis = 'X' in first || 'Y' in first || 'Z' in first;
     const moving = !suppress && hasAxis && !(fdm && ms.length > 0 && !motionOnLine);
@@ -268,7 +285,7 @@ export function lint(text, machine, analysis) {
         );
       }
     }
-    if (!fdm && m.kind === 'rapid' && m.to[2] < -EPS) {
+    if (!fdm && m.kind === 'rapid' && m.to[2] < -EPS && !noRapidCheck.has(m.line)) {
       const key = -m.line;
       if (!flagged.has(key)) {
         flagged.add(key);

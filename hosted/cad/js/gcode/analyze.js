@@ -3,7 +3,7 @@
 // Pure and DOM-free so it runs in a Web Worker. Never throws on program text, never emits NaN.
 // Tested in test/gcode-analyze.test.js.
 
-import { getDialect } from './dialects.js';
+import { commandName, getDialect, isKnown } from './dialects.js';
 import { parseLine } from './parse.js';
 
 /**
@@ -333,7 +333,25 @@ export function analyze(text, machine, o = {}) {
     setSlots.length = 0;
     gs.length = 0;
     ms.length = 0;
+    // Dialect data decides: free-text commands (M117, M1002) have no words to interpret, flag
+    // letters (M620 ... A) may be bare, and an unknown G code neither moves nor changes state.
+    /** @type {import('./dialects.js').Command | undefined} */
+    let cmd0;
+    let unknownG = false;
+    let firstSeen = false;
     for (const w of pl.words) {
+      if ((w.letter !== 'G' && w.letter !== 'M') || w.expr || !Number.isFinite(w.value)) continue;
+      const name = commandName(w.letter, w.value);
+      if (!firstSeen) {
+        firstSeen = true;
+        cmd0 = dialect.commands[name];
+      }
+      if (w.letter === 'G' && !isKnown(dialect, name)) unknownG = true;
+    }
+    if (cmd0?.text) continue;
+    const flags = cmd0?.flags;
+    for (const w of pl.words) {
+      if (flags && w.raw === '' && !w.expr && flags.includes(w.letter)) continue;
       const bad = w.expr || !Number.isFinite(w.value) || (w.letter === 'F' && w.value <= 0);
       if (bad) {
         diag('bad_number', 'error', {}, w.start, w.end);
@@ -349,6 +367,8 @@ export function analyze(text, machine, o = {}) {
         setSlots.push(slot);
       }
     }
+
+    if (unknownG) continue;
 
     // Modal settings first, so F, axes and offsets on the same line use them.
     let suppress = false;
@@ -375,6 +395,11 @@ export function analyze(text, machine, o = {}) {
         motionOnLine = true;
       }
       if (NO_MOTION.has(g)) suppress = true;
+      // FDM commands that take axis words as parameters (G29.1 Z-0.04, G30) are not moves.
+      if (fdm && !motionOnLine) {
+        const c = dialect.commands[commandName('G', g / 10)];
+        if (c && c.modal !== 'motion' && c.params.some((p) => 'XYZ'.includes(p))) suppress = true;
+      }
       if (g === 40) dwell = true;
       if (g === 920) g92 = true;
       if (g === 921) offset.fill(0);

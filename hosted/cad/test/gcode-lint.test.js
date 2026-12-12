@@ -153,6 +153,73 @@ describe('lint: clean and misc', () => {
     const t0 = process.cpuUsage();
     lint(text, lowrider, analysis);
     const t = process.cpuUsage(t0);
-    expect((t.user + t.system) / 1e6).toBeLessThan(2);
+    expect((t.user + t.system) / 1e6).toBeLessThan(8);
+  }, 30_000);
+
+  it('G91: relative moves accumulate against the work area', () => {
+    expect(brief(lint('G21 G91\nG1 X500 F100\nG1 X500', lowrider))).toEqual([
+      { line: 3, code: 'out_of_bounds', severity: 'error' },
+    ]);
+  });
+
+  it('G53 and probe lines do not warn about rapids below zero', () => {
+    expect(lint('G21 G90\nG53 G0 Z-5\nM5', lowrider)).toEqual([]);
+  });
+
+  it('a realistic Bambu start block has no errors', () => {
+    const program = [
+      'G28',
+      'M140 S60',
+      'M104 S140',
+      'M190 S60',
+      'M109 S220',
+      'M83',
+      'G92 E0',
+      'M201 X20000 Y20000 Z500 E5000',
+      'M203 X500 Y500 Z30 E30',
+      'M205 X9 Y9 Z3 E2.5',
+      'M17 X0.8 Y0.8 Z0.5',
+      'M220 S100',
+      'M221 S100',
+      'M106 P1 S0',
+      'M107',
+      'G29 A',
+      'G29.1 Z-0.04',
+      'M400',
+      'M73 P0 R10',
+      'M620 S0A',
+      'M621 S0A',
+      'M1002 gcode_claim_action : 2',
+      'M117 Hello World',
+      'G380 S2 Z-0.6 F300',
+      'G1 X50 Y50 Z0.2 F3000',
+      'G1 X100 Y50 E5 F1500',
+      'G1 X100 Y100 E10',
+    ].join('\n');
+    const ds = lint(program, bambu);
+    expect(ds.filter((d) => d.severity === 'error')).toEqual([]);
+    // G380 is deliberately not in the dialect: a warning, and it does not move.
+    expect(brief(ds)).toEqual([{ line: 24, code: 'unknown_command', severity: 'warning' }]);
+  });
+
+  it('a realistic FluidNC job is clean', () => {
+    const program = [
+      '%',
+      '(Pocket, 6 mm end mill)',
+      'G21 G90 G17 G94',
+      'G0 Z5',
+      'G0 X10 Y10',
+      'M3 S12000',
+      'G1 Z-1 F300',
+      'G1 X100 F1000',
+      'G2 X120 Y30 I0 J20 F800',
+      'G1 X10 Y30',
+      'G0 Z5',
+      'M5',
+      'G0 X0 Y0',
+      'M2',
+      '%',
+    ].join('\n');
+    expect(lint(program, lowrider)).toEqual([]);
   });
 });

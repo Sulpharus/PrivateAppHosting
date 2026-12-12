@@ -4,7 +4,7 @@
 
 /**
  * @typedef {'motion'|'plane'|'units'|'distance'|'spindle'|'coolant'|null} Modal
- * @typedef {{ code: string, doc: string, params: string[], required?: string[], modal?: Modal }} Command
+ * @typedef {{ code: string, doc: string, params: string[], required?: string[], modal?: Modal, text?: boolean, flags?: string[] }} Command
  * @typedef {{ id: string, kind: 'fdm'|'cnc', extension: 'gcode'|'nc', dwellUnit: 'ms'|'s', cannedCycles: boolean, commands: Record<string, Command> }} Dialect
  */
 
@@ -27,7 +27,7 @@ export const DOC_IDS = [
  * @param {string} code
  * @param {string} doc
  * @param {string} [params] allowed parameter letters, e.g. 'XYZF'
- * @param {{ required?: string, modal?: Modal }} [extra]
+ * @param {{ required?: string, modal?: Modal, text?: boolean, flags?: string }} [extra] `text`: the rest of the line is free text; `flags`: letters allowed bare, without a value
  * @returns {[string, Command]}
  */
 function cmd(code, doc, params = '', extra = {}) {
@@ -35,6 +35,8 @@ function cmd(code, doc, params = '', extra = {}) {
   const c = { code, doc, params: params.split('').filter(Boolean) };
   if (extra.required) c.required = extra.required.split('');
   if (extra.modal !== undefined) c.modal = extra.modal;
+  if (extra.text) c.text = true;
+  if (extra.flags) c.flags = extra.flags.split('');
   return [code, c];
 }
 
@@ -67,7 +69,7 @@ const common = [
 const fdm = [
   cmd('G10', 'fdm-basics', 'PSR'),
   cmd('G11', 'fdm-basics'),
-  cmd('G29', 'fdm-basics', 'ABCDEFHIJKLPQRSTUVWXYZ'),
+  cmd('G29', 'fdm-basics', 'ABCDEFHIJKLPQRSTUVWXYZ', { flags: 'AT' }),
   cmd('G60', 'gcode-basics', 'S'),
   cmd('G61', 'gcode-basics', 'SXYZ'),
   cmd('M17', 'fdm-basics', 'XYZE'),
@@ -85,7 +87,8 @@ const fdm = [
   cmd('M112', 'gcode-basics'),
   cmd('M114', 'gcode-basics'),
   cmd('M115', 'gcode-basics'),
-  cmd('M117', 'gcode-basics'),
+  cmd('M117', 'gcode-basics', '', { text: true }),
+  cmd('M118', 'gcode-basics', '', { text: true }),
   cmd('M140', 'fdm-basics', 'SI'),
   cmd('M141', 'fdm-basics', 'ST'),
   cmd('M190', 'fdm-basics', 'SIR'),
@@ -108,9 +111,18 @@ const fdmExtra = [
 ];
 
 const bambuOnly = [
-  cmd('M620', 'bambu-a2l', 'SA'),
-  cmd('M621', 'bambu-a2l', 'SA'),
-  cmd('M1002', 'bambu-a2l'),
+  cmd('M620', 'bambu-a2l', 'SA', { flags: 'A' }),
+  cmd('M621', 'bambu-a2l', 'SA', { flags: 'A' }),
+  cmd('M1002', 'bambu-a2l', '', { text: true }),
+  cmd('G29.1', 'bambu-a2l', 'XYZ'),
+  cmd('G39', 'bambu-a2l'),
+  cmd('M211', 'bambu-a2l', 'SXYZ'),
+  cmd('M412', 'bambu-a2l', 'S'),
+  cmd('M622', 'bambu-a2l', 'J'),
+  cmd('M623', 'bambu-a2l'),
+  cmd('M960', 'bambu-a2l', 'SP'),
+  cmd('M981', 'bambu-a2l', 'SP'),
+  cmd('M1006', 'bambu-a2l', 'ABCDELMNPSTV'),
   cmd('M73', 'bambu-a2l', 'PR'),
   cmd('M900', 'bambu-a2l', 'KLMN'),
   cmd('M975', 'bambu-a2l', 'S'),
@@ -318,6 +330,9 @@ export function getDialect(id) {
   if (!d) throw new Error(`Unknown dialect: ${id}`);
   return d;
 }
+
+/** Canonical command name of a G or M word: letter plus number without padding ('G01' -> 'G1'). */
+export const commandName = (letter, value) => `${letter}${Number(value.toFixed(3))}`;
 
 /** @param {Dialect} dialect @param {string} code canonical, e.g. 'G1' or 'G91.1' */
 export const isKnown = (dialect, code) => Object.hasOwn(dialect.commands, code);
