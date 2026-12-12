@@ -835,3 +835,76 @@ kbd {
     font-size: var(--mn-fs-md);
   }
 }
+
+/* G-code toolpath view (js/gcode/toolpath.js): colours for the canvas come from these properties. */
+.gc-tp {
+  --gc-tp-c0: var(--mn-cat-blue-text);
+  --gc-tp-c1: var(--mn-cat-teal-text);
+  --gc-tp-c2: var(--mn-cat-green-text);
+  --gc-tp-c3: var(--mn-cat-amber-text);
+  --gc-tp-c4: var(--mn-cat-violet-text);
+  --gc-tp-travel: var(--mn-muted);
+  --gc-tp-box: var(--mn-line-strong);
+  --gc-tp-hi: var(--mn-bad);
+  --gc-tp-pos: var(--mn-accent);
+  --gc-tp-bg: var(--mn-surface-2);
+  display: grid;
+  gap: var(--mn-s2);
+  min-width: 0;
+}
+.gc-tp-stage {
+  position: relative;
+  height: clamp(240px, 45vh, 560px);
+  border: 1px solid var(--mn-line);
+  border-radius: var(--mn-r-md);
+  background: var(--gc-tp-bg);
+  overflow: hidden;
+}
+.gc-tp-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.gc-tp-canvas:active {
+  cursor: grabbing;
+}
+.gc-tp-canvas:focus-visible {
+  outline: 2px solid var(--mn-accent);
+  outline-offset: -2px;
+}
+.gc-tp-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--mn-muted);
+  pointer-events: none;
+}
+.gc-tp-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mn-s2);
+}
+.gc-tp-views button,
+.gc-tp-tool {
+  min-height: var(--mn-tap);
+  min-width: var(--mn-tap);
+}
+.gc-tp-zoom {
+  display: flex;
+  gap: var(--mn-s1);
+}
+.gc-tp-views button:focus-visible,
+.gc-tp-tool:focus-visible {
+  outline: 2px solid var(--mn-accent);
+  outline-offset: 2px;
+}
+.gc-tp-legend {
+  margin: 0;
+  color: var(--mn-muted);
+  font-size: var(--mn-fs-sm);
+}

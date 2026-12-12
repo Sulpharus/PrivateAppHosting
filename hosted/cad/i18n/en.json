@@ -693,5 +693,22 @@
   "gcode.editor.label": "G-code program",
   "gcode.editor.severity.error": "Error",
   "gcode.editor.severity.warning": "Warning",
-  "gcode.editor.severity.info": "Note"
+  "gcode.editor.severity.info": "Note",
+  "gcode.tp.label": "Toolpath view",
+  "gcode.tp.summary": "Toolpath with {moves} moves. X {x0} to {x1} mm, Y {y0} to {y1} mm, Z {z0} to {z1} mm.",
+  "gcode.tp.keys": "Arrow keys rotate the view, plus and minus zoom, 0 fits the view.",
+  "gcode.tp.empty": "No toolpath yet",
+  "gcode.tp.views": "View",
+  "gcode.tp.view.iso": "3D",
+  "gcode.tp.view.top": "Top",
+  "gcode.tp.view.front": "Front",
+  "gcode.tp.view.right": "Right",
+  "gcode.tp.zoom": "Zoom",
+  "gcode.tp.zoomIn": "Zoom in",
+  "gcode.tp.zoomOut": "Zoom out",
+  "gcode.tp.fit": "Fit",
+  "gcode.tp.fitLabel": "Fit the toolpath to the view",
+  "gcode.tp.legend.type": "Solid: cutting or extruding. Dashed: rapid and travel moves.",
+  "gcode.tp.legend.feed": "Colour by feed rate, {min} to {max} mm/min. Dashed: rapid and travel moves.",
+  "gcode.tp.legend.layer": "Colour by layer, repeating every five layers. Dashed: rapid and travel moves."
 }
