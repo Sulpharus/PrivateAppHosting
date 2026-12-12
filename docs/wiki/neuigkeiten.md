@@ -11,6 +11,7 @@ Jede Änderung am System bekommt hier eine Zeile (siehe [Wissen aktuell halten](
 
 | Datum | Neu | Wo |
 | --- | --- | --- |
+| 12.12. | **G-Code: Entwurf bleibt, ehrlicher Export**: Scheitert das Speichern beim Verlassen eines Projekts, bleibt das Programm als ungespeicherter Entwurf und kommt beim nächsten Öffnen zurück; ein nur teilweise geprüftes Programm fragt vor dem Export; Zeilenenden und Zeichensatz beim Import genau beschrieben; ein Dialektwechsel mit gleicher Endung löscht die Datei nicht mehr | CAD → Editor → G-Code, Wissen → CAD |
 | 12.12. | **G-Code-Editor mit Simulator und KI in CAD**: Modus *G-Code* im Editor: Programme mit Live-Prüfung je Dialekt (Bambu, Marlin, Klipper, FluidNC, GRBL, LinuxCNC, Fanuc), Werkzeugweg mit Simulation und Zeitschätzung, durchsuchbare Doku, Maschinen verwalten (FluidNC-config.yaml-Import), KI-Vorschläge mit Prüfung und Übernehmen, Export Byte für Byte; Angaben zu Bambu und FluidNC noch ungeprüft | CAD → Editor → G-Code, Wissen → CAD |
 | 11.12. | **Mit OpenRouter anmelden**: bei OpenRouter erzeugt die Anmeldung den eigenen Schlüssel, ohne Kopieren (OAuth PKCE, ADR 0037) | Konto → Eigene KI-Schlüssel, Wissen → KI-Proxy |
 | 11.12. | **Eigene KI-Schlüssel**: unter *Konto → Eigene KI-Schlüssel* hinterlegt jede Person den API-Schlüssel ihres Anbieters (Gemini, Claude, OpenRouter, …); ihre KI-Aufrufe laufen darüber und zählen nicht gegen das gemeinsame Budget (ADR 0037); braucht `VAULT_KEY` | Konto, Wissen → KI-Proxy |

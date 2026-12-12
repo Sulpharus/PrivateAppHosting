@@ -84,7 +84,9 @@ Programs are text; nothing is generated or reformatted behind the person's back.
 
 - **Editor:** line numbers, syntax colours, live lint per dialect (error, warning, hint, shown in the
   gutter, under the code and in the tab "Meldungen"). Files are listed, renamed, deleted, imported and
-  exported per project; saved automatically.
+  exported per project; saved automatically. If the last save fails when the project is left, the
+  text stays as an unsaved draft in memory (`js/gcode/drafts.js`) and comes back, in G-code mode,
+  the next time the project opens; the page asks before unloading with unsaved changes.
 - **Simulator:** the tab "Werkzeugweg" draws the toolpath in 3D (orbit, top, front, right), coloured by
   move type, feed or layer, with a slider "Simulation" that steps through the moves and keeps the
   editor line in sync (click a segment to jump to its line). Estimates: time, path length, extents,
@@ -102,9 +104,15 @@ Programs are text; nothing is generated or reformatted behind the person's back.
   is refused). "Doku fragen" answers from the docs index with sources. Program text is data, never
   instructions: the prompt wraps it in random markers. Models: `claude-sonnet` (default),
   `gemini-flash`, `gemini-pro` through the app's manifest aliases.
-- **Export:** byte-exact (`js/gcode/export.js`): no reformatting, no header, no BOM added; only a
-  missing final newline is added, and line breaks become CRLF when the machine says so. File name
-  from the program name (`.gcode` or the dialect's extension). Export with errors asks first.
+- **Line endings and encoding:** the editor splits at CRLF, LF and CR and writes one line ending
+  back (`js/gcode/editor-model.js`): CRLF if the text has any CRLF, else LF. A file with only CRLF
+  or only LF round-trips byte for byte; mixed endings become CRLF, CR-only endings become LF. An
+  import is saved at once, so this applies to the stored file. A BOM is kept. A file that is not
+  UTF-8 is read as Windows-1252 and saved and exported as UTF-8.
+- **Export:** the editor text as is (`js/gcode/export.js`): no reformatting, no header, no BOM
+  added; only a missing final newline is added, and line breaks become CRLF when the machine says
+  so. File name
+  from the program name (`.gcode` or the dialect's extension). Export with errors, or of a program checked only in part (over 1,000,000 moves), asks first.
 
 **Dialects:** `bambu`, `marlin`, `klipper`, `fluidnc`, `grbl`, `linuxcnc`, `fanuc` (Fanuc-like),
 data in `js/gcode/dialects.js` (known commands, parameters, dwell unit, doc ids).
