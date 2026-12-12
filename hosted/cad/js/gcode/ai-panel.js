@@ -6,7 +6,7 @@
 import { aiErrorKey } from '../ai.js';
 import { buildIndex } from '../docs/search.js';
 import { el } from '../ui.js';
-import { askDocs, GCODE_MODELS, lineDiff, runGcodeAgent } from './ai.js';
+import { AI_MAX_LINES, askDocs, GCODE_MODELS, lineDiff, runGcodeAgent } from './ai.js';
 import { loadDocs } from './docs-panel.js';
 import { openSheet } from './sheet.js';
 import { registerGcodePanel } from './workspace.js';
@@ -236,6 +236,7 @@ function mountAiPanel(panel, ctx) {
           text: base,
           machine: ctx.machine(),
           selection: ctx.selection(),
+          diagnostics: ctx.diagnostics(),
           history,
           request,
           lang: ctx.lang(),
@@ -244,6 +245,15 @@ function mountAiPanel(panel, ctx) {
         });
         if (destroyed) return;
         chat.push({ role: 'assistant', text: r.reply || t('gcode.ai.noReply') });
+        // A patch for a program too large to check on the page is refused, never shown unchecked.
+        if (r.tooLarge)
+          chat.push({
+            role: 'assistant',
+            text: t('gcode.ai.tooLarge', {
+              max: AI_MAX_LINES.toLocaleString(window.mnI18n?.locale),
+            }),
+            error: true,
+          });
         proposal = r.changed || r.patchError ? { ...r, base } : null;
         renderProposal();
       }
@@ -296,11 +306,13 @@ function mountAiPanel(panel, ctx) {
     box.append(
       p.ok
         ? el('p.mn-chip.mn-chip--ok', {}, t('gcode.ai.ok'))
-        : el(
-            'p.mn-chip.mn-chip--warn',
-            {},
-            t('gcode.ai.notOk', { rounds: p.rounds, n: p.newErrors.length }),
-          ),
+        : p.unchecked
+          ? el('p.mn-chip.mn-chip--warn', {}, t('gcode.ai.unchecked'))
+          : el(
+              'p.mn-chip.mn-chip--warn',
+              {},
+              t('gcode.ai.notOk', { rounds: p.rounds, n: p.newErrors.length }),
+            ),
       el(
         'p.cad-gc-ai-counts',
         {},
@@ -414,11 +426,17 @@ function mountAiPanel(panel, ctx) {
     );
     openSheet(
       t,
-      'gcode.ai.applyAnywayTitle',
+      p.unchecked ? 'gcode.ai.applyUncheckedTitle' : 'gcode.ai.applyAnywayTitle',
       el(
         'div',
         {},
-        el('p', {}, t('gcode.ai.applyAnywayText', { n: p.newErrors.length })),
+        el(
+          'p',
+          {},
+          p.unchecked
+            ? t('gcode.ai.applyUncheckedText')
+            : t('gcode.ai.applyAnywayText', { n: p.newErrors.length }),
+        ),
         el(
           'ul.cad-gc-ai-diags',
           {},

@@ -898,6 +898,10 @@
     "other": "Der Vorschlag bringt {n} neue Fehler ins Programm. Mit Strg+Z nimmst du ihn wieder zurück."
   },
   "gcode.ai.applyAnyway": "Trotzdem übernehmen",
+  "gcode.ai.tooLarge": "Das Programm ist zu groß für die KI-Prüfung (mehr als {max} Zeilen), deshalb wird kein Vorschlag angewendet. Fragen beantwortet die KI weiter. Teile das Programm in kleinere Dateien, um es von der KI ändern zu lassen.",
+  "gcode.ai.unchecked": "Nicht vollständig geprüft: die Analyse wurde abgeschnitten",
+  "gcode.ai.applyUncheckedTitle": "Ungeprüft übernehmen?",
+  "gcode.ai.applyUncheckedText": "Das Programm ist zu groß, um den Vorschlag vollständig zu prüfen. Es können neue Fehler darin sein. Mit Strg+Z nimmst du ihn wieder zurück.",
   "settings.aiThorough": "Gründlich",
   "gcode.stats.empty": "Noch keine Bewegungen",
   "gcode.stats.time": "≈ {time}",

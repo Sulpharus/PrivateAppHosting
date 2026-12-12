@@ -898,6 +898,10 @@
     "other": "The proposal adds {n} new errors to the program. Ctrl+Z takes it back."
   },
   "gcode.ai.applyAnyway": "Apply anyway",
+  "gcode.ai.tooLarge": "The program is too large for the AI check (more than {max} lines), so no proposal is applied. The AI still answers questions. Split the program into smaller files to let the AI change it.",
+  "gcode.ai.unchecked": "Not fully checked: the analysis was cut short",
+  "gcode.ai.applyUncheckedTitle": "Apply unchecked?",
+  "gcode.ai.applyUncheckedText": "The program is too large to check the proposal completely. It may contain new errors. Ctrl+Z takes it back.",
   "settings.aiThorough": "Thorough",
   "gcode.stats.empty": "No moves yet",
   "gcode.stats.time": "≈ {time}",
