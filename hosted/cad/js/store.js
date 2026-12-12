@@ -2,6 +2,7 @@
 // settings and small state in mn.kv, imported meshes and G-code in mn.files.
 
 import { getDialect } from './gcode/dialects.js';
+import { machineColumns, machineIdOf, rowIdFor } from './gcode/ids.js';
 import { normaliseMachine } from './gcode/machines.js';
 import { readGcode, readStl } from './io.js';
 import { emptyModel, normalise } from './model.js';
@@ -64,7 +65,7 @@ const toGcodeFile = (r) => ({
   id: r.id,
   projectId: r.project_id,
   name: r.name,
-  machineId: r.machine_id ?? null,
+  machineId: machineIdOf(r),
   dialect: r.dialect,
   sizeBytes: r.size_bytes ?? 0,
   updatedAt: r.updated_at ?? null,
@@ -175,6 +176,8 @@ export function createStore(mn) {
       await projects.remove(p.id);
       for (const h of (await history.list()).filter((x) => x.item_id === p.id))
         await history.remove(h.id);
+      for (const g of (await gcodeFiles.list()).filter((x) => x.project_id === p.id))
+        await gcodeFiles.remove(g.id);
     },
     async trash() {
       return (await store.allProjects())
@@ -283,6 +286,8 @@ export function createStore(mn) {
     },
     /** Saves the text to mn.files first, then the row (a failed upload leaves no row behind). */
     async saveGcode(f) {
+      const name = String(f.name ?? '').trim();
+      if (name.length < 1 || name.length > 120) throw new Error('invalid_name');
       const id = f.id ?? gcodeFiles.newId();
       const existing = f.id ? await gcodeFiles.get(id) : null;
       const text = String(f.text ?? '');
@@ -295,8 +300,8 @@ export function createStore(mn) {
       const row = {
         id,
         project_id: f.projectId,
-        name: f.name,
-        machine_id: f.machineId ?? null,
+        name,
+        ...machineColumns(f.machineId),
         dialect: f.dialect,
         size_bytes: blob.size,
         created_at: existing?.created_at ?? now(),
@@ -309,6 +314,7 @@ export function createStore(mn) {
       const url = await mn.files.url(gcodePath(file.projectId, file.id, file.dialect));
       const res = await fetch(url);
       if (!res.ok) throw new Error('load_failed');
+      // Response.text() drops a leading BOM; the editor works on the text without it.
       return res.text();
     },
     async deleteGcode(id) {
@@ -331,7 +337,7 @@ export function createStore(mn) {
       return out.sort((a, b) => a.name.localeCompare(b.name, window.mnI18n?.locale));
     },
     async saveMachine(m) {
-      const id = m.id && !m.id.startsWith('machine-') ? m.id : machines.newId();
+      const id = rowIdFor(m.id, () => machines.newId());
       const machine = normaliseMachine({ ...m, id });
       const { id: _id, name, dialect, ...profile } = machine;
       const existing = await machines.get(id);

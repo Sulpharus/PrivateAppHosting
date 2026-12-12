@@ -26,9 +26,12 @@ create table app_cad.gcode_files (
   dialect text not null
     check (dialect in ('bambu', 'marlin', 'klipper', 'fluidnc', 'grbl', 'linuxcnc', 'fanuc')),
   machine_id uuid references app_cad.machines (id) on delete set null,
+  -- A built-in profile (js/gcode/machines.js) has no row; at most one of the two is set.
+  builtin_machine text check (builtin_machine in ('bambu-a2l', 'lowrider-v4-fluidnc')),
   size_bytes integer not null default 0 check (size_bytes >= 0),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  check (machine_id is null or builtin_machine is null)
 );
 create trigger gcode_files_touch before update on app_cad.gcode_files
   for each row execute function platform.touch_updated_at();

@@ -28,7 +28,8 @@ describe('prepareExport', () => {
     expect(dec(prepareExport('G1 X1\r\nG1 X2\r\n', lowrider, 'a').bytes)).toBe(
       'G1 X1\r\nG1 X2\r\n',
     );
-    expect(dec(prepareExport('G1 X1\r\nG1 X2', lowrider, 'a').bytes)).toBe('G1 X1\r\nG1 X2\n');
+    expect(dec(prepareExport('G1 X1\r\nG1 X2', lowrider, 'a').bytes)).toBe('G1 X1\r\nG1 X2\r\n');
+    expect(dec(prepareExport('G1 X1\nG1 X2', lowrider, 'a').bytes)).toBe('G1 X1\nG1 X2\n');
   });
   it('converts only line breaks with lineEnding crlf', () => {
     const m = { ...lowrider, lineEnding: 'crlf' };
@@ -64,5 +65,19 @@ describe('prepareExport', () => {
     const f = prepareExport('', lowrider, 'a'.repeat(300)).filename;
     expect(f.length).toBeLessThanOrEqual(100);
     expect(f.endsWith('.nc')).toBe(true);
+  });
+  it('does not double the extension after trailing separators', () => {
+    expect(prepareExport('', a2l, 'a.gcode ').filename).toBe('a.gcode');
+    expect(prepareExport('', a2l, 'a.gcode-').filename).toBe('a.gcode');
+    expect(prepareExport('', lowrider, 'a.nc.').filename).toBe('a.nc');
+  });
+  it('transliterates decomposed umlauts', () => {
+    expect(prepareExport('', lowrider, 'u\u0308ber').filename).toBe('ueber.nc');
+  });
+  it('prefixes Windows device names', () => {
+    expect(prepareExport('', lowrider, 'CON').filename).toBe('_CON.nc');
+    expect(prepareExport('', a2l, 'nul.txt').filename).toBe('_nul.txt.gcode');
+    expect(prepareExport('', a2l, 'lpt9').filename).toBe('_lpt9.gcode');
+    expect(prepareExport('', a2l, 'console').filename).toBe('console.gcode');
   });
 });

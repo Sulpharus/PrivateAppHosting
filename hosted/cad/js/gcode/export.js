@@ -4,6 +4,8 @@
 import { getDialect } from './dialects.js';
 
 const MAX_NAME = 100;
+// Windows device names cannot be file names, with or without an extension.
+const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
 const TRANSLIT = { ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' };
 
 /**
@@ -13,15 +15,17 @@ const TRANSLIT = { ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', �
  */
 export function exportFilename(name, ext) {
   let base = String(name ?? '')
+    .normalize('NFC')
     .replace(/[äöüÄÖÜß]/g, (c) => TRANSLIT[c] ?? c)
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^A-Za-z0-9._-]+/g, '-')
     .replace(/\.{2,}/g, '.');
-  const tail = /\.(gcode|nc)$/i;
+  const tail = /(\.(gcode|nc)|[-.]+)$/i;
+  base = base.replace(/-{2,}/g, '-').replace(/^[-.]+/, '');
   while (tail.test(base)) base = base.replace(tail, '');
-  base = base.replace(/-{2,}/g, '-').replace(/^[-.]+|[-.]+$/g, '');
-  base = base.slice(0, MAX_NAME - ext.length - 1).replace(/[-.]+$/, '');
+  base = base.slice(0, MAX_NAME - ext.length - 2).replace(/[-.]+$/, '');
+  if (RESERVED.test(base)) base = `_${base}`;
   return `${base || 'program'}.${ext}`;
 }
 
@@ -35,7 +39,7 @@ export function prepareExport(text, machine, name) {
   const crlf = machine?.lineEnding === 'crlf';
   let out = String(text ?? '');
   if (crlf) out = out.replace(/\r?\n/g, '\r\n');
-  if (out && !out.endsWith('\n')) out += crlf ? '\r\n' : '\n';
+  if (out && !out.endsWith('\n')) out += crlf || out.includes('\r\n') ? '\r\n' : '\n';
   const ext = machine?.dialect ? getDialect(machine.dialect).extension : 'gcode';
   return {
     bytes: new TextEncoder().encode(out),
