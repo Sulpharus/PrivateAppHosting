@@ -2,6 +2,7 @@
 // bar, typed coordinates, the properties panel, the assistant, import, export and history.
 
 import { aiErrorKey, ask } from './ai.js';
+import './gcode/ai-panel.js';
 import { mountGcodeWorkspace } from './gcode/workspace.js';
 import { area, bounds, closedProfile, dimGeometry, length } from './geom.js';
 import {

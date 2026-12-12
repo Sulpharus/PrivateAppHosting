@@ -30,7 +30,7 @@ import { createToolpathView } from './toolpath.js';
  *   onAnalysis: (cb: (a: WorkspaceAnalysis) => void) => () => void,
  *   machine: () => Machine, dialect: () => string, file: () => OpenFile,
  *   editor: ReturnType<typeof createGcodeEditor>, mn: unknown, t: (k: string, p?: object) => string,
- *   project: { id: string, name: string }
+ *   project: { id: string, name: string }, store: any, lang: () => 'de'|'en', openDoc: (id: string) => void
  * }} WorkspaceContext
  * @typedef {(panel: HTMLElement, ctx: WorkspaceContext) => { destroy?: () => void } | undefined} PanelMount
  */
@@ -437,6 +437,12 @@ export function mountGcodeWorkspace(root, ctx) {
     mn: ctx.mn,
     t,
     project,
+    store,
+    lang,
+    openDoc: (id) => {
+      selectTab('docs');
+      docs.open(id);
+    },
   };
   /** @type {{ destroy?: () => void } | undefined} */
   let aiHandle;

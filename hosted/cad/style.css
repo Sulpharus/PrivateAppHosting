@@ -1242,3 +1242,144 @@ kbd {
   font: 600 var(--mn-fs-sm) / 1.35 var(--mn-font-text);
   letter-spacing: 0;
 }
+
+/* G-code AI panel */
+.cad-gc-ai-log {
+  display: grid;
+  gap: var(--mn-s2);
+  max-height: 40vh;
+  overflow-y: auto;
+  min-width: 0;
+}
+.cad-gc-ai-empty {
+  margin: 0;
+}
+.cad-gc-ai-msg {
+  display: grid;
+  gap: var(--mn-s1);
+  padding: var(--mn-s2) var(--mn-s3);
+  border: 1px solid var(--mn-line);
+  border-radius: var(--mn-r-md);
+  min-width: 0;
+}
+.cad-gc-ai-msg--user {
+  background: var(--mn-surface-2);
+}
+.cad-gc-ai-msg--error {
+  border-color: var(--mn-bad);
+  background: var(--mn-bad-soft);
+}
+.cad-gc-ai-who {
+  font-size: var(--mn-fs-sm);
+  color: var(--mn-muted);
+}
+.cad-gc-ai-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cad-gc-ai-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mn-s1) var(--mn-s2);
+}
+.cad-gc-ai-sources .mn-btn {
+  min-height: var(--mn-tap);
+  text-align: left;
+  text-decoration: underline;
+}
+.cad-gc-ai-status:empty {
+  display: none;
+}
+.cad-gc-ai-status {
+  margin: 0;
+  font-size: var(--mn-fs-sm);
+  color: var(--mn-muted);
+}
+.cad-gc-ai-proposal:empty {
+  display: none;
+}
+.cad-gc-ai-card {
+  display: grid;
+  gap: var(--mn-s2);
+  justify-items: start;
+  min-width: 0;
+  padding: var(--mn-s3);
+  border: 1px solid var(--mn-line-strong);
+  border-radius: var(--mn-r-md);
+}
+.cad-gc-ai-card > * {
+  margin: 0;
+  max-width: 100%;
+}
+.cad-gc-ai-card h3 {
+  font: 700 var(--mn-fs-lg) var(--mn-font-display);
+}
+.cad-gc-ai-card h4 {
+  font-size: var(--mn-fs-md);
+}
+.cad-gc-ai-counts {
+  font-size: var(--mn-fs-sm);
+}
+.cad-gc-ai-diags {
+  padding-left: var(--mn-s4);
+  font-size: var(--mn-fs-sm);
+}
+.cad-gc-diff-wrap {
+  width: 100%;
+  min-width: 0;
+}
+.cad-gc-diff {
+  max-height: 40vh;
+  overflow: auto;
+  border: 1px solid var(--mn-line);
+  border-radius: var(--mn-r-sm);
+  font: var(--mn-fs-sm) / 1.5 var(--mn-font-mono);
+}
+.cad-gc-diff-row {
+  display: grid;
+  grid-template-columns: 1.5em 4em minmax(0, 1fr);
+  padding: 0 var(--mn-s2);
+}
+.cad-gc-diff-mark {
+  font-weight: 700;
+}
+.cad-gc-diff-n {
+  color: var(--mn-muted);
+  text-align: right;
+  padding-right: var(--mn-s2);
+}
+.cad-gc-diff-text {
+  white-space: pre;
+  font: inherit;
+}
+.cad-gc-diff--add {
+  background: var(--mn-ok-soft);
+}
+.cad-gc-diff--del {
+  background: var(--mn-bad-soft);
+}
+.cad-gc-diff--del .cad-gc-diff-text {
+  text-decoration: line-through;
+}
+.cad-gc-diff-gap {
+  padding: 0 var(--mn-s2);
+  color: var(--mn-muted);
+  border-block: 1px dashed var(--mn-line);
+}
+.cad-gc-ai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mn-s2);
+}
+.cad-gc-ai-form {
+  display: grid;
+  gap: var(--mn-s2);
+}
+.cad-gc-ai-form .mn-hint {
+  margin: 0;
+}
+.cad-gc-ai-form textarea {
+  resize: vertical;
+}

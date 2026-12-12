@@ -952,6 +952,7 @@ async function start() {
       seg(t('settings.aiModel'), 'aiModel', [
         ['claude-sonnet', t('settings.aiPrecise')],
         ['gemini-flash', t('settings.aiFast')],
+        ['gemini-pro', t('settings.aiThorough')],
       ]),
       el('p.mn-hint', {}, t('settings.aiHint')),
     );

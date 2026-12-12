@@ -5,9 +5,9 @@ import { renderArticle } from '../docs/render.js';
 import { buildIndex, search } from '../docs/search.js';
 import { el } from '../ui.js';
 
-/** Docs index, loaded once per page. @type {Promise<{ index: import('../docs/search.js').Index, docs: import('../docs/search.js').Doc[] }> | null} */
+/** Docs index, loaded once per page (the AI panel uses the same one). @type {Promise<{ index: import('../docs/search.js').Index, docs: import('../docs/search.js').Doc[] }> | null} */
 let docsLoad = null;
-function loadDocs() {
+export function loadDocs() {
   docsLoad ??= fetch('/docs/index.json')
     .then((r) => {
       if (!r.ok) throw new Error('docs');
