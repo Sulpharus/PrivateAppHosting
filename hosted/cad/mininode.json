@@ -13,9 +13,9 @@
     "mode": "private"
   },
   "ai": {
-    "models": ["claude-sonnet", "gemini-flash"],
+    "models": ["claude-sonnet", "gemini-flash", "gemini-pro"],
     "monthlyBudgetEur": 5,
-    "maxOutputTokens": 4000,
+    "maxOutputTokens": 8000,
     "search": false
   },
   "i18n": {
