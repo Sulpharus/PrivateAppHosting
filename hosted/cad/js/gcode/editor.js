@@ -650,6 +650,32 @@ export function createGcodeEditor(host, o) {
     focus() {
       ta.focus({ preventScroll: true });
     },
+    /** Put the caret at the start of line `n` (1-based), scroll there and focus the editor. */
+    goTo(n) {
+      if (destroyed) return;
+      caretTo(Math.min(Math.max(1, Math.round(n) || 1), lines.length) - 1);
+      ta.focus({ preventScroll: true });
+    },
+    /** @returns {number} the caret's line, 1-based */
+    caretLine() {
+      return caretLine + 1;
+    },
+    /** @returns {{ from: number, to: number }} first and last selected line, 1-based */
+    selection() {
+      if (wholeSelected()) return { from: 1, to: lines.length };
+      const a = ta.selectionStart;
+      const b = ta.selectionEnd > a ? ta.selectionEnd - 1 : a;
+      return { from: ws + lineAt(a) + 1, to: ws + lineAt(b) + 1 };
+    },
+    /** @returns {number} number of lines in the program */
+    lineCount() {
+      return lines.length;
+    },
+    /** Replace the whole program as one undo step (Ctrl+Z brings the old text back). @param {string} s */
+    replaceText(s) {
+      if (destroyed) return;
+      replaceWhole(splitText(String(s)).lines);
+    },
     destroy() {
       if (destroyed) return;
       destroyed = true;

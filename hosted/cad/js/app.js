@@ -2,6 +2,7 @@
 // Papierkorb and the routes (?projekt=<id>, ?drucken=<id>, ?ansicht=einstellungen).
 
 import { mountEditor } from './editor.js';
+import { BUILTIN_MACHINES } from './gcode/machines.js';
 import { writeSvg } from './io.js';
 import { applyOps, emptyModel } from './model.js';
 import { mountPrint } from './print.js';
@@ -922,6 +923,30 @@ async function start() {
       el('div.mn-grid-2', {}, camNum('feed', t('cam.feed')), camNum('plunge', t('cam.plunge'))),
       camNum('rpm', t('cam.rpm')),
     );
+    // G-code: the machine a new program starts with (automatic: by the project's purpose).
+    let customMachines = [];
+    try {
+      customMachines = await store.listMachines();
+    } catch {
+      // offline: the built-in machines are enough to choose from
+    }
+    if (stale(seq)) return;
+    const machineSel = el(
+      'select',
+      {},
+      el('option', { value: '' }, t('settings.gcodeMachineAuto')),
+      ...[...BUILTIN_MACHINES, ...customMachines].map((m) =>
+        el('option', { value: m.id, selected: s.gcodeMachine === m.id }, m.name),
+      ),
+    );
+    machineSel.addEventListener('change', () =>
+      set({ gcodeMachine: machineSel.value }, 'settings.saved'),
+    );
+    const gcodeCard = card(
+      'settings.gcode',
+      el('label.mn-field', {}, t('settings.gcodeMachine'), machineSel),
+      el('p.mn-hint', {}, t('settings.gcodeMachineHint')),
+    );
     const ai = card(
       'settings.ai',
       seg(t('settings.aiModel'), 'aiModel', [
@@ -1181,7 +1206,7 @@ async function start() {
       ),
     );
     main.replaceChildren(
-      el('div.cad-settings', {}, general, printer, cnc, ai, cats, data, account, help),
+      el('div.cad-settings', {}, general, printer, cnc, gcodeCard, ai, cats, data, account, help),
     );
   }
 
@@ -1483,7 +1508,8 @@ async function start() {
       ['J / K', 'shortcuts.nextPrev'],
       ['X', 'shortcuts.select'],
       ['E', 'shortcuts.edit'],
-      ['1 / 2', 'shortcuts.modes'],
+      ['1 / 2 / 3', 'shortcuts.modes'],
+      ['F1', 'shortcuts.gcodeHelp'],
       ['V L P R C A D T', 'shortcuts.tools'],
       ['B Z H G E', 'shortcuts.tools3d'],
       ['F', 'shortcuts.fit'],

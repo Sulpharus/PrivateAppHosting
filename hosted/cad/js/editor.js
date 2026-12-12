@@ -2,6 +2,7 @@
 // bar, typed coordinates, the properties panel, the assistant, import, export and history.
 
 import { aiErrorKey, ask } from './ai.js';
+import { mountGcodeWorkspace } from './gcode/workspace.js';
 import { area, bounds, closedProfile, dimGeometry, length } from './geom.js';
 import {
   readDxf,
@@ -206,7 +207,13 @@ export function mountEditor(root, app, project) {
     icon('cube3d', { size: 18 }),
     t('editor.mode3d'),
   );
-  modeSeg.append(mode2d, mode3d);
+  const modeGc = el(
+    'button',
+    { type: 'button', 'aria-pressed': String(mode === 'gcode'), onclick: () => setMode('gcode') },
+    icon('text', { size: 18 }),
+    t('editor.modeGcode'),
+  );
+  modeSeg.append(mode2d, mode3d, modeGc);
 
   const iconBtn = (name, label, onclick, extra = {}) =>
     el(
@@ -352,7 +359,26 @@ export function mountEditor(root, app, project) {
   );
   const panel = el('aside.cad-panel', { 'aria-label': t('editor.panel') });
   const work = el('div.cad-work', {}, el('div.cad-main-col', {}, toolbar, stage2d, stage3d), panel);
-  root.append(bar, work);
+  // The G-code workspace: mounted the first time its mode opens, kept while the project is open.
+  const stageGc = el('div.cad-gc-stage', { hidden: true });
+  let gcode = null;
+  function showGcode(on) {
+    stageGc.hidden = !on;
+    work.hidden = on;
+    for (const g of bar.querySelectorAll('.cad-bar-group')) g.hidden = on;
+    saveChip.hidden = on;
+    if (!on) return;
+    if (!gcode)
+      gcode = mountGcodeWorkspace(stageGc, {
+        mn,
+        store,
+        project,
+        t,
+        settings: store.settings,
+      });
+    else gcode.shown();
+  }
+  root.append(bar, work, stageGc);
 
   // ---------------------------------------------------------------------------------------
   // Canvases
@@ -416,8 +442,10 @@ export function mountEditor(root, app, project) {
     app.state.mode = m;
     mode2d.setAttribute('aria-pressed', String(m === '2d'));
     mode3d.setAttribute('aria-pressed', String(m === '3d'));
+    modeGc.setAttribute('aria-pressed', String(m === 'gcode'));
     stage2d.hidden = m !== '2d';
     stage3d.hidden = m !== '3d';
+    showGcode(m === 'gcode');
     selection = [];
     sketch.setSelection([]);
     sketch.setTool('select');
@@ -425,7 +453,7 @@ export function mountEditor(root, app, project) {
     renderPanel();
     requestAnimationFrame(() => {
       if (m === '2d') sketch.resize();
-      else {
+      else if (m === '3d') {
         view3d.resize();
         updateScene();
       }
@@ -2488,7 +2516,9 @@ export function mountEditor(root, app, project) {
       err,
     );
     const go = el('button.mn-btn.mn-btn--primary', { type: 'button' }, t('cam.go'));
-    go.addEventListener('click', async () => {
+    const toWorkspace = el('button.mn-btn', { type: 'button' }, t('cam.openInEditor'));
+    /** Reads the fields, saves them as defaults and returns the program, or null. */
+    async function program() {
       const o = { side: side.value };
       for (const [k, f] of Object.entries(fields)) {
         const v = readNumber(f.input.value);
@@ -2499,7 +2529,7 @@ export function mountEditor(root, app, project) {
         ) {
           err.hidden = false;
           err.textContent = t('cam.error');
-          return;
+          return null;
         }
         o[k] = f.unit ? fromUnit(v) : v;
       }
@@ -2507,13 +2537,24 @@ export function mountEditor(root, app, project) {
       const ents = model.sketch.entities.filter((e) =>
         onlySel.checked ? selection.includes(e.id) : e.gen !== 'views',
       );
-      const code = writeGcode(ents, o);
+      return writeGcode(ents, o);
+    }
+    toWorkspace.addEventListener('click', async () => {
+      const code = await program();
+      if (code === null) return;
+      window.mnui.sheet.close();
+      setMode('gcode');
+      await gcode?.openText(code, project.name);
+    });
+    go.addEventListener('click', async () => {
+      const code = await program();
+      if (code === null) return;
       const name = `${safeName(project.name)}.nc`;
       download(new Blob([code], { type: 'text/plain' }), name);
       window.mnui.sheet.close();
       window.mnui.toast(t('export.done', { file: name }));
     });
-    sheetFrame('cam.title', form, go, { tall: true });
+    sheetFrame('cam.title', form, el('div.cad-card-actions', {}, toWorkspace, go), { tall: true });
   }
 
   async function historySheet() {
@@ -3032,6 +3073,14 @@ export function mountEditor(root, app, project) {
     if (e.type !== 'keydown' || typing(e) || document.querySelector('.mn-overlay')) return;
     const k = e.key.toLowerCase();
     const mod = e.ctrlKey || e.metaKey;
+    if (mode === 'gcode') {
+      // The G-code workspace has its own keys; only the mode switch and help stay here.
+      if (mod || e.altKey) return;
+      if (k === '1') setMode('2d');
+      else if (k === '2') setMode('3d');
+      else if (k === '?') app.shortcuts();
+      return;
+    }
     if (mod && k === 'z') {
       e.preventDefault();
       e.shiftKey ? doRedo() : doUndo();
@@ -3063,6 +3112,7 @@ export function mountEditor(root, app, project) {
     }
     if (k === '1') return setMode('2d');
     if (k === '2') return setMode('3d');
+    if (k === '3') return setMode('gcode');
     if (k === '?') return app.shortcuts();
     if (k === 'enter' && sketch.tool === 'poly') return sketch.finishPoly(false);
     if (mode === '2d') {
@@ -3140,6 +3190,7 @@ export function mountEditor(root, app, project) {
 
   stage3d.hidden = mode !== '3d';
   stage2d.hidden = mode !== '2d';
+  if (mode === 'gcode') showGcode(true);
   renderTools();
   renderPanel();
   refresh();
@@ -3163,6 +3214,8 @@ export function mountEditor(root, app, project) {
       pending.clear();
       sketch.destroy();
       view3d.destroy();
+      await gcode?.destroy();
+      gcode = null;
       if (saveTimer) await save();
       await version();
     },
