@@ -1,6 +1,10 @@
 // Data of the app: projects, categories and history as tables (mn.table, offline like kv),
 // settings and small state in mn.kv, imported meshes and G-code in mn.files.
 
+import { getDialect } from './gcode/dialects.js';
+import { decodeGcodeBytes } from './gcode/export.js';
+import { gcodeRow, machineIdOf, rowIdFor } from './gcode/ids.js';
+import { normaliseMachine } from './gcode/machines.js';
 import { readGcode, readStl } from './io.js';
 import { emptyModel, normalise } from './model.js';
 
@@ -43,6 +47,20 @@ const PROJECT_COLUMNS = [
   'created_at',
   'updated_at',
 ];
+/** Where the text of a G-code file lives in mn.files. */
+export const gcodePath = (projectId, fileId, dialect) =>
+  `projects/${projectId}/gcode-${fileId}.${getDialect(dialect).extension}`;
+
+const toGcodeFile = (r) => ({
+  id: r.id,
+  projectId: r.project_id,
+  name: r.name,
+  machineId: machineIdOf(r),
+  dialect: r.dialect,
+  sizeBytes: r.size_bytes ?? 0,
+  updatedAt: r.updated_at ?? null,
+});
+
 const CATEGORY_COLUMNS = [
   'id',
   'name',
@@ -58,6 +76,8 @@ export function createStore(mn) {
   const projects = mn.table('projects');
   const categories = mn.table('categories');
   const history = mn.table('history');
+  const gcodeFiles = mn.table('gcode_files');
+  const machines = mn.table('machines');
   const meshCache = new Map();
 
   const pick = (row, cols) => Object.fromEntries(cols.map((c) => [c, row[c] ?? null]));
@@ -146,6 +166,8 @@ export function createStore(mn) {
       await projects.remove(p.id);
       for (const h of (await history.list()).filter((x) => x.item_id === p.id))
         await history.remove(h.id);
+      for (const g of (await gcodeFiles.list()).filter((x) => x.project_id === p.id))
+        await gcodeFiles.remove(g.id);
     },
     async trash() {
       return (await store.allProjects())
@@ -244,6 +266,85 @@ export function createStore(mn) {
     },
     cache: (path, data) => meshCache.set(path, data),
     cached: (path) => meshCache.get(path),
+
+    // --- g-code files and machines ---------------------------------------------------------
+    async listGcode(projectId) {
+      return (await gcodeFiles.list())
+        .filter((r) => r.project_id === projectId)
+        .sort((a, b) => String(b.updated_at ?? '').localeCompare(String(a.updated_at ?? '')))
+        .map(toGcodeFile);
+    },
+    /** Saves the text to mn.files first, then the row (a failed upload leaves no row behind). */
+    async saveGcode(f) {
+      const name = String(f.name ?? '').trim();
+      if (name.length < 1 || name.length > 120) throw new Error('invalid_name');
+      const id = f.id ?? gcodeFiles.newId();
+      const existing = f.id ? await gcodeFiles.get(id) : null;
+      const text = String(f.text ?? '');
+      const blob = new Blob([text], { type: 'text/plain' });
+      const path = gcodePath(f.projectId, id, f.dialect);
+      await mn.files.upload(path, blob);
+      // The dialect (and so the extension) changed: the old object is no longer referenced.
+      if (existing && existing.dialect !== f.dialect)
+        await store.removeFile(gcodePath(f.projectId, id, existing.dialect));
+      const stamp = now();
+      const row = gcodeRow({
+        id,
+        projectId: f.projectId,
+        name,
+        machineId: f.machineId,
+        dialect: f.dialect,
+        sizeBytes: blob.size,
+        createdAt: existing?.created_at ?? stamp,
+        updatedAt: stamp,
+      });
+      await gcodeFiles.upsert(row);
+      return toGcodeFile(row);
+    },
+    async loadGcodeText(file) {
+      const url = await mn.files.url(gcodePath(file.projectId, file.id, file.dialect));
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('load_failed');
+      // The bytes as saved, a byte order mark included (Response.text() would drop it).
+      return decodeGcodeBytes(await res.arrayBuffer()).text;
+    },
+    async deleteGcode(id) {
+      const row = await gcodeFiles.get(id);
+      if (row) await store.removeFile(gcodePath(row.project_id, id, row.dialect));
+      await gcodeFiles.remove(id);
+    },
+    /** Custom machines only; the built-in profiles come from js/gcode/machines.js. */
+    async listMachines() {
+      const out = [];
+      for (const r of await machines.list()) {
+        try {
+          out.push(
+            normaliseMachine({ ...(r.profile ?? {}), id: r.id, name: r.name, dialect: r.dialect }),
+          );
+        } catch {
+          // a row with an unknown dialect is skipped, not fatal
+        }
+      }
+      return out.sort((a, b) => a.name.localeCompare(b.name, window.mnI18n?.locale));
+    },
+    async saveMachine(m) {
+      const id = rowIdFor(m.id, () => machines.newId());
+      const machine = normaliseMachine({ ...m, id });
+      const { id: _id, name, dialect, ...profile } = machine;
+      const existing = await machines.get(id);
+      await machines.upsert({
+        id,
+        name,
+        dialect,
+        profile,
+        created_at: existing?.created_at ?? now(),
+        updated_at: now(),
+      });
+      return machine;
+    },
+    async deleteMachine(id) {
+      await machines.remove(id);
+    },
 
     // --- sample data ----------------------------------------------------------------------
     async hasSamples() {

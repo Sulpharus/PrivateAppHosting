@@ -146,3 +146,221 @@ test('cad: drawing, 3D with a hole, export and views', async ({ page }) => {
   await expect(page.getByRole('img', { name: 'Vorschau des Zeichenblatts' })).toBeVisible();
   if (shots) await page.screenshot({ path: `${shots}/cad-print.png`, fullPage: true });
 });
+
+test('cad: g-code workspace', async ({ page }) => {
+  test.setTimeout(120_000);
+  page.on('pageerror', (error) => {
+    throw error;
+  });
+  await page.goto(APP);
+  await page.getByLabel('E-Mail').fill(email);
+  await page.getByLabel('Passwort', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Projekte' })).toBeVisible();
+
+  // A CNC project, opened in the G-code mode with the Lowrider.
+  await page.getByRole('button', { name: 'Neues Projekt' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Neues Projekt' });
+  await dialog.getByLabel('Name').fill('Fräsprogramm');
+  await dialog.getByRole('button', { name: 'CNC', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Projekt anlegen', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Fräsprogramm' })).toBeVisible();
+  await page.getByRole('button', { name: 'G-Code', exact: true }).click();
+  await page
+    .getByLabel('Maschine', { exact: true })
+    .selectOption({ label: 'Lowrider V4 (FluidNC)' });
+  await expect(page.locator('.cad-gc-dialect')).toHaveText('FluidNC');
+
+  // X900 is outside the 800 mm work area: a translated diagnostic, the gutter mark on line 3 and
+  // a toolpath with two moves.
+  const code = page.getByLabel('G-Code-Programm');
+  await code.fill('G21 G90\nG0 Z5\nG1 X900 Y0 F500');
+  const tabs = page.getByRole('tablist', { name: 'Werkzeuge' });
+  await tabs.getByRole('tab', { name: /^Meldungen/ }).click();
+  const diag = page.locator('.cad-gc-diag', {
+    hasText: 'X 900 mm liegt außerhalb des Arbeitsbereichs (0 bis 800 mm)',
+  });
+  await expect(diag).toBeVisible();
+  await expect
+    .poll(() => page.locator('.gc-ed-marks--error').evaluate((e) => e.textContent?.split('\n')))
+    .toEqual(['', '', 'E']);
+  await tabs.getByRole('tab', { name: 'Werkzeugweg' }).click();
+  await expect(page.locator('.gc-tp-empty')).toBeHidden();
+  await expect(page.locator('.gc-tp-canvas')).toHaveAttribute(
+    'aria-label',
+    /^Werkzeugweg mit 2 Bewegungen/,
+  );
+
+  // A click on the diagnostic moves the caret to its line.
+  await code.press('Control+Home');
+  await expect(page.locator('.cad-gc-pos')).toHaveText('Zeile 1 von 3');
+  await tabs.getByRole('tab', { name: /^Meldungen/ }).click();
+  await diag.click();
+  await expect(page.locator('.cad-gc-pos')).toHaveText('Zeile 3 von 3');
+
+  // Export with an error asks first and lists it; Escape keeps the program here.
+  await page.getByRole('button', { name: 'Exportieren', exact: true }).click();
+  const confirm = page.getByRole('dialog', { name: 'Trotz Fehlern exportieren?' });
+  await expect(confirm).toContainText('Zeile 3');
+  await page.keyboard.press('Escape');
+  await expect(confirm).toBeHidden();
+
+  // Fixed: no error rows, the stats bar shows the path length.
+  const fixed = 'G21 G90\nG0 Z5\nG1 X700 Y0 F500\n';
+  await code.fill(fixed);
+  await expect(page.locator('.cad-gc-diag')).toHaveCount(0);
+  await expect(page.getByText('Keine Meldungen')).toBeVisible();
+  await expect(page.locator('.cad-gc-stats')).toContainText('Weg 705 mm');
+
+  // The docs find the spindle article.
+  await tabs.getByRole('tab', { name: 'Doku' }).click();
+  await page.getByLabel('Doku durchsuchen').fill('stop the spindle');
+  const first = page.locator('.cad-gc-hit').first();
+  await expect(first).toHaveAttribute('data-doc', 'spindle');
+  await first.click();
+  await expect(
+    page.getByRole('heading', { name: 'Spindel und Laserleistung (M3, M4, M5, S)' }),
+  ).toBeVisible();
+
+  // Export writes exactly the editor text into a .nc file.
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Exportieren', exact: true }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/\.nc$/);
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(chunk as Buffer);
+  expect(Buffer.concat(chunks).toString('utf8')).toBe(fixed);
+  if (shots) await page.screenshot({ path: `${shots}/cad-gcode.png`, fullPage: true });
+
+  // A 50,000-line program: only the visible lines are in the DOM and the page still answers.
+  const big = ['G21 G90 G0 Z5'];
+  for (let i = 0; i < 50_000; i++) big.push(`G1 X${i % 700} Y${(i * 7) % 1200} F1000`);
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('button', { name: 'Importieren', exact: true }).click(),
+  ]);
+  await chooser.setFiles({
+    name: 'gross.nc',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(`${big.join('\n')}\n`),
+  });
+  await expect(page.locator('.cad-gc-pos')).toHaveText(/von 50.002$/);
+  const rendered = await page
+    .locator('.gc-ed-numbers')
+    .evaluate((e) => (e.textContent ?? '').split('\n').length);
+  expect(rendered).toBeLessThan(500);
+  expect(await page.locator('.gc-ed *').count()).toBeLessThan(500);
+  const started = Date.now();
+  await tabs.getByRole('tab', { name: /^Meldungen/ }).click();
+  await expect(tabs.getByRole('tab', { name: /^Meldungen/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+    { timeout: 1000 },
+  );
+  expect(Date.now() - started).toBeLessThan(1000);
+});
+
+test('cad: g-code ai', async ({ page }) => {
+  test.setTimeout(120_000);
+  page.on('pageerror', (error) => {
+    throw error;
+  });
+  // The AI proxy is faked: the first edit answer moves to X950 (a new out-of-bounds error), the
+  // app sends the linter error back, the second answer uses X700. "Ask the docs" cites the spindle article.
+  const prompts: string[] = [];
+  await page.route('**/v1/json', (route) => {
+    const cors = {
+      'access-control-allow-origin': APP,
+      'access-control-allow-credentials': 'true',
+      'access-control-allow-headers': 'authorization, content-type',
+      'access-control-allow-methods': 'POST, OPTIONS',
+    };
+    if (route.request().method() === 'OPTIONS')
+      return route.fulfill({ status: 204, headers: cors });
+    const body = route.request().postDataJSON() as {
+      messages: { content: string }[];
+      schema: { properties: Record<string, unknown> };
+    };
+    if ('answer' in body.schema.properties)
+      return route.fulfill({
+        json: { json: { answer: 'Mit M5 hält die Spindel an.', sources: ['spindle'] } },
+        headers: cors,
+      });
+    prompts.push(body.messages[0]?.content ?? '');
+    const x = prompts.length === 1 ? 950 : 700;
+    return route.fulfill({
+      json: {
+        json: {
+          reply: `Zeile 3 fährt jetzt auf X ${x}.`,
+          ops: [{ op: 'replace_lines', from: 3, to: 3, text: `G1 X${x} Y0 F500` }],
+        },
+      },
+      headers: cors,
+    });
+  });
+  await page.goto(APP);
+  await page.getByLabel('E-Mail').fill(email);
+  await page.getByLabel('Passwort', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Projekte' })).toBeVisible();
+  await page.getByRole('button', { name: 'Neues Projekt' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Neues Projekt' });
+  await dialog.getByLabel('Name').fill('KI-Fräsprogramm');
+  await dialog.getByRole('button', { name: 'CNC', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Projekt anlegen', exact: true }).click();
+  await page.getByRole('button', { name: 'G-Code', exact: true }).click();
+  await page
+    .getByLabel('Maschine', { exact: true })
+    .selectOption({ label: 'Lowrider V4 (FluidNC)' });
+  const code = page.getByLabel('G-Code-Programm');
+  const broken = 'G21 G90\nG0 Z5\nG1 X900 Y0 F500';
+  await code.fill(broken);
+  const tabs = page.getByRole('tablist', { name: 'Werkzeuge' });
+  await expect(tabs.getByRole('tab', { name: /^Meldungen/ })).toContainText('1');
+
+  // Ask for a fix with Ctrl+Enter: two rounds, then a checked proposal with a diff.
+  await tabs.getByRole('tab', { name: 'KI' }).click();
+  const message = page.getByLabel('Nachricht an den KI-Assistenten');
+  await message.fill('Behebe den Fehler in Zeile 3');
+  await message.press('Control+Enter');
+  const proposal = page.locator('.cad-gc-ai-card');
+  await expect(proposal).toContainText('Geprüft: keine neuen Fehler');
+  expect(prompts).toHaveLength(2);
+  expect(prompts[1]).toContain('out_of_bounds');
+  await expect(proposal).toContainText('Fehler: 1 vorher, 0 nachher');
+  await expect(proposal.locator('.cad-gc-diff--del')).toHaveText(/−\s*3.*G1 X900 Y0 F500/);
+  await expect(proposal.locator('.cad-gc-diff--add')).toHaveText(/\+\s*3.*G1 X700 Y0 F500/);
+  await expect(page.locator('.cad-gc-ai-log')).toContainText('Zeile 3 fährt jetzt auf X 700.');
+  await expect(code).toHaveValue(broken);
+  if (shots) await page.screenshot({ path: `${shots}/cad-gcode-ai.png`, fullPage: true });
+
+  // Apply is one undo step.
+  await proposal.getByRole('button', { name: 'Übernehmen' }).click();
+  await expect(code).toHaveValue('G21 G90\nG0 Z5\nG1 X700 Y0 F500');
+  await expect(proposal).toHaveCount(0);
+  await code.focus();
+  await code.press('Control+z');
+  await expect(code).toHaveValue(broken);
+
+  // A proposal for a program that changed since is refused.
+  await message.fill('Behebe den Fehler in Zeile 3');
+  await page.getByRole('button', { name: 'Senden', exact: true }).click();
+  await expect(proposal).toContainText('Geprüft: keine neuen Fehler');
+  await code.fill(`${broken}\nM5`);
+  await proposal.getByRole('button', { name: 'Übernehmen' }).click();
+  await expect(page.getByText('Das Programm hat sich seit dem Vorschlag geändert')).toBeVisible();
+  await expect(code).toHaveValue(`${broken}\nM5`);
+  await proposal.getByRole('button', { name: 'Verwerfen' }).click();
+  await expect(proposal).toHaveCount(0);
+
+  // Ask the docs: a cited answer whose source opens the article in the docs tab.
+  await message.fill('Wie stoppe ich die Spindel?');
+  await page.getByRole('button', { name: 'Doku fragen' }).click();
+  await expect(page.locator('.cad-gc-ai-log')).toContainText('Mit M5 hält die Spindel an.');
+  await page.getByRole('button', { name: 'Spindel und Laserleistung (M3, M4, M5, S)' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Spindel und Laserleistung (M3, M4, M5, S)' }),
+  ).toBeVisible();
+});
