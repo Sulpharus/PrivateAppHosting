@@ -430,9 +430,9 @@ export function analyze(text, machine, o = {}) {
       pos = next;
     }
     if (suppress) continue;
-    // M-code parameters (M201 X.. E.., M17 X..) are not targets: only an explicit motion G word
-    // on the same line moves; the modal motion is not applied to an M line.
-    if (ms.length > 0 && !motionOnLine) continue;
+    // FDM: M-code parameters (M201 X.. E.., M17 X..) are not targets; only an explicit motion G
+    // word on the same line moves. CNC blocks like `X50 Y20 M8` do move in the modal mode.
+    if (fdm && ms.length > 0 && !motionOnLine) continue;
 
     const hasAxis = has[AXES[0]] || has[AXES[1]] || has[AXES[2]];
     const hasE = fdm && has[E] === 1;

@@ -227,7 +227,15 @@ describe('analyze: fdm', () => {
     expect(a.stats.maxHotend).toBe(250);
   });
   it('an explicit motion G word with an M word on the line still moves', () => {
-    const a = analyze('G1 F100\nG1 X5 M7\nX6 M8', cnc);
+    const a = analyze('G1 F100\nG1 X5 M7', cnc);
+    expect(a.moves.map((m) => m.to[0])).toEqual([5]);
+  });
+  it('on cnc an axis-only block with an M word moves in the modal mode', () => {
+    const a = analyze('G1 F100\nG1 X5 M7\nX6 M8\nM3 S12000\nM62 P0', lowrider);
+    expect(a.moves.map((m) => m.to[0])).toEqual([5, 6]);
+  });
+  it('on fdm an M line after a G1 does not move', () => {
+    const a = analyze('G1 X5 F1800\nX6 M8', bambu);
     expect(a.moves.map((m) => m.to[0])).toEqual([5]);
   });
   it('temperatures', () => {
