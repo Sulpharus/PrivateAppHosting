@@ -102,7 +102,7 @@ export function createGcodeEditor(host, o) {
     ...CLASSES.map((c) => lanes[c].e),
     ...SEVERITIES.map((s) => squiggles[s].e),
   );
-  const ta = /** @type {HTMLTextAreaElement} */ (el('textarea', 'gc-ed-input'));
+  let ta = /** @type {HTMLTextAreaElement} */ (el('textarea', 'gc-ed-input'));
   ta.setAttribute('aria-label', t('gcode.editor.label'));
   ta.setAttribute('aria-keyshortcuts', 'F1 Control+Space');
   ta.spellcheck = false;
@@ -144,6 +144,8 @@ export function createGcodeEditor(host, o) {
   /** Ctrl+A on a program larger than the window: copy, cut, paste and typing act on all of it. */
   let allSelected = false;
   let destroyed = false;
+  /** Set while indent() inserts its own text, so that insert is never taken for a whole-program edit. */
+  let indenting = false;
   let maxCols = 0;
   /** @type {Map<number, Diagnostic[]>} */
   let diags = new Map();
@@ -213,15 +215,25 @@ export function createGcodeEditor(host, o) {
     const lb = ws + ib;
     const cb = b - starts[ib];
     const focused = document.activeElement === ta;
+    // Live check: a scroll after an arrow key can land here before selectionchange clears the flag.
+    const whole = allSelected && a === 0 && b === ta.value.length;
+    allSelected = whole;
     commit();
     ws = Math.max(0, Math.min(Math.round(start), lines.length - WINDOW));
     wn = Math.min(WINDOW, lines.length - ws);
     loaded = lines.slice(ws, ws + wn);
     winText = loaded.join('\n');
+    // A fresh element for every window. Chromium's undo stack belongs to the page, and its steps
+    // from the previous window would otherwise be replayed against the new text. Steps that point
+    // at the detached element do nothing, and the window records take over.
+    const fresh = /** @type {HTMLTextAreaElement} */ (ta.cloneNode(false));
+    ta.replaceWith(fresh);
+    ta = fresh;
     ta.value = winText;
+    if (focused) ta.focus({ preventScroll: true });
     indexWindow();
     size();
-    if (allSelected) {
+    if (whole) {
       ta.setSelectionRange(0, winText.length);
     } else if (keepCaret && focused) {
       const pos = (/** @type {number} */ line, /** @type {number} */ col) => {
@@ -410,7 +422,11 @@ export function createGcodeEditor(host, o) {
     edited = true;
     indexWindow();
     // A large paste grows the window; shrink it again around the caret so typing stays cheap.
-    if (!composing && wn > 1.5 * WINDOW) load(ws + lineAt(ta.selectionStart) - WINDOW / 2);
+    if (!composing && wn > 1.5 * WINDOW) {
+      const at = ws + lineAt(ta.selectionStart);
+      load(at - WINDOW / 2);
+      scrollToLine(at);
+    }
     size();
     dirty = true;
     update();
@@ -444,7 +460,7 @@ export function createGcodeEditor(host, o) {
     return allSelected;
   };
   const onBeforeInput = (/** @type {InputEvent} */ e) => {
-    if (!wholeSelected()) return;
+    if (indenting || !wholeSelected()) return;
     const data = e.data ?? e.dataTransfer?.getData('text/plain') ?? null;
     const next = wholeReplacement(e.inputType, data);
     if (!next) return;
@@ -471,9 +487,14 @@ export function createGcodeEditor(host, o) {
     const block = lines.slice(ws + a, ws + b + 1);
     const next = block.map((l) => (out ? l.replace(/^ {1,2}/, '') : `  ${l}`)).join('\n');
     ta.setSelectionRange(blockStart, blockEnd);
-    if (!document.execCommand('insertText', false, next)) {
-      ta.setRangeText(next);
-      onInput(new Event('input'));
+    indenting = true;
+    try {
+      if (!document.execCommand('insertText', false, next)) {
+        ta.setRangeText(next);
+        onInput(new Event('input'));
+      }
+    } finally {
+      indenting = false;
     }
     ta.setSelectionRange(blockStart, blockStart + next.length);
   };
@@ -488,6 +509,8 @@ export function createGcodeEditor(host, o) {
       if (word) o.onHelp?.(word);
     } else if (e.key === 'Tab' && ta.selectionStart !== ta.selectionEnd && !e.altKey) {
       e.preventDefault();
+      // Tab indents the selected window lines only, even after Ctrl+A on a larger program.
+      allSelected = false;
       indent(e.shiftKey);
     } else if (mod && (key === 'z' || key === 'y')) {
       // When native undo has nothing left no input event follows: use the window records.
@@ -538,17 +561,30 @@ export function createGcodeEditor(host, o) {
     composing = e.type === 'compositionstart';
     if (composing) allSelected = false;
   };
-  ta.addEventListener('compositionstart', onCompose);
-  ta.addEventListener('compositionend', onCompose);
-  ta.addEventListener('keydown', onKey);
-  ta.addEventListener('input', onInput);
-  ta.addEventListener('beforeinput', onBeforeInput);
-  ta.addEventListener('copy', onClipboard);
-  ta.addEventListener('cut', onClipboard);
-  ta.addEventListener('paste', onClipboard);
-  ta.addEventListener('scroll', onTaScroll);
-  ta.addEventListener('click', onClick);
-  ta.addEventListener('keyup', caret);
+  // Listeners sit on the code area, because the textarea is replaced whenever the window moves.
+  /**
+   * @template {Event} E
+   * @param {(e: E) => void} fn
+   * @returns {(e: Event) => void}
+   */
+  const onTa = (fn) => (e) => {
+    if (e.target === ta) fn(/** @type {E} */ (e));
+  };
+  /** @type {Array<[string, (e: Event) => void, boolean]>} */
+  const taListeners = [
+    ['compositionstart', onTa(onCompose), false],
+    ['compositionend', onTa(onCompose), false],
+    ['keydown', onTa(onKey), false],
+    ['input', onTa(onInput), false],
+    ['beforeinput', onTa(onBeforeInput), false],
+    ['copy', onTa(onClipboard), false],
+    ['cut', onTa(onClipboard), false],
+    ['paste', onTa(onClipboard), false],
+    ['scroll', onTa(onTaScroll), true],
+    ['click', onTa(onClick), false],
+    ['keyup', onTa(caret), false],
+  ];
+  for (const [type, fn, capture] of taListeners) code.addEventListener(type, fn, capture);
   scroller.addEventListener('scroll', update, { passive: true });
   gutter.addEventListener('pointermove', onGutterMove);
   document.addEventListener('selectionchange', onSelection);
