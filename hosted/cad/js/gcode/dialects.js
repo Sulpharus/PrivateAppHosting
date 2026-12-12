@@ -58,6 +58,7 @@ const common = [
   cmd('G91', 'units-distance', '', { modal: 'distance' }),
   cmd('G92', 'gcode-basics', 'XYZE'),
   cmd('M0', 'gcode-basics'),
+  cmd('M1', 'gcode-basics'),
   cmd('M2', 'gcode-basics'),
   cmd('M30', 'gcode-basics'),
 ];
@@ -69,6 +70,10 @@ const fdm = [
   cmd('G29', 'fdm-basics', 'ABCDEFHIJKLPQRSTUVWXYZ'),
   cmd('G60', 'gcode-basics', 'S'),
   cmd('G61', 'gcode-basics', 'SXYZ'),
+  cmd('M17', 'fdm-basics', 'XYZE'),
+  cmd('M18', 'fdm-basics', 'SXYZE'),
+  cmd('M42', 'fdm-basics', 'PS'),
+  cmd('M92', 'fdm-basics', 'XYZE'),
   cmd('M82', 'fdm-basics'),
   cmd('M83', 'fdm-basics'),
   cmd('M84', 'fdm-basics', 'SXYZE'),
@@ -96,7 +101,11 @@ const fdm = [
   cmd('M501', 'gcode-basics'),
   cmd('M503', 'gcode-basics'),
 ];
-const fdmExtra = [cmd('G80', 'fdm-basics'), cmd('G30', 'fdm-basics', 'XYZ')];
+const fdmExtra = [
+  cmd('G80', 'fdm-basics'),
+  cmd('G30', 'fdm-basics', 'XYZ'),
+  cmd('M600', 'fdm-basics', 'XYZEL'),
+];
 
 const bambuOnly = [
   cmd('M620', 'bambu-a2l', 'SA'),
@@ -145,9 +154,12 @@ const grblCore = [
   cmd('M9', 'gcode-basics', '', { modal: 'coolant' }),
   cmd('G91.1', 'units-distance'),
   cmd('G90.1', 'units-distance'),
+  cmd('G80', 'gcode-basics', '', { modal: 'motion' }),
 ];
 
 const fluidncExtra = [
+  cmd('M6', 'gcode-basics', 'T'),
+  cmd('T', 'gcode-basics'),
   cmd('M62', 'heads', 'PQ'),
   cmd('M63', 'heads', 'PQ'),
   cmd('M64', 'heads', 'P'),
@@ -173,6 +185,17 @@ const linuxcncOnly = [
   cmd('G59', 'units-distance'),
   cmd('G91.1', 'units-distance'),
   cmd('G94', 'feed', 'F'),
+  cmd('G95', 'feed', 'F'),
+  cmd('G90.1', 'units-distance'),
+  cmd('G30', 'gcode-basics', 'XYZ'),
+  cmd('G30.1', 'gcode-basics'),
+  cmd('G38.3', 'gcode-basics', 'XYZF'),
+  cmd('G38.4', 'gcode-basics', 'XYZF'),
+  cmd('G38.5', 'gcode-basics', 'XYZF'),
+  cmd('G61', 'gcode-basics'),
+  cmd('G64', 'gcode-basics', 'PQ'),
+  cmd('G92.1', 'gcode-basics'),
+  cmd('G92.2', 'gcode-basics'),
   cmd('G10', 'gcode-basics', 'LPXYZ'),
   cmd('M3', 'spindle', 'S', { modal: 'spindle' }),
   cmd('M4', 'spindle', 'S', { modal: 'spindle' }),
@@ -195,11 +218,20 @@ const canned = [
   ...['G81', 'G82', 'G83', 'G84', 'G85', 'G86', 'G87', 'G88', 'G89'].map((c) =>
     cmd(c, 'gcode-basics', 'XYZRLPQF', { modal: 'motion' }),
   ),
+  cmd('G73', 'gcode-basics', 'XYZRLQF', { modal: 'motion' }),
+  cmd('G76', 'gcode-basics', 'XYZRLPQIJKF', { modal: 'motion' }),
   cmd('G98', 'gcode-basics'),
   cmd('G99', 'gcode-basics'),
 ];
 
 const fanucOnly = [
+  // Fanuc dwell: X is seconds, P is milliseconds (integer); dwellUnit stays 's' for the X form.
+  cmd('G4', 'gcode-basics', 'XP'),
+  cmd('G10', 'gcode-basics', 'LPRXYZ'),
+  cmd('G53', 'units-distance'),
+  cmd('G74', 'gcode-basics', 'XYZRPQF', { modal: 'motion' }),
+  cmd('M98', 'gcode-basics', 'PL'),
+  cmd('M99', 'gcode-basics', 'P'),
   cmd('G40', 'gcode-basics'),
   cmd('G41', 'gcode-basics', 'DXYZ'),
   cmd('G42', 'gcode-basics', 'DXYZ'),

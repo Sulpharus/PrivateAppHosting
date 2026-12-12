@@ -72,4 +72,14 @@ describe('dialects', () => {
     expect(f['G91.1'].doc).toBe('units-distance');
     expect(f.G0.doc).toBe('g0-g1');
   });
+
+  it('has the commonly used extras (review fixes)', () => {
+    expect(getDialect('grbl').commands.G80).toBeDefined();
+    expect(getDialect('fanuc').commands.M98).toBeDefined();
+    expect(getDialect('fanuc').commands.G4.params).toContain('X');
+    expect(getDialect('linuxcnc').commands.G64).toBeDefined();
+    expect(getDialect('marlin').commands.M18).toBeDefined();
+    expect(getDialect('klipper').commands.M600).toBeUndefined();
+    expect(getDialect('fluidnc').commands.M6).toBeDefined();
+  });
 });
