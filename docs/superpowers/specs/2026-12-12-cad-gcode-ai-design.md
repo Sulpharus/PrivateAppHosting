@@ -67,10 +67,15 @@ row by row from the matrix, not as one drop.
 gutter with line numbers and diagnostics, find/replace, undo from the browser, large files (100k
 lines) through virtualised rendering. Hover or `F1` on a word opens its doc entry.
 
-**Dialects and machine profiles**: `marlin`, `klipper`, `grbl`, `linuxcnc`, `fanuc-like` as data
+**Dialects and machine profiles**: `bambu`, `marlin`, `klipper`, `grbl`, `rrf` (RepRapFirmware CNC mode, M453), `linuxcnc`, `fanuc-like` as data
 (codes, parameters, ranges, modal groups). A machine profile (table `machines`: dialect, bed or
-travel limits, max feed, spindle range, tool table, start/end blocks) drives linting. Defaults:
-Marlin printer and GRBL router (owner to name the real machines).
+travel limits, max feed, spindle range, tool table, start/end blocks) drives linting. Owner's machines
+(2026-12-12): Bambu Lab A2L (build volume 330 x 320 x 325 mm per Bambu's blog; dialect `bambu` =
+Marlin-like plus Bambu's own codes; its G-code details are from memory and must be checked against
+Bambu's wiki and real files before the linter rejects anything) and a V1 Engineering Lowrider CNC V4
+(typical 2440 x 1220 x 100 mm, but builders choose the size; V1 documents Marlin, RepRapFirmware, GRBL,
+FluidNC and grblHAL as possible controllers, so the dialect is the owner's board, see open question).
+Profiles start with these two; others stay selectable.
 
 **Parser/simulator**: extends `readGcode` in `io.js` into a full interpreter: modal state, G17-19,
 G20/21, G90/91, G91.1, G92, G54-59, G2/G3 with I/J/K and R, G4, canned cycles G81-G83, M3/4/5,
@@ -114,4 +119,6 @@ beyond G81-G83.
 
 ## Open for the owner
 
-Which printer(s) and CNC/router controller do you actually use? (Sets default profiles and dialects.)
+Which control board runs the Lowrider (Duet 3 / RepRapFirmware, FluidNC, grblHAL, Marlin), and which
+spindle (router with manual on/off, VFD with PWM)? The A2L output is also sent as .gcode.3mf from
+Bambu Studio/Handy; do you want to download plain .gcode only, or also the .3mf wrapper? (Default: plain .gcode.)
