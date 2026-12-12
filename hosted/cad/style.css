@@ -639,3 +639,199 @@ kbd {
 .cad-inline-form {
   align-items: end;
 }
+
+/* ---------- g-code editor ---------- */
+.gc-ed {
+  --gc-lh: 22px;
+  --gc-pad: var(--mn-s2);
+  --gc-digits: 3;
+  --gc-cols: 80;
+  position: relative;
+  height: 100%;
+  min-height: 240px;
+  overflow: hidden;
+  border: 1px solid var(--mn-line);
+  border-radius: var(--mn-r-md);
+  background: var(--mn-surface);
+  font: var(--mn-fs-sm) / var(--gc-lh) var(--mn-font-mono);
+  font-variant-ligatures: none;
+}
+.gc-ed:focus-within {
+  border-color: var(--mn-line-strong);
+}
+.gc-ed-scroll {
+  display: flex;
+  align-items: flex-start;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.gc-ed-gutter {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  width: calc((var(--gc-digits) + 3.5) * 1ch);
+  min-height: 100%;
+  border-right: 1px solid var(--mn-line);
+  background: var(--mn-surface-2);
+  color: var(--mn-muted);
+  user-select: none;
+}
+.gc-ed-gutter-rows,
+.gc-ed-layer {
+  position: absolute;
+  top: var(--gc-pad);
+  left: 0;
+  right: 0;
+  will-change: transform;
+}
+.gc-ed-lane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  white-space: pre;
+  tab-size: 4;
+}
+/* Beats the kit's ".mn-app pre" font size, which would put the lanes out of step with the text. */
+.gc-ed pre.gc-ed-lane {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: var(--gc-lh);
+}
+.gc-ed-numbers {
+  left: 3ch;
+}
+.gc-ed-numbers,
+.gc-ed-marks--info {
+  color: var(--mn-muted);
+}
+.gc-ed-marks {
+  left: 0.75ch;
+  font-weight: 700;
+}
+.gc-ed-marks--error {
+  color: var(--mn-bad);
+}
+.gc-ed-marks--warning {
+  color: var(--mn-warn);
+}
+.gc-ed-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--gc-lh);
+  visibility: hidden;
+}
+.gc-ed-bar--active {
+  background: var(--mn-accent-soft);
+}
+.gc-ed-bar--caret {
+  background: var(--mn-line);
+}
+.gc-ed-layer .gc-ed-bar {
+  left: calc(-1 * var(--gc-pad));
+  right: calc(-1 * var(--gc-pad));
+}
+.gc-ed-code {
+  position: relative;
+  flex: 1 0 auto;
+  box-sizing: content-box;
+  min-width: calc(var(--gc-cols) * 1ch);
+  min-height: 100%;
+  padding: var(--gc-pad);
+}
+.gc-ed-layer {
+  left: var(--gc-pad);
+  right: var(--gc-pad);
+  color: var(--mn-ink);
+  pointer-events: none;
+}
+/* Squiggles are lanes of "~", "_" and "." under the text: wavy, dashed, dotted. */
+.gc-ed-squiggle {
+  font-weight: 700;
+}
+.gc-ed-squiggle--error {
+  top: 0.6em;
+  color: var(--mn-bad);
+}
+.gc-ed-squiggle--warning {
+  top: 2px;
+  color: var(--mn-warn);
+}
+.gc-ed-squiggle--info {
+  top: 0.35em;
+  color: var(--mn-muted);
+}
+/* Beats the kit's ".mn-app textarea" rules (hover and focus included) by specificity and order. */
+.gc-ed textarea.gc-ed-input {
+  position: absolute;
+  top: var(--gc-pad);
+  left: 0;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--gc-pad);
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  resize: none;
+  overflow: hidden;
+  white-space: pre;
+  overflow-wrap: normal;
+  tab-size: 4;
+  font: inherit;
+  line-height: var(--gc-lh);
+  background: transparent;
+  color: transparent;
+  caret-color: var(--mn-ink);
+}
+.gc-ed textarea.gc-ed-input::selection {
+  background: color-mix(in srgb, var(--mn-accent) 30%, transparent);
+  color: transparent;
+}
+/* The textarea is as tall as its window, so the focus ring goes on the editor frame. */
+.gc-ed:has(.gc-ed-input:focus-visible) {
+  outline: 2px solid var(--mn-accent);
+  outline-offset: 2px;
+}
+.gc-g {
+  color: var(--mn-cat-blue-text);
+  font-weight: 600;
+}
+.gc-m {
+  color: var(--mn-cat-violet-text);
+  font-weight: 600;
+}
+.gc-axis {
+  color: var(--mn-cat-teal-text);
+}
+.gc-feed {
+  color: var(--mn-cat-amber-text);
+}
+.gc-num {
+  color: var(--mn-cat-green-text);
+}
+.gc-n,
+.gc-comment {
+  color: var(--mn-muted);
+}
+.gc-comment {
+  font-style: italic;
+}
+.gc-unknown {
+  color: var(--mn-bad);
+}
+@media (pointer: coarse) {
+  /* 16 px keeps mobile browsers from zooming into the textarea. */
+  .gc-ed {
+    --gc-lh: 24px;
+    font-size: var(--mn-fs-md);
+  }
+}
