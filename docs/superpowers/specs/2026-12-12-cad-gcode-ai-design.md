@@ -1,6 +1,6 @@
 # CAD: G-code editor, AI that builds parts, professional CAD features
 
-Status: proposed, awaiting owner approval. Scope of this document: the whole programme and the
+Status: approved by the owner 2026-12-12. Scope of this document: the whole programme and the
 detailed design of phase 1a. Later phases get their own design before they start.
 
 ## Intent
@@ -67,14 +67,23 @@ row by row from the matrix, not as one drop.
 gutter with line numbers and diagnostics, find/replace, undo from the browser, large files (100k
 lines) through virtualised rendering. Hover or `F1` on a word opens its doc entry.
 
-**Dialects and machine profiles**: `bambu`, `marlin`, `klipper`, `grbl`, `rrf` (RepRapFirmware CNC mode, M453), `linuxcnc`, `fanuc-like` as data
+**Dialects and machine profiles**: `bambu`, `marlin`, `klipper`, `grbl`, `fluidnc` (GRBL 1.1 syntax plus FluidNC extensions), `linuxcnc`, `fanuc-like` as data
 (codes, parameters, ranges, modal groups). A machine profile (table `machines`: dialect, bed or
 travel limits, max feed, spindle range, tool table, start/end blocks) drives linting. Owner's machines
 (2026-12-12): Bambu Lab A2L (build volume 330 x 320 x 325 mm per Bambu's blog; dialect `bambu` =
-Marlin-like plus Bambu's own codes; its G-code details are from memory and must be checked against
-Bambu's wiki and real files before the linter rejects anything) and a V1 Engineering Lowrider CNC V4
-(typical 2440 x 1220 x 100 mm, but builders choose the size; V1 documents Marlin, RepRapFirmware, GRBL,
-FluidNC and grblHAL as possible controllers, so the dialect is the owner's board, see open question).
+Marlin-like plus Bambu's own codes; details from memory, to be checked against Bambu's wiki and real
+files before the linter rejects anything). Output is plain `.gcode`; the `.gcode.3mf` wrapper
+(zip with the G-code, plate metadata and thumbnail, as Bambu Studio sends it) is a later option.
+CNC: V1 Engineering Lowrider V4 on a Jackpot3 (ESP32, FluidNC), usable area 800 x 1250 mm by default
+(editable, the owner says the size may change; 6 drivers: X, Y0, Y1 (auto-squared), Z0, Z1, one
+shared auxiliary axis; Z homes upward). Source: the owner's "Modular CNC Workshop" plan. The profile
+carries swappable heads, each with its own rules for the linter, simulator and CAM:
+router (M3/M5 only if wired), laser (M4 dynamic power, `S0` disable), oscillating knife on a
+tangential C axis (post-processor: C = atan2(dy, dx), Z lift on corners over 25 degrees, +/-360 deg
+limit), tufting gun (M3/M5 as trigger: plunge first, M5 before retract), pick-and-place (M8/M9 vacuum),
+rotary A axis (Y mapped to degrees), pyrography and foil stamping (spring-loaded, temperature), mist
+and vacuum outputs. A FluidNC `config.yaml` can be pasted to fill axis limits and rates. FluidNC
+specifics are from the plan and memory; verify against the FluidNC wiki while implementing.
 Profiles start with these two; others stay selectable.
 
 **Parser/simulator**: extends `readGcode` in `io.js` into a full interpreter: modal state, G17-19,
@@ -119,6 +128,4 @@ beyond G81-G83.
 
 ## Open for the owner
 
-Which control board runs the Lowrider (Duet 3 / RepRapFirmware, FluidNC, grblHAL, Marlin), and which
-spindle (router with manual on/off, VFD with PWM)? The A2L output is also sent as .gcode.3mf from
-Bambu Studio/Handy; do you want to download plain .gcode only, or also the .3mf wrapper? (Default: plain .gcode.)
+None blocking. Later: `.gcode.3mf` wrapper for the A2L, sending to machines.
