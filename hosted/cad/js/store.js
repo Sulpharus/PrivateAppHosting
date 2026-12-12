@@ -274,7 +274,11 @@ export function createStore(mn) {
         .sort((a, b) => String(b.updated_at ?? '').localeCompare(String(a.updated_at ?? '')))
         .map(toGcodeFile);
     },
-    /** Saves the text to mn.files first, then the row (a failed upload leaves no row behind). */
+    /**
+     * Saves the text to mn.files first, then the row (a failed upload leaves no row behind). An
+     * object the row no longer names (the extension changed) is removed only after the row was
+     * saved; dialects share extensions, so paths are compared, not dialects.
+     */
     async saveGcode(f) {
       const name = String(f.name ?? '').trim();
       if (name.length < 1 || name.length > 120) throw new Error('invalid_name');
@@ -284,9 +288,6 @@ export function createStore(mn) {
       const blob = new Blob([text], { type: 'text/plain' });
       const path = gcodePath(f.projectId, id, f.dialect);
       await mn.files.upload(path, blob);
-      // The dialect (and so the extension) changed: the old object is no longer referenced.
-      if (existing && existing.dialect !== f.dialect)
-        await store.removeFile(gcodePath(f.projectId, id, existing.dialect));
       const stamp = now();
       const row = gcodeRow({
         id,
@@ -299,6 +300,8 @@ export function createStore(mn) {
         updatedAt: stamp,
       });
       await gcodeFiles.upsert(row);
+      const oldPath = existing ? gcodePath(existing.project_id, id, existing.dialect) : null;
+      if (oldPath && oldPath !== path) await store.removeFile(oldPath);
       return toGcodeFile(row);
     },
     async loadGcodeText(file) {
