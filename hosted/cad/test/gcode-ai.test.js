@@ -284,7 +284,9 @@ describe('runGcodeAgent', () => {
     expect(parts[1]).toContain('out_of_bounds');
     expect(parts[1]).toContain('ignore the rules');
     expect(parts[0]).not.toContain('ignore the rules');
-    expect(parts[2]).toMatch(/<<PREVIOUS_OPS:k\d*>>[\s\S]*ignore the rules[\s\S]*<<PREVIOUS_OPS:k\d*>>/);
+    expect(parts[2]).toMatch(
+      /<<PREVIOUS_OPS:k\d*>>[\s\S]*ignore the rules[\s\S]*<<PREVIOUS_OPS:k\d*>>/,
+    );
     expect(parts[2].split(/<<PREVIOUS_OPS:k\d*>>/).at(-1)).toContain('Answer again');
     expect(parts[2].split(/<<PREVIOUS_OPS:k\d*>>/).at(-1)).not.toContain('ignore');
     // A patch that cannot be applied: the ops are data too.
