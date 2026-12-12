@@ -222,4 +222,20 @@ describe('lint: clean and misc', () => {
     ].join('\n');
     expect(lint(program, lowrider)).toEqual([]);
   });
+
+  it('an unsupported canned cycle leaves modal motion: no phantom moves', () => {
+    const p1 =
+      'G21 G90\nM3 S12000\nG0 Z5\nG1 X5 F300\nG81 X10 Y10 Z-2 R1 F100\nX20 Y20\nX30 Y30\nG80';
+    const a1 = analyze(p1, lowrider);
+    expect(a1.moves.filter((m) => m.line > 5)).toEqual([]);
+    expect(brief(lint(p1, lowrider, a1))).toEqual([
+      { line: 5, code: 'unsupported_in_dialect', severity: 'error' },
+    ]);
+    const p2 = 'G21 G90\nG0 Z5\nG81 X10 Y10 Z-2 R1 F100\nX20 Y20 Z-3\nG80';
+    const a2 = analyze(p2, lowrider);
+    expect(a2.moves.filter((m) => m.line > 3)).toEqual([]);
+    expect(brief(lint(p2, lowrider, a2))).toEqual([
+      { line: 3, code: 'unsupported_in_dialect', severity: 'error' },
+    ]);
+  });
 });

@@ -113,7 +113,7 @@ export function analyze(text, machine, o = {}) {
   let absolute = true;
   let arcAbsolute = false;
   let plane = PLANES[17];
-  let motion = 0; // G code times ten; -1 = none (after G80 or an unsupported cycle)
+  let motion = 0; // G code times ten; -1 = none (after G80, or a canned cycle this dialect lacks)
   let feed = 0; // mm/min
   let eRelative = false;
   let ePos = 0;
@@ -368,7 +368,12 @@ export function analyze(text, machine, o = {}) {
       }
     }
 
-    if (unknownG) continue;
+    if (unknownG) {
+      // An unsupported canned cycle still leaves the motion group: the bare lines after it
+      // (X20 Y20) are cycle repeats, not moves in the previous mode.
+      for (const g of gs) if (CANNED.has(g) || g === 740 || g === 760) motion = -1;
+      continue;
+    }
 
     // Modal settings first, so F, axes and offsets on the same line use them.
     let suppress = false;

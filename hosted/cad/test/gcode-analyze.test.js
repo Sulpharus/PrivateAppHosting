@@ -317,6 +317,13 @@ describe('analyze: limits', () => {
     expect(a.truncated).toBe(false);
     expect(ms).toBeLessThan(8000);
   }, 30_000);
+  it('an unsupported canned cycle makes no moves and ends modal motion', () => {
+    const p1 =
+      'G21 G90\nM3 S12000\nG0 Z5\nG1 X5 F300\nG81 X10 Y10 Z-2 R1 F100\nX20 Y20\nX30 Y30\nG80';
+    expect(analyze(p1, lowrider).moves.filter((m) => m.line >= 5)).toEqual([]);
+    const p2 = 'G21 G90\nG0 Z5\nG81 X10 Y10 Z-2 R1 F100\nX20 Y20 Z-3\nG80';
+    expect(analyze(p2, lowrider).moves.filter((m) => m.line >= 3)).toEqual([]);
+  });
   it('never throws on an unknown dialect or garbage', () => {
     expect(() => analyze('G2 R\nG3 I J K\n%\n(x', { ...cnc, dialect: 'nope' })).not.toThrow();
   });

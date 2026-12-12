@@ -157,7 +157,12 @@ export function lint(text, machine, analysis) {
       }
     }
 
-    if (unknownG) continue;
+    if (unknownG) {
+      // Same as analyze: an unsupported canned cycle leaves modal motion.
+      for (const g of gs)
+        if ((g >= 730 && g <= 890 && g !== 800) || g === 740 || g === 760) motion = -1;
+      continue;
+    }
 
     // Modal state, in the order analyze applies it.
     let motionOnLine = false;
