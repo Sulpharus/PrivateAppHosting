@@ -208,6 +208,28 @@ describe('analyze: fdm', () => {
     expect(a.stats.layers).toBe(2);
     expect(a.moves.filter((m) => m.kind === 'extrude').map((m) => m.layer)).toEqual([1, 1, 2]);
   });
+  it('M-code parameter words are never motion targets', () => {
+    const start = [
+      'M201 X20000 Y20000 Z500 E5000',
+      'M203 X500 Y500 Z20 E30',
+      'M205 X10 Y10',
+      'M17 X1.2 Y1.2 Z0.75',
+      'M104 S250 T0',
+      'G1 X10 E1 F1800',
+    ].join('\n');
+    const a = analyze(start, bambu);
+    expect(a.moves).toHaveLength(1);
+    expect(a.moves[0].kind).toBe('extrude');
+    expect(a.moves[0].line).toBe(6);
+    expect(a.bbox).toEqual({ min: [0, 0, 0], max: [10, 0, 0] });
+    expect(a.stats.extrudedMm).toBe(1);
+    expect(a.stats.layers).toBe(1);
+    expect(a.stats.maxHotend).toBe(250);
+  });
+  it('an explicit motion G word with an M word on the line still moves', () => {
+    const a = analyze('G1 F100\nG1 X5 M7\nX6 M8', cnc);
+    expect(a.moves.map((m) => m.to[0])).toEqual([5]);
+  });
   it('temperatures', () => {
     const a = analyze('M104 S200\nM109 S215\nM140 S60\nM190 S65\nM104 S0', marlin);
     expect(a.stats.maxHotend).toBe(215);
