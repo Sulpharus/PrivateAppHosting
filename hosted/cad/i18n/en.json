@@ -941,5 +941,9 @@
   "gcode.machine.missing": "This program's saved machine no longer exists. It is now checked against {name}.",
   "gcode.machine.positiveError": "Enter a number greater than 0 here.",
   "gcode.exportUncheckedTitle": "Export unchecked?",
-  "gcode.exportUncheckedText": "The program check is not available right now, so errors may go unnoticed."
+  "gcode.exportUncheckedText": "The program check is not available right now, so errors may go unnoticed.",
+  "gcode.exportPartialTitle": "Export a partly checked program?",
+  "gcode.exportPartialText": "The program is very large: only the first {max} moves were checked. Errors in the rest go unnoticed.",
+  "gcode.save.draftKept": "The G-code program could not be saved. It is kept as an unsaved draft until you open the project again. Reloading the page loses it.",
+  "gcode.draftRestored": "Unsaved draft “{name}” restored. It is saved as soon as the connection works."
 }

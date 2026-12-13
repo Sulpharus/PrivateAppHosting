@@ -9,6 +9,7 @@ import { contextMenu, download, el, icon } from '../ui.js';
 import { unpackMoves } from './analysis.js';
 import { getDialect } from './dialects.js';
 import { createDocsPanel } from './docs-panel.js';
+import { keepDraft, leftoverDraft, takeDraft } from './drafts.js';
 import { createGcodeEditor } from './editor.js';
 import { decodeGcodeBytes, prepareExport } from './export.js';
 import { openMachinesSheet } from './machine-form.js';
@@ -104,8 +105,10 @@ export function mountGcodeWorkspace(root, ctx) {
   }
   const byId = (/** @type {string} */ id) =>
     [...BUILTIN_MACHINES, ...custom].find((m) => m.id === id);
-  /** The file's machine; when it is gone, the default, else the Lowrider (by id, not position). */
-  /** @returns {Machine} */
+  /**
+   * The file's machine; when it is gone, the default, else the Lowrider (by id, not position).
+   * @returns {Machine}
+   */
   const machine = () =>
     byId(file.machineId) ??
     byId(defaultMachineId()) ??
@@ -690,13 +693,17 @@ export function mountGcodeWorkspace(root, ctx) {
   }
 
   async function loadMachines() {
+    const before = machine().id;
     try {
       custom = await store.listMachines();
       machinesLoaded = true;
     } catch {
       custom = [];
     }
-    if (!destroyed) renderMachines();
+    if (destroyed) return;
+    renderMachines();
+    // A custom machine now resolves (or a deleted one no longer does): check against it.
+    if (machine().id !== before) requestAnalysis(0);
   }
 
   function machinesSheet() {
@@ -742,8 +749,20 @@ export function mountGcodeWorkspace(root, ctx) {
     saveTimer = setTimeout(() => save(), SAVE_DELAY);
   }
 
-  /** Saves the open program when it changed since the last save. */
-  async function save() {
+  /**
+   * The machine id to store: a custom machine that no longer exists becomes the one the program
+   * is checked with now (a deleted id would break the row's reference).
+   * @param {OpenFile} f
+   */
+  const storedMachineId = (f) =>
+    machinesLoaded && f.machineId && !byId(f.machineId) ? machine().id : f.machineId;
+
+  /**
+   * Saves the open program when it changed since the last save. `snapshot` is the text to save
+   * when the editor is already gone (the workspace closes).
+   * @param {string} [snapshot]
+   */
+  async function save(snapshot) {
     clearTimeout(saveTimer);
     saveTimer = 0;
     while (saving) await saving;
@@ -752,7 +771,7 @@ export function mountGcodeWorkspace(root, ctx) {
       return;
     }
     // A new program with no text is not worth a file yet.
-    const text = editor.getText();
+    const text = snapshot ?? editor.getText();
     if (file.id === null && !text) {
       savedEdits = edits;
       setSaveState('saved');
@@ -767,7 +786,7 @@ export function mountGcodeWorkspace(root, ctx) {
           id: target.id ?? undefined,
           projectId: project.id,
           name: target.name,
-          machineId: target.machineId,
+          machineId: storedMachineId(target),
           dialect: machine().dialect,
           text,
         });
@@ -978,8 +997,9 @@ export function mountGcodeWorkspace(root, ctx) {
 
   async function exportProgram() {
     const state = await current();
-    if (state !== 'ok') {
-      // No analysis of this text: never export as if it were clean.
+    const partial = state === 'ok' && Boolean(result?.truncated);
+    if (state !== 'ok' || partial) {
+      // No (or only a partial) analysis of this text: never export as if it were clean.
       const go = el(
         'button.mn-btn.mn-btn--danger',
         {
@@ -991,7 +1011,13 @@ export function mountGcodeWorkspace(root, ctx) {
         },
         t('gcode.exportAnyway'),
       );
-      sheet('gcode.exportUncheckedTitle', el('p', {}, t('gcode.exportUncheckedText')), go);
+      if (partial)
+        sheet(
+          'gcode.exportPartialTitle',
+          el('p', {}, t('gcode.exportPartialText', { max: result?.stats.moveCount ?? 0 })),
+          go,
+        );
+      else sheet('gcode.exportUncheckedTitle', el('p', {}, t('gcode.exportUncheckedText')), go);
       return;
     }
     const errors = (result?.diagnostics ?? []).filter((d) => d.severity === 'error');
@@ -1044,8 +1070,36 @@ export function mountGcodeWorkspace(root, ctx) {
   showPos();
   renderStats();
   renderDiagnostics();
+  // A program whose save failed when this project's workspace last closed: back as a draft
+  // that autosave retries.
+  const draft = takeDraft(project.id);
+  if (draft) {
+    file = { id: draft.fileId, name: draft.name, machineId: draft.machineId };
+    editor.setText(draft.text);
+    edits = 1;
+    renderFiles();
+    renderMachines();
+    showPos();
+    scheduleSave();
+    window.mnui.toast(t('gcode.draftRestored', { name: draft.name }));
+  }
   requestAnalysis(0);
   loadMachines();
+
+  const unsaved = () => edits !== savedEdits;
+  /** @param {BeforeUnloadEvent} e */
+  const onBeforeUnload = (e) => {
+    if (!unsaved()) return;
+    e.preventDefault();
+    e.returnValue = '';
+  };
+  // Best effort: the page may be gone before the upload ends.
+  const onPageHide = () => {
+    if (unsaved()) save();
+  };
+  window.addEventListener('beforeunload', onBeforeUnload);
+  window.addEventListener('pagehide', onPageHide);
+
   (async () => {
     try {
       files = await store.listGcode(project.id);
@@ -1072,11 +1126,28 @@ export function mountGcodeWorkspace(root, ctx) {
     shown() {
       editor.reveal(editor.caretLine());
     },
+    /**
+     * Saves pending changes and tears down. Resolves false when that save failed: the text is
+     * then kept as a draft (js/gcode/drafts.js) that the next mount for this project restores.
+     * @returns {Promise<boolean>}
+     */
     destroy() {
-      if (destroyed) return;
-      const pending = edits !== savedEdits ? save() : null;
+      if (destroyed) return Promise.resolve(true);
+      /** @type {import('./drafts.js').Draft | null} */
+      const snapshot = unsaved()
+        ? {
+            fileId: file.id,
+            name: file.name,
+            text: editor.getText(),
+            machineId: file.machineId,
+            dialect: machine().dialect,
+          }
+        : null;
+      const pending = snapshot ? save(snapshot.text) : null;
       destroyed = true;
       clearTimeout(timer);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      window.removeEventListener('pagehide', onPageHide);
       docs.destroy();
       phone.removeEventListener('change', onPhone);
       worker?.terminate();
@@ -1086,7 +1157,12 @@ export function mountGcodeWorkspace(root, ctx) {
       editor.destroy();
       toolpath.destroy();
       root.replaceChildren();
-      return pending ?? undefined;
+      if (!pending) return Promise.resolve(true);
+      return pending.then(() => {
+        const kept = leftoverDraft(snapshot, !unsaved(), file.id);
+        if (kept) keepDraft(project.id, kept);
+        return !kept;
+      });
     },
   };
 }

@@ -3,6 +3,7 @@
 
 import { aiErrorKey, ask } from './ai.js';
 import './gcode/ai-panel.js';
+import { hasDraft } from './gcode/drafts.js';
 import { mountGcodeWorkspace } from './gcode/workspace.js';
 import { area, bounds, closedProfile, dimGeometry, length } from './geom.js';
 import {
@@ -55,6 +56,8 @@ export function mountEditor(root, app, project) {
   const { mn, store } = app;
   let model = normalise(project.model);
   let mode = app.state.mode ?? '2d';
+  // A G-code program that could not be saved when this project was last left: show it.
+  if (hasDraft(project.id)) mode = 'gcode';
   const undo = [];
   const redo = [];
   let selection = [];
@@ -3215,8 +3218,9 @@ export function mountEditor(root, app, project) {
       pending.clear();
       sketch.destroy();
       view3d.destroy();
-      await gcode?.destroy();
+      const gcodeSaved = gcode ? await gcode.destroy() : true;
       gcode = null;
+      if (!gcodeSaved) window.mnui.toast(t('gcode.save.draftKept'));
       if (saveTimer) await save();
       await version();
     },

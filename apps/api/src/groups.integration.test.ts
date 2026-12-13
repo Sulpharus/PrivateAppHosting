@@ -181,12 +181,15 @@ describe.skipIf(!enabled)('group calendars', () => {
   });
 
   it('invites, and only an accepted event lands in the calendar', async () => {
+    // relative to now: invitations list upcoming events only, a fixed date goes stale
+    const eventStart = new Date(Date.now() + 2 * 86_400_000).toISOString();
+    const eventEnd = new Date(Date.now() + 2 * 86_400_000 + 7_200_000).toISOString();
     const res = await call('olga', `/groups/${groupId}/events`, {
       method: 'POST',
       body: {
         title: 'Kino',
-        startsAt: '2026-12-12T19:00:00Z',
-        endsAt: '2026-12-12T21:00:00Z',
+        startsAt: eventStart,
+        endsAt: eventEnd,
         place: 'Delphi',
         participants: [people.mia.id],
       },
@@ -215,8 +218,8 @@ describe.skipIf(!enabled)('group calendars', () => {
           method: 'PUT',
           body: {
             title: 'x',
-            startsAt: '2026-12-12T19:00:00Z',
-            endsAt: '2026-12-12T21:00:00Z',
+            startsAt: eventStart,
+            endsAt: eventEnd,
             participants: [],
           },
         })
